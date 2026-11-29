@@ -15,7 +15,7 @@ export function DetailView({
 }: {
   slug: string;
   title: string;
-  meta: { tier: string; category: Category; description: string };
+  meta: { category: Category; description: string };
 }) {
   const [mode, setMode] = useState<Mode>("preview");
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -157,7 +157,6 @@ export function DetailView({
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
             <tbody style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}>
               <Row k="theme" v={'"light" | "dark"'} d={'"light"'} />
-              <Row k="tier" v={meta.tier} d="—" />
               <Row k="category" v={categoryLabel(meta.category)} d="—" />
               <Row k="deps" v="react >=18" d="—" />
             </tbody>

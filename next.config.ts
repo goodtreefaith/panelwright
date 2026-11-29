@@ -9,7 +9,7 @@ import type { NextConfig } from "next";
  * matching basePath. Local dev and Vercel builds are unaffected.
  */
 const isStatic = process.env.STATIC_EXPORT === "1";
-const repo = "supply-open";
+const repo = "panelwright";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

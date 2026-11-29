@@ -1,6 +1,6 @@
 # Component spec — read this before writing anything
 
-You are adding components to **Supply Open**, a gallery of self-contained React
+You are adding components to **Panelwright**, a gallery of self-contained React
 components. The repo root is the current working directory.
 
 ## Non-negotiable contract

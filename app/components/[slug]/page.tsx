@@ -17,9 +17,9 @@ export async function generateMetadata({
 }) {
   const { slug } = await params;
   const meta = bySlug(slug);
-  if (!meta) return { title: "Not found — Supply Open" };
+  if (!meta) return { title: "Not found — Panelwright" };
   return {
-    title: `${meta.title} — React ${categoryLabel(meta.category)} component | Supply Open`,
+    title: `${meta.title} — React ${categoryLabel(meta.category)} component | Panelwright`,
     description: meta.description,
   };
 }
@@ -57,9 +57,6 @@ export default async function ComponentPage({
       <div className="detail-head">
         <div style={{ maxWidth: "62ch" }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <span className="badge" data-tier={meta.tier}>
-              {meta.tier}
-            </span>
             <span className="badge" style={{ color: tone, borderColor: `${tone}55`, background: `${tone}10` }}>
               {categoryLabel(meta.category)}
             </span>
@@ -94,7 +91,7 @@ export default async function ComponentPage({
           <div className="next-prev" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>
             {related.map((r) => (
               <Link key={r.slug} href={`/components/${r.slug}`} className="nav-card">
-                <small>{r.tier}</small>
+                <small>{categoryLabel(r.category)}</small>
                 <b>{r.title}</b>
               </Link>
             ))}

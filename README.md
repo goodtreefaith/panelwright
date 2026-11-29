@@ -1,15 +1,18 @@
-# Supply Open
+# Panelwright
 
-An open-source component gallery for dashboards and AI products. Every component
-is a single `.tsx` file with no dependencies besides React — live-preview it,
-copy the file, paste it into your app.
+A free, complete set of React components for dashboards and AI products. Every
+component is a single `.tsx` file with no dependencies besides React —
+live-preview it, copy the file, paste it into your app.
 
-Free forever, MIT licensed.
+MIT licensed. No accounts, no tiers, no gated components. Everything is here.
 
 ## What's here
 
-- **300 components** across six categories: AI & Developer, Analytics, Charts &
+- **302 components** across six categories: AI & Developer, Analytics, Charts &
   Progress, Interactive Controls, Notifications & States, Social & Activity.
+- **The catalog follows the Oversight Supply reference.** Same component names
+  and categories, so a component you look up here matches the one you saw there.
+  The implementations are original, MIT-licensed code.
 - **Live previews.** Each card renders the real component, and you can flip it
   between light and dark without leaving the gallery.
 - **Copy or download the source.** Detail pages show the actual file with line
@@ -38,7 +41,7 @@ Build a static site (GitHub Pages, S3, any static host):
 npm run build:static   # writes ./out
 ```
 
-The static build assumes it is served from `/supply-open`, matching the GitHub
+The static build assumes it is served from `/panelwright`, matching the GitHub
 Pages URL. To host it at a domain root instead, drop `NEXT_PUBLIC_BASE_PATH` and
 `basePath`/`assetPrefix` in `next.config.ts`.
 
@@ -101,7 +104,7 @@ app/
   components/[slug]/       detail page (live view, code, details, related)
   docs/                    usage + contributing docs
 components/
-  library/                 the 300 components — one .tsx each
+  library/                 the 302 components — one .tsx each
   site/                    gallery shell, previews, copy button
 lib/
   registry.ts              metadata for every component
@@ -122,6 +125,6 @@ MIT. Ship it, sell what you build, no attribution required.
 
 ## Live site
 
-https://goodtreefaith.github.io/supply-open/
+https://goodtreefaith.github.io/panelwright/
 
 Deployed from `main` by `.github/workflows/deploy.yml`.

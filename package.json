@@ -1,5 +1,5 @@
 {
-  "name": "supply-open",
+  "name": "panelwright",
   "version": "1.0.0",
   "private": true,
   "description": "Open-source React component gallery for dashboards and AI products \u2014 live preview, copy the .tsx, paste into your app.",
@@ -13,7 +13,7 @@
     "start": "next start",
     "lint": "next lint",
     "new": "node scripts/new-component.mjs",
-    "build:static": "STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/supply-open next build && node scripts/static-sources.mjs"
+    "build:static": "STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/panelwright next build && node scripts/static-sources.mjs"
   },
   "dependencies": {
     "next": "15.5.4",

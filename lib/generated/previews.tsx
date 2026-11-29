@@ -56,6 +56,7 @@ import C_CONNECTION_PATH from "@/components/library/connection-path";
 import C_CONNECTION_STATUS from "@/components/library/connection-status";
 import C_CONTEXT_MENU from "@/components/library/context-menu";
 import C_CONTEXT_WINDOW from "@/components/library/context-window";
+import C_CONVERSATION_LIST from "@/components/library/conversation-list";
 import C_CONVERSION_FUNNEL from "@/components/library/conversion-funnel";
 import C_COOKIE_CONSENT from "@/components/library/cookie-consent";
 import C_COPY_FEEDBACK from "@/components/library/copy-feedback";
@@ -200,6 +201,7 @@ import C_REFERRAL_PROGRESS from "@/components/library/referral-progress";
 import C_REGEX_TESTER from "@/components/library/regex-tester";
 import C_REGRESSION_SCATTER from "@/components/library/regression-scatter";
 import C_REMINDER_PILLS from "@/components/library/reminder-pills";
+import C_REP_TABLE from "@/components/library/rep-table";
 import C_REPLY_TOAST from "@/components/library/reply-toast";
 import C_REPORT_BUILDER from "@/components/library/report-builder";
 import C_REVENUE_BY_PLAN from "@/components/library/revenue-by-plan";
@@ -358,6 +360,7 @@ export const PREVIEWS: Record<string, ComponentType<{ theme?: "light" | "dark" }
   "connection-status": C_CONNECTION_STATUS,
   "context-menu": C_CONTEXT_MENU,
   "context-window": C_CONTEXT_WINDOW,
+  "conversation-list": C_CONVERSATION_LIST,
   "conversion-funnel": C_CONVERSION_FUNNEL,
   "cookie-consent": C_COOKIE_CONSENT,
   "copy-feedback": C_COPY_FEEDBACK,
@@ -502,6 +505,7 @@ export const PREVIEWS: Record<string, ComponentType<{ theme?: "light" | "dark" }
   "regex-tester": C_REGEX_TESTER,
   "regression-scatter": C_REGRESSION_SCATTER,
   "reminder-pills": C_REMINDER_PILLS,
+  "rep-table": C_REP_TABLE,
   "reply-toast": C_REPLY_TOAST,
   "report-builder": C_REPORT_BUILDER,
   "revenue-by-plan": C_REVENUE_BY_PLAN,

@@ -15,9 +15,9 @@ export function SiteHeader() {
               <path d="M4 7h16M4 12h16M4 17h10" />
             </svg>
           </span>
-          Supply Open
+          Panelwright
         </Link>
-        <span className="brand-sub">MIT / free forever</span>
+        <span className="brand-sub">MIT licensed</span>
 
         <nav className="nav-links">
           <Link href="/" className="nav-link">

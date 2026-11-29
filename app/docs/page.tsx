@@ -2,8 +2,8 @@ import Link from "next/link";
 import { REGISTRY } from "@/lib/registry";
 
 export const metadata = {
-  title: "Docs — Supply Open",
-  description: "How to use, extend, and contribute to Supply Open.",
+  title: "Docs — Panelwright",
+  description: "How to use, extend, and contribute to Panelwright.",
 };
 
 export default function DocsPage() {
@@ -17,7 +17,7 @@ export default function DocsPage() {
 
       <h1 className="detail-title">Docs</h1>
       <p className="detail-desc" style={{ marginBottom: 30 }}>
-        Supply Open is a gallery of {REGISTRY.length} self-contained React
+        Panelwright is a gallery of {REGISTRY.length} self-contained React
         components. No runtime package, no build step, no account. You copy a file
         and own it.
       </p>

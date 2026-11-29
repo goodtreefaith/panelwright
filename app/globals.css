@@ -559,11 +559,6 @@ button {
   color: var(--muted);
 }
 
-.badge[data-tier="free"] {
-  color: var(--ok);
-  border-color: color-mix(in srgb, var(--ok) 40%, var(--line));
-  background: color-mix(in srgb, var(--ok) 8%, transparent);
-}
 
 .detail-actions {
   margin-left: auto;
@@ -858,7 +853,7 @@ pre.doc-code {
   overflow-x: auto;
 }
 
-/* ---------- tier + category bits ---------- */
+/* ---------- category bits ---------- */
 
 .pill-dot {
   width: 5px;
@@ -882,31 +877,8 @@ pre.doc-code {
   gap: 5px;
 }
 
-.tier-flag {
-  position: absolute;
-  left: 10px;
-  top: 10px;
-  z-index: 3;
-  font-family: var(--mono);
-  font-size: 9px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  padding: 2px 6px;
-  border-radius: 999px;
-  border: 1px solid transparent;
-}
 
-.tier-flag[data-tier="free"] {
-  background: #157a42;
-  color: #fff;
-}
 
-.tier-flag[data-tier="pro"] {
-  background: color-mix(in srgb, var(--ink) 82%, transparent);
-  color: var(--bg);
-  border-color: color-mix(in srgb, var(--bg) 22%, transparent);
-}
 
 .stage-hover {
   position: absolute;
@@ -958,9 +930,6 @@ pre.doc-code {
   border-radius: 4px;
 }
 
-.tier-seg {
-  flex-shrink: 0;
-}
 
 @media (max-width: 760px) {
   .result-count {

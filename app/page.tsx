@@ -1,10 +1,9 @@
-import { REGISTRY, countByCategory, countFree } from "@/lib/registry";
+import { REGISTRY, countByCategory } from "@/lib/registry";
 import { CATEGORIES, CATEGORY_TONE } from "@/lib/types";
 import { Gallery } from "@/components/site/Gallery";
 
 export default function HomePage() {
   const counts = countByCategory();
-  const free = countFree();
 
   return (
     <>
@@ -19,18 +18,17 @@ export default function HomePage() {
             <em>dashboards and AI apps.</em>
           </h1>
           <p>
-            Analytics, charts, notifications, controls, social and AI widgets in one
-            visual language. Each one is a single <code>.tsx</code> file — dark and
-            light, no dependencies besides React. Preview it live, copy the file,
-            paste it into your app.
+            A free, complete set of dashboard and AI components: analytics, charts,
+            controls, notifications, social and developer widgets in one visual
+            language. Every one is a single <code>.tsx</code> file with light and
+            dark themes built in and nothing to install beyond React. Preview it
+            live, copy the file, paste it into your app. MIT licensed, no accounts,
+            no tiers, nothing held back.
           </p>
 
           <div className="hero-stats">
             <span className="stat-chip">
               <b>{REGISTRY.length}</b> components
-            </span>
-            <span className="stat-chip">
-              <b>{free}</b> free
             </span>
             <span className="stat-chip">
               <b>{CATEGORIES.length}</b> categories
@@ -39,7 +37,7 @@ export default function HomePage() {
               <b>0</b> dependencies
             </span>
             <span className="stat-chip">
-              <b>$0</b> forever
+              <b>MIT</b> licensed
             </span>
           </div>
         </div>

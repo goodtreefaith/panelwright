@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 
 export const metadata: Metadata = {
-  title: "Supply Open — React components for dashboards and AI apps",
+  title: "Panelwright — React components for dashboards and AI apps",
   description:
     "An open-source library of self-contained React components for dashboards and AI products. Live preview every component, copy the .tsx, paste it into your app. MIT licensed.",
 };

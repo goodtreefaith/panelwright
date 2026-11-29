@@ -4,7 +4,7 @@ export function SiteFooter() {
   return (
     <footer className="site-foot">
       <div className="wrap foot-inner">
-        <span>Supply Open — MIT licensed. Fork it, ship it, sell what you build.</span>
+        <span>Panelwright — MIT licensed. Fork it, ship it, sell what you build.</span>
         <div className="foot-links">
           <Link href="/docs">Docs</Link>
           <Link href="/docs#contributing">Contributing</Link>

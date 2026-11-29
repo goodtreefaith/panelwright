@@ -6,13 +6,10 @@ export type Category =
   | "notifications"
   | "social";
 
-export type Tier = "free" | "pro";
-
 export interface ComponentMeta {
   slug: string;
   title: string;
   category: Category;
-  tier: Tier;
   description: string;
   tags: string[];
 }
@@ -26,7 +23,7 @@ export const CATEGORIES: { id: Category; label: string; blurb: string }[] = [
   {
     id: "analytics",
     label: "Analytics",
-    blurb: "Revenue, funnels, retention, funnels and live traffic.",
+    blurb: "Revenue, funnels, retention, cohorts and live traffic.",
   },
   {
     id: "charts",
