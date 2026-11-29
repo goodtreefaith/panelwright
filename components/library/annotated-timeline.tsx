@@ -5,164 +5,292 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SERIES = [
-  41, 44, 43, 48, 52, 51, 56, 61, 58, 63, 67, 66, 71, 69, 74, 78, 76, 81, 85, 83, 88, 92, 90, 95,
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const SIGNUPS = [
+  197, 209, 216, 216, 209, 200, 193, 191, 197, 205, 214, 218, 213, 203, 190, 180, 176, 180,
+  277, 294, 307, 313, 312, 311, 312, 319, 335, 356, 375, 391, 447, 448, 446, 447, 454, 468,
+  486, 502, 513, 517, 514, 508, 506, 275, 305, 334, 566, 584, 595, 600, 603, 611, 626, 648,
+  674, 700, 720, 733, 740, 744,
 ];
 
-const ANNOTATIONS = [
-  { at: 5, label: "Pricing update", kind: "note" as const },
-  { at: 11, label: "Outage · 38m", kind: "bad" as const },
-  { at: 17, label: "Launch", kind: "good" as const },
+type Kind = "launch" | "campaign" | "incident" | "note";
+
+const MARKS: { id: Kind; label: string; day: number; title: string; when: string; delta: number }[] = [
+  { id: "launch", label: "Launch", day: 18, title: "New onboarding shipped", when: "Launch · Oct 17", delta: 29.7 },
+  { id: "campaign", label: "Campaign", day: 30, title: "Fall search campaign", when: "Campaign · Oct 29", delta: 12.4 },
+  { id: "incident", label: "Incident", day: 44, title: "Checkout outage", when: "Incident · Nov 12", delta: -18.6 },
+  { id: "note", label: "Note", day: 50, title: "Pricing page rewrite", when: "Note · Nov 18", delta: 4.1 },
 ];
 
-const COLORS_HINT = 3;
+const AXIS = [
+  { i: 0, label: "Sep 29" },
+  { i: 15, label: "Oct 14" },
+  { i: 30, label: "Oct 29" },
+  { i: 44, label: "Nov 12" },
+  { i: 59, label: "Nov 27" },
+];
 
-export default function AnnotatedTimeline({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<number | null>(null);
+function glyph(kind: Kind) {
+  if (kind === "launch") return "M5 19c2-6 4-8 7-13 3 5 5 7 7 13M12 6v4";
+  if (kind === "campaign") return "M5 10v4l12 4V6L5 10zm12 1.5v3M6 14.5c.4 2.4 1.2 3.5 3 4.5";
+  if (kind === "incident") return "M12 5 20 19H4L12 5zm0 5v4m0 2.5h.01";
+  return "M6 18.5 16 6.5l2 2L8 20.5H6v-2z";
+}
 
-  const w = 320;
-  const h = 96;
-  const pad = 6;
-  const min = Math.min(...SERIES);
-  const max = Math.max(...SERIES);
+export default function AnnotatedTimeline({
+  theme = "dark",
+  accent = { h: 222, s: 0.67, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [on, setOn] = useState<Record<Kind, boolean>>({
+    launch: true,
+    campaign: true,
+    incident: true,
+    note: false,
+  });
+  const [sel, setSel] = useState<Kind>("launch");
+  const [pinned, setPinned] = useState(true);
 
-  const x = (i: number) => (i / (SERIES.length - 1)) * w;
-  const y = (v: number) => h - pad - ((v - min) / (max - min || 1)) * (h - pad * 2);
-
-  const pts = SERIES.map((v, i) => [x(i), y(v)] as const);
-  const line = pts.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(" ");
-  const area = `0,${h} ${line} ${w},${h}`;
-
-  const annoColor = (k: "note" | "bad" | "good") =>
-    k === "bad" ? t.bad : k === "good" ? t.ok : t.accent;
+  const W = 328;
+  const H = 112;
+  const min = Math.min(...SIGNUPS);
+  const max = Math.max(...SIGNUPS);
+  const span = max - min || 1;
+  const xy = (i: number) => {
+    const x = (i / (SIGNUPS.length - 1 || 1)) * W;
+    const y = 10 + (1 - (SIGNUPS[i] - min) / span) * (H - 22);
+    return { x, y };
+  };
+  const line = SIGNUPS.map((_, i) => {
+    const p = xy(i);
+    return `${i === 0 ? "M" : "L"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+  }).join(" ");
+  const area = `${line} L${W} ${H} L0 ${H} Z`;
+  const active = MARKS.find((m) => m.id === sel) ?? MARKS[0];
+  const tone = (kind: Kind) => (kind === "incident" ? t.bad : kind === "note" ? t.ink2 : t.accent);
 
   return (
     <div
       style={{
-        width: 356,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Active users</div>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>
-          24 weeks · daily avg
-        </span>
-      </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 55%), radial-gradient(80% 40% at 50% 120%, ${t.accent}18, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
-      <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 4 }}>
-        <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-          {SERIES[SERIES.length - 1].toLocaleString()}k
-        </span>
-        <span style={{ fontSize: 10.5, color: t.ok, fontWeight: 550 }}>▲ 131% since W1</span>
-      </div>
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M5 19c2-7 4-9 7-14 3 5 5 7 7 14" />
+            <path d="M9 15h6" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Daily signups</span>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            {MARKS.map((m) => {
+              const live = on[m.id];
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={live}
+                  onClick={() => {
+                    const next = { ...on, [m.id]: !on[m.id] };
+                    setOn(next);
+                    if (!next[sel]) {
+                      const fallback = MARKS.find((item) => next[item.id]);
+                      if (fallback) setSel(fallback.id);
+                    } else if (!on[m.id]) {
+                      setSel(m.id);
+                    }
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 3,
+                    borderRadius: 8,
+                    border: `1px solid ${live ? t.lineStrong : t.line}`,
+                    background: live ? t.raised : "transparent",
+                    color: live ? t.ink : t.muted,
+                    padding: "3px 6px",
+                    font: "inherit",
+                    fontSize: 9.5,
+                    cursor: "pointer",
+                  }}
+                >
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke={tone(m.id)} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <path d={glyph(m.id)} />
+                  </svg>
+                  {m.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-      <div style={{ position: "relative", marginTop: 10 }} onMouseLeave={() => setHover(null)}>
-        <svg width="100%" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ display: "block", height: 96 }}>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 10 }}>
+          <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+            {SIGNUPS[SIGNUPS.length - 1]}
+          </span>
+          <span style={{ fontSize: 12, color: t.ink2 }}>today</span>
+        </div>
+
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} role="img" aria-label="Daily signups with event markers" style={{ display: "block", marginTop: 4 }}>
           <defs>
-            <linearGradient id="atfill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={t.accent} stopOpacity="0.22" />
+            <linearGradient id="signup-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={t.accent} stopOpacity="0.38" />
               <stop offset="100%" stopColor={t.accent} stopOpacity="0" />
             </linearGradient>
           </defs>
-          <polygon points={area} fill="url(#atfill)" />
-          <polyline points={line} fill="none" stroke={t.accent} strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" />
-
-          {ANNOTATIONS.map((a) => (
-            <g key={a.label}>
-              <line
-                x1={x(a.at)}
-                y1={4}
-                x2={x(a.at)}
-                y2={h - 2}
-                stroke={annoColor(a.kind)}
-                strokeWidth="1"
-                strokeDasharray="2 2"
-                opacity="0.65"
-              />
-              <circle cx={x(a.at)} cy={y(SERIES[a.at])} r="2.6" fill={annoColor(a.kind)} stroke={t.bg} strokeWidth="1.2" />
-            </g>
-          ))}
-
-          {hover !== null && (
-            <>
-              <line x1={x(hover)} y1={0} x2={x(hover)} y2={h} stroke={t.line} strokeWidth="1" />
-              <circle cx={x(hover)} cy={y(SERIES[hover])} r="3" fill={t.accent} stroke={t.bg} strokeWidth="1.4" />
-            </>
+          {on.launch && (
+            <rect x={xy(15).x} y={8} width={xy(24).x - xy(15).x} height={H - 16} fill={t.accent} opacity={0.08} rx={4} />
           )}
-
-          {SERIES.map((_, i) => (
-            <rect
-              key={i}
-              x={x(i) - w / SERIES.length / 2}
-              y={0}
-              width={w / SERIES.length}
-              height={h}
-              fill="transparent"
-              onMouseEnter={() => setHover(i)}
-            />
-          ))}
+          <path d={area} fill="url(#signup-fill)" />
+          <path d={line} fill="none" stroke={t.accent} strokeWidth="1.7" strokeLinejoin="round" />
+          {MARKS.filter((m) => on[m.id]).map((m) => {
+            const p = xy(m.day);
+            const color = tone(m.id);
+            const iconY = Math.max(16, p.y - 26);
+            const chosen = sel === m.id;
+            return (
+              <g key={m.id} style={{ cursor: "pointer" }} onClick={() => setSel(m.id)}>
+                <line x1={p.x} y1={iconY + 8} x2={p.x} y2={p.y} stroke={color} strokeDasharray="1.5 2.5" strokeWidth="1" />
+                <circle cx={p.x} cy={p.y} r={chosen ? 3.2 : 2.4} fill={color} />
+                <circle cx={p.x} cy={iconY} r="9" fill={t.bg} stroke={color} strokeWidth={chosen ? 1.6 : 1} />
+                <path d={glyph(m.id)} transform={`translate(${p.x - 5} ${iconY - 5}) scale(0.42)`} fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              </g>
+            );
+          })}
         </svg>
 
-        {hover !== null && (
-          <div
+        <div style={{ position: "relative", height: 14, marginTop: 2 }}>
+          {AXIS.map((a) => (
+            <span
+              key={a.label}
+              style={{
+                position: "absolute",
+                left: `${(a.i / 59) * 100}%`,
+                transform: a.i === 0 ? "none" : a.i === 59 ? "translateX(-100%)" : "translateX(-50%)",
+                fontFamily: MONO,
+                fontSize: 8,
+                letterSpacing: "0.06em",
+                color: t.muted,
+                textTransform: "uppercase",
+              }}
+            >
+              {a.label}
+            </span>
+          ))}
+        </div>
+
+        <div
+          style={{
+            marginTop: 8,
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "8px 10px",
+            borderRadius: 12,
+            background: t.dark ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.03)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          <span
             style={{
-              position: "absolute",
-              top: -2,
-              left: `${(hover / (SERIES.length - 1)) * 100}%`,
-              transform: "translate(-50%, -100%)",
-              background: t.ink,
-              color: t.bg,
-              fontFamily: "ui-monospace, monospace",
-              fontSize: 9,
-              padding: "2px 5px",
-              borderRadius: 4,
-              whiteSpace: "nowrap",
-              pointerEvents: "none",
+              width: 26,
+              height: 26,
+              borderRadius: 999,
+              display: "grid",
+              placeItems: "center",
+              background: t.sunken,
+              border: `1px solid ${tone(active.id)}55`,
+              flexShrink: 0,
             }}
           >
-            W{hover + 1} · {SERIES[hover]}k
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={tone(active.id)} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d={glyph(active.id)} />
+            </svg>
+          </span>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "-0.01em" }}>{active.title}</div>
+            <div style={{ fontSize: 10, color: t.muted, marginTop: 1 }}>{active.when}</div>
           </div>
-        )}
-
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontFamily: "ui-monospace, monospace", fontSize: 8.5, color: t.muted }}>
-          <span>W1</span>
-          <span>W8</span>
-          <span>W16</span>
-          <span>W24</span>
+          <div style={{ marginLeft: "auto", textAlign: "right" }}>
+            <div style={{ fontFamily: MONO, fontSize: 12, fontWeight: 650, color: active.delta >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
+              {active.delta >= 0 ? "+" : "−"}
+              {Math.abs(active.delta).toFixed(1)}%
+            </div>
+            <div style={{ fontSize: 9, color: t.muted, marginTop: 1 }}>7 days after vs before</div>
+          </div>
+          <button
+            type="button"
+            aria-pressed={pinned}
+            aria-label={pinned ? "Unpin note" : "Pin note"}
+            onClick={() => setPinned((v) => !v)}
+            style={{
+              border: 0,
+              background: "transparent",
+              color: pinned ? t.accent : t.muted,
+              cursor: "pointer",
+              padding: 2,
+              flexShrink: 0,
+            }}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill={pinned ? t.accent : "none"} stroke={pinned ? t.accent : t.muted} strokeWidth="2" aria-hidden>
+              <path d="M9 4h6l-1 6h4l-6 8-6-8h4L9 4z" strokeLinejoin="round" />
+            </svg>
+          </button>
         </div>
-      </div>
-
-      <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, display: "grid", gap: 5 }}>
-        {ANNOTATIONS.map((a) => (
-          <div key={a.label} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 10 }}>
-            <span style={{ width: 6, height: 6, borderRadius: 999, background: annoColor(a.kind) }} />
-            <span style={{ color: t.ink2 }}>{a.label}</span>
-            <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 8.5, color: t.muted }}>
-              week {a.at + 1}
-            </span>
-          </div>
-        ))}
       </div>
     </div>
   );

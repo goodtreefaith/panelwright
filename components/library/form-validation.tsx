@@ -3,153 +3,174 @@
 // Form Validation — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/form-validation.tsx and render <FormValidation />.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const validate = {
-  name: (v: string) => (v.trim().length >= 2 ? "" : "Enter your full name"),
-  email: (v: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "That email looks incomplete — try name@company.com"),
-  password: (v: string) => (v.length >= 10 ? "" : `Use at least 10 characters (${v.length}/10)`),
-};
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-type Key = keyof typeof validate;
+function Ico({ c, size = 14, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
 
-export default function FormValidation({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [vals, setVals] = useState<Record<Key, string>>({ name: "Mara Reyes", email: "mara@acme", password: "launch2026!" });
-  const [submitted, setSubmitted] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [touched, setTouched] = useState<Record<Key, boolean>>({ name: true, email: true, password: true });
+export default function FormValidation({
+  theme = "dark",
+  accent = { h: 222, s: 0.69, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [user, setUser] = useState("");
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState("");
+  const [show, setShow] = useState(false);
+  const [tried, setTried] = useState(false);
+  const [focus, setFocus] = useState<"user" | "email" | "pass" | null>(null);
+  const [made, setMade] = useState(false);
+  const wash = `hsl(${accent.h} ${accent.s * 100}% 60% / 0.2)`;
 
-  const errs: Record<Key, string> = { name: validate.name(vals.name), email: validate.email(vals.email), password: validate.password(vals.password) };
-  const bad = (Object.keys(errs) as Key[]).filter((k) => errs[k]).length;
+  const taken = user.trim().toLowerCase() === "maya";
+  const userOk = user.trim().length >= 3 && !taken;
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const passOk = pass.length >= 8;
+  const ready = [userOk, emailOk, passOk].filter(Boolean).length;
 
-  const fields: { key: Key; label: string; type: string; hint: string }[] = [
-    { key: "name", label: "Full name", type: "text", hint: "As it appears on invoices" },
-    { key: "email", label: "Work email", type: "email", hint: "We’ll send a confirmation here" },
-    { key: "password", label: "Password", type: "password", hint: "10+ characters" },
-  ];
+  const userErr = taken ? "maya is already taken" : tried && user.trim().length < 3 ? "Use at least 3 characters" : "";
+  const emailErr = tried && !emailOk ? "Enter a valid email" : "";
+  const passErr = tried && !passOk ? "Use at least 8 characters" : "";
+
+  const border = (err: string, on: boolean, ok: boolean) => (err ? t.bad : on ? t.accent : ok ? t.ok : t.line);
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Create account</div>
-        <span
-          style={{
-            marginLeft: "auto",
-            fontSize: 10,
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            fontFamily: MONO,
-            color: bad ? t.bad : t.ok,
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {bad ? `${bad} to fix` : "all good"}
-        </span>
-      </div>
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(80% 36% at 50% 112%, ${wash}, transparent 70%)` }} />}
+      <div style={{ position: "relative" }}>
+        {made ? (
+          <div style={{ textAlign: "center", padding: "28px 8px" }}>
+            <div style={{ width: 42, height: 42, borderRadius: 21, margin: "0 auto", background: t.accentSoft, display: "grid", placeItems: "center" }}>
+              <Ico c={t.accent} size={18}><path d="M20 6 9 17l-5-5" /></Ico>
+            </div>
+            <div style={{ marginTop: 12, fontSize: 16, fontWeight: 720 }}>Account created</div>
+            <div style={{ marginTop: 4, fontSize: 12.5, color: t.ink2 }}>@{user.trim()} · {email.trim()}</div>
+            <button onClick={() => { setMade(false); setUser(""); setEmail(""); setPass(""); setTried(false); }} style={{ marginTop: 14, border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12.5, fontWeight: 650, cursor: "pointer" }}>
+              Create another
+            </button>
+          </div>
+        ) : (
+          <>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Ico c={t.accent} size={15}><circle cx="12" cy="8" r="3.2" /><path d="M5 19c1.2-3 3.6-4.5 7-4.5S17.8 16 19 19" /></Ico>
+              <span style={{ fontSize: 13.5, fontWeight: 700 }}>Create your account</span>
+              <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: ready === 3 ? t.ok : t.muted }}>{ready} OF 3 READY</span>
+            </div>
 
-      <div style={{ display: "grid", gap: 12, marginTop: 14 }}>
-        {fields.map((f) => {
-          const err = touched[f.key] ? errs[f.key] : "";
-          const ok = touched[f.key] && !errs[f.key];
-          const c = err ? t.bad : ok ? t.ok : t.line;
-          return (
-            <label key={f.key} style={{ display: "block" }}>
-              <span style={{ display: "flex", fontSize: 11, fontWeight: 560, color: t.ink2, marginBottom: 5 }}>
-                {f.label}
-                <span style={{ marginLeft: "auto", fontWeight: 400, color: t.muted, fontSize: 10 }}>{f.hint}</span>
-              </span>
-              <span style={{ position: "relative", display: "block" }}>
-                <input
-                  type={f.type}
-                  value={vals[f.key]}
-                  aria-label={f.label}
-                  aria-invalid={!!err}
-                  onChange={(e) => {
-                    setVals((p) => ({ ...p, [f.key]: e.target.value }));
-                    setTouched((p) => ({ ...p, [f.key]: true }));
-                    setSaved(false);
-                  }}
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    height: 34,
-                    borderRadius: 8,
-                    border: `1px solid ${c}`,
-                    boxShadow: err ? `0 0 0 3px ${t.bad}18` : "none",
-                    background: t.bg,
-                    color: t.ink,
-                    padding: "0 30px 0 10px",
-                    fontSize: 12,
-                    fontFamily: "inherit",
-                    outline: "none",
-                    transition: "all 0.15s",
-                  }}
-                />
-                <span style={{ position: "absolute", right: 10, top: 0, height: 34, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700, color: err ? t.bad : t.ok }}>
-                  {err ? "!" : ok ? "✓" : ""}
-                </span>
-              </span>
-              {err && <span style={{ display: "block", fontSize: 10.5, color: t.bad, marginTop: 4, lineHeight: 1.4 }}>{err}</span>}
-            </label>
-          );
-        })}
-      </div>
+            <label style={{ display: "block", marginTop: 14, fontSize: 12, color: t.ink2 }}>Username</label>
+            <div style={{ position: "relative", marginTop: 5 }}>
+              {user === "" && <span style={{ position: "absolute", left: 12, top: 11, color: t.muted, fontSize: 13, pointerEvents: "none" }}>@ yourname</span>}
+              <input
+                value={user}
+                aria-label="Username"
+                autoComplete="off"
+                onChange={(e) => setUser(e.target.value.slice(0, 24))}
+                onFocus={() => setFocus("user")}
+                onBlur={() => setFocus(null)}
+                style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${border(userErr, focus === "user", userOk)}`, background: t.sunken, color: t.ink, borderRadius: 12, padding: "11px 12px", font: "inherit", fontSize: 13, outline: "none" }}
+              />
+            </div>
+            {userErr && <div style={{ marginTop: 4, fontSize: 11, color: t.bad }}>{userErr}</div>}
 
-      <button
-        onClick={() => {
-          setSubmitted(true);
-          setTouched({ name: true, email: true, password: true });
-          if (!bad) setSaved(true);
-        }}
-        aria-label="Create account"
-        style={{
-          marginTop: 15,
-          width: "100%",
-          height: 34,
-          borderRadius: 8,
-          border: 0,
-          background: saved ? t.ok : t.ink,
-          color: saved ? "#fff" : t.bg,
-          fontSize: 11.5,
-          fontWeight: 550,
-          fontFamily: "inherit",
-          cursor: "pointer",
-          transition: "background 0.2s",
-        }}
-      >
-        {saved ? "✓ Account created" : "Create account"}
-      </button>
-      {submitted && bad > 0 && (
-        <div style={{ fontSize: 10.5, color: t.bad, marginTop: 7, textAlign: "center" }}>Fix the highlighted field to continue</div>
-      )}
+            <label style={{ display: "block", marginTop: 12, fontSize: 12, color: t.ink2 }}>Email</label>
+            <div style={{ position: "relative", marginTop: 5 }}>
+              {email === "" && <span style={{ position: "absolute", left: 12, top: 11, color: t.muted, fontSize: 13, pointerEvents: "none" }}>you@company.com</span>}
+              <input
+                value={email}
+                aria-label="Email"
+                autoComplete="off"
+                onChange={(e) => setEmail(e.target.value.slice(0, 80))}
+                onFocus={() => setFocus("email")}
+                onBlur={() => setFocus(null)}
+                style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${border(emailErr, focus === "email", emailOk)}`, background: t.sunken, color: t.ink, borderRadius: 12, padding: "11px 12px", font: "inherit", fontSize: 13, outline: "none" }}
+              />
+            </div>
+            {emailErr && <div style={{ marginTop: 4, fontSize: 11, color: t.bad }}>{emailErr}</div>}
+
+            <label style={{ display: "block", marginTop: 12, fontSize: 12, color: t.ink2 }}>Password</label>
+            <div style={{ position: "relative", marginTop: 5 }}>
+              {pass === "" && <span style={{ position: "absolute", left: 12, top: 11, color: t.muted, fontSize: 13, pointerEvents: "none" }}>At least 8 characters</span>}
+              <input
+                value={pass}
+                aria-label="Password"
+                type={show ? "text" : "password"}
+                autoComplete="new-password"
+                onChange={(e) => setPass(e.target.value.slice(0, 64))}
+                onFocus={() => setFocus("pass")}
+                onBlur={() => setFocus(null)}
+                style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${border(passErr, focus === "pass", passOk)}`, background: t.sunken, color: t.ink, borderRadius: 12, padding: "11px 36px 11px 12px", font: "inherit", fontSize: 13, outline: "none" }}
+              />
+              <button type="button" aria-label={show ? "Hide password" : "Show password"} onClick={() => setShow((v) => !v)} style={{ position: "absolute", right: 8, top: 8, border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 4, display: "grid" }}>
+                <Ico c="currentColor" size={15}>
+                  {show ? <><path d="M3 3l18 18" /><path d="M10.6 10.7A3 3 0 0 0 14 14.2" /><path d="M9.9 5.2A10 10 0 0 1 12 5c6 0 10 7 10 7a18 18 0 0 1-4.2 4.6" /><path d="M6.2 6.3C3.5 8 2 12 2 12a18 18 0 0 0 7.1 5.6" /></> : <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>}
+                </Ico>
+              </button>
+            </div>
+            {passErr && <div style={{ marginTop: 4, fontSize: 11, color: t.bad }}>{passErr}</div>}
+
+            <button
+              onClick={() => { setTried(true); if (ready === 3) setMade(true); }}
+              style={{ marginTop: 16, width: "100%", height: 42, border: 0, borderRadius: 999, background: t.accent, color: "#fff", font: "inherit", fontSize: 14, fontWeight: 680, cursor: "pointer", boxShadow: t.accentGlow, opacity: ready === 3 ? 1 : 0.92 }}
+            >
+              Create account
+            </button>
+            <div style={{ marginTop: 8, textAlign: "center", fontSize: 11, color: t.muted }}>
+              Try <span style={{ fontFamily: MONO, color: t.ink2 }}>&quot;maya&quot;</span> to see a taken username.
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }

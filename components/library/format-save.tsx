@@ -3,168 +3,277 @@
 // Format Save — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/format-save.tsx and render <FormatSave />.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-type State = "dirty" | "saving" | "saved";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-export default function FormatSave({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [state, setState] = useState<State>("dirty");
-  const [progress, setProgress] = useState(0);
-  const timers = useRef<ReturnType<typeof setInterval>[]>([]);
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-  useEffect(() => () => timers.current.forEach(clearInterval), []);
+type Fmt = "PNG" | "JPG" | "HEIC";
+const FMTS: Fmt[] = ["PNG", "JPG", "HEIC"];
+const PNG_MB = 8.2;
+const STEPS = 20;
 
-  const save = () => {
-    if (state === "saving") return;
-    setState("saving");
-    setProgress(0);
-    const id = setInterval(() => {
-      setProgress((p) => {
-        if (p >= 100) {
-          clearInterval(id);
-          setState("saved");
-          const reset = setTimeout(() => setState("dirty"), 2400);
-          timers.current.push(reset as unknown as ReturnType<typeof setInterval>);
-          return 100;
-        }
-        return Math.min(100, p + 8 + Math.random() * 14);
-      });
-    }, 90);
-    timers.current.push(id);
+function clamp(n: number, lo: number, hi: number) {
+  return Math.min(hi, Math.max(lo, n));
+}
+function estimate(fmt: Fmt, q: number) {
+  if (fmt === "PNG") return PNG_MB;
+  const jpg = PNG_MB * (0.08 + 0.25 * (q / 100));
+  return fmt === "JPG" ? jpg : jpg * 0.7;
+}
+
+export default function FormatSave({
+  theme = "dark",
+  accent = { h: 149, s: 0.76, v: 0.86 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const onAccent = t.dark ? "#141414" : "#ffffff";
+  const bar = useRef<HTMLDivElement>(null);
+  const [fmt, setFmt] = useState<Fmt>("JPG");
+  const [quality, setQuality] = useState(80);
+  const [phase, setPhase] = useState<"idle" | "saving" | "saved">("idle");
+  const drag = useRef(false);
+
+  useEffect(() => {
+    if (phase === "idle") return;
+    const id = window.setTimeout(() => setPhase((p) => (p === "saving" ? "saved" : "idle")), phase === "saving" ? 650 : 1100);
+    return () => window.clearTimeout(id);
+  }, [phase]);
+
+  const lossy = fmt !== "PNG";
+  const mb = estimate(fmt, quality);
+  const smaller = Math.round((1 - mb / PNG_MB) * 100);
+  const filled = Math.round(quality / 5);
+  const ext = fmt === "JPG" ? "jpg" : fmt === "HEIC" ? "heic" : "png";
+
+  const fromX = (clientX: number) => {
+    const r = bar.current?.getBoundingClientRect();
+    if (!r) return;
+    const f = clamp((clientX - r.left) / (r.width || 1), 0, 1);
+    setQuality(Math.max(5, Math.round(f * STEPS) * 5));
   };
 
-  const label = state === "saved" ? "Saved" : state === "saving" ? "Saving…" : "Save changes";
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!lossy) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault();
+      setQuality((q) => Math.min(100, q + (e.shiftKey ? 10 : 5)));
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault();
+      setQuality((q) => Math.max(5, q - (e.shiftKey ? 10 : 5)));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setQuality(5);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setQuality(100);
+    }
+  };
+
+  const label = phase === "saving" ? "Saving…" : phase === "saved" ? "Saved" : `Save as ${fmt}`;
 
   return (
     <div
       style={{
-        width: 322,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 11.5 }}>
-        <span
-          style={{
-            width: 6,
-            height: 6,
-            borderRadius: 999,
-            background: state === "dirty" ? t.warn : state === "saving" ? t.accent : t.ok,
-          }}
-        />
-        <span style={{ color: t.muted }}>
-          {state === "dirty" ? "Unsaved changes" : state === "saving" ? "Writing to disk" : "All changes saved"}
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M12 4v10" />
+          <path d="m8 10 4 4 4-4" />
+          <path d="M5 19h14" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Export</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10.5, color: t.muted }}>harbour-edit.{ext}</span>
+      </div>
+
+      <div style={{ marginTop: 16, display: "flex", alignItems: "baseline", gap: 8, position: "relative" }}>
+        <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
+          {mb.toFixed(1)}
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
-          style.css
-        </span>
+        <span style={{ fontSize: 13, color: t.ink2 }}>MB estimated</span>
       </div>
 
       <div
         style={{
-          marginTop: 12,
+          marginTop: 14,
+          display: "flex",
+          gap: 2,
+          padding: 2,
+          borderRadius: 8,
+          background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
           border: `1px solid ${t.line}`,
-          borderRadius: 9,
-          overflow: "hidden",
+          position: "relative",
         }}
       >
-        {[
-          [".card {", t.ink2],
-          ["  border-radius: 14px;", t.muted],
-          ["  box-shadow: 0 8px 24px;", t.muted],
-          ["}", t.ink2],
-        ].map(([line, color], i) => (
-          <div
-            key={i}
+        {FMTS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={fmt === f}
+            onClick={() => {
+              setFmt(f);
+              setPhase("idle");
+            }}
             style={{
-              display: "flex",
-              fontFamily: "ui-monospace, monospace",
-              fontSize: 10.5,
-              lineHeight: 1.9,
-              background: i % 2 ? t.panel : "transparent",
+              flex: 1,
+              border: 0,
+              borderRadius: 6,
+              padding: "6px 0",
+              font: "inherit",
+              fontSize: 11.5,
+              fontWeight: 650,
+              letterSpacing: "0.04em",
+              cursor: "pointer",
+              background: fmt === f ? t.raised : "transparent",
+              color: fmt === f ? t.ink : t.muted,
+              boxShadow: fmt === f ? `0 1px 0 ${t.lineStrong}` : "none",
             }}
           >
-            <span style={{ width: 26, textAlign: "right", color: t.line, paddingRight: 8, userSelect: "none" }}>
-              {i + 1}
-            </span>
-            <span style={{ color: color as string }}>{line}</span>
-          </div>
+            {f}
+          </button>
         ))}
       </div>
 
-      <button
-        onClick={save}
-        disabled={state === "saving"}
-        style={{
-          marginTop: 13,
-          width: "100%",
-          height: 38,
-          borderRadius: 9,
-          border: `1px solid ${state === "saved" ? t.ok : t.ink}`,
-          background: state === "saved" ? `${t.ok}18` : t.ink,
-          color: state === "saved" ? t.ok : t.bg,
-          fontSize: 12.5,
-          fontWeight: 550,
-          font: "inherit",
-          cursor: state === "saving" ? "progress" : "pointer",
-          position: "relative",
-          overflow: "hidden",
-          transition: "background 0.2s ease, color 0.2s ease, border-color 0.2s ease",
-        }}
-      >
-        {state === "saving" && (
-          <span
-            style={{
-              position: "absolute",
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: `${progress}%`,
-              background: t.accent,
-              opacity: 0.35,
-              transition: "width 0.12s linear",
-            }}
-          />
-        )}
-        <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6 }}>
-          {state === "saved" && (
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m20 6-11 11-5-5" />
-            </svg>
-          )}
-          {state === "saving" && (
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" style={{ animation: "fs 0.9s linear infinite" }}>
-              <path d="M21 12a9 9 0 1 1-6.2-8.6" />
-            </svg>
-          )}
-          {label}
+      <div style={{ marginTop: 14, display: "flex", alignItems: "baseline", position: "relative" }}>
+        <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>QUALITY</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 12, fontWeight: 650, fontVariantNumeric: "tabular-nums", color: lossy ? t.ink : t.muted }}>
+          {lossy ? `${quality}%` : "—"}
         </span>
-      </button>
-
-      <div style={{ marginTop: 8, fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace", textAlign: "center" }}>
-        ⌘S to save · autosave in 30s
       </div>
 
-      <style>{`@keyframes fs{to{transform:rotate(360deg)}}`}</style>
+      <div
+        ref={bar}
+        role="slider"
+        tabIndex={lossy ? 0 : -1}
+        aria-valuemin={5}
+        aria-valuemax={100}
+        aria-valuenow={lossy ? quality : 100}
+        aria-label="Quality"
+        aria-disabled={!lossy}
+        onKeyDown={onKey}
+        onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
+          if (!lossy) return;
+          drag.current = true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          fromX(e.clientX);
+        }}
+        onPointerMove={(e: PointerEvent<HTMLDivElement>) => {
+          if (!drag.current || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+          fromX(e.clientX);
+        }}
+        onPointerUp={() => {
+          drag.current = false;
+        }}
+        style={{
+          marginTop: 8,
+          display: "grid",
+          gridTemplateColumns: `repeat(${STEPS}, 1fr)`,
+          gap: 3,
+          height: 14,
+          alignItems: "center",
+          cursor: lossy ? "ew-resize" : "default",
+          opacity: lossy ? 1 : 0.4,
+          touchAction: "none",
+          outline: "none",
+          position: "relative",
+        }}
+      >
+        {Array.from({ length: STEPS }, (_, i) => {
+          const on = lossy && i < filled;
+          const last = on && i === filled - 1;
+          return (
+            <span
+              key={i}
+              style={{
+                height: 8,
+                borderRadius: 2,
+                background: on ? t.accent : t.raised,
+                boxShadow: last ? t.accentGlow : "none",
+              }}
+            />
+          );
+        })}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setPhase("saving")}
+        disabled={phase !== "idle"}
+        style={{
+          marginTop: 16,
+          width: "100%",
+          height: 44,
+          border: 0,
+          borderRadius: 8,
+          background: t.accent,
+          color: onAccent,
+          font: "inherit",
+          fontSize: 14,
+          fontWeight: 700,
+          cursor: phase === "idle" ? "pointer" : "default",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 8,
+          boxShadow: t.accentGlow,
+          position: "relative",
+        }}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M12 4v10" />
+          <path d="m8 10 4 4 4-4" />
+          <path d="M5 19h14" />
+        </svg>
+        {label}
+      </button>
+      <div style={{ marginTop: 8, textAlign: "center", fontSize: 11, color: t.muted, position: "relative" }}>
+        {lossy ? `${smaller}% smaller than PNG` : "Lossless"}
+      </div>
     </div>
   );
 }

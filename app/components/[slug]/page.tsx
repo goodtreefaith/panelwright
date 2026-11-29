@@ -80,7 +80,7 @@ export default async function ComponentPage({
       <div className="install">
         <b style={{ color: "var(--ink)" }}>Install:</b> save the file as{" "}
         <code>components/{meta.slug}.tsx</code>, then import it. It needs React 18+
-        only. Pass <code>theme=&quot;dark&quot;</code> to use the dark palette.
+        only. Dark is the default. Pass <code>theme=&quot;light&quot;</code> for the light palette.
       </div>
 
       {related.length > 0 && (

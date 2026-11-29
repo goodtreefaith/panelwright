@@ -5,127 +5,223 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Row = { label: string; delta: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-// Month-over-month change in $k
+type Row = { label: string; sd: number; d: number; n: number; a: number; sa: number };
+
 const ROWS: Row[] = [
-  { label: "Enterprise", delta: 42.6 },
-  { label: "Self-serve", delta: 18.3 },
-  { label: "Marketplace", delta: 9.1 },
-  { label: "Services", delta: -4.8 },
-  { label: "Hardware", delta: -12.4 },
-  { label: "Legacy plans", delta: -21.7 },
+  { label: "Easy to set up", sd: 4, d: 8, n: 14, a: 38, sa: 36 },
+  { label: "Looks great", sd: 2, d: 4, n: 10, a: 36, sa: 48 },
+  { label: "Docs are clear", sd: 10, d: 16, n: 28, a: 26, sa: 20 },
+  { label: "Good value", sd: 8, d: 14, n: 24, a: 30, sa: 24 },
+  { label: "Fast support", sd: 18, d: 20, n: 26, a: 22, sa: 14 },
 ];
 
-export default function DivergingBars({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<number | null>(null);
-  const [sorted, setSorted] = useState(false);
+function netOf(r: Row) {
+  return r.a + r.sa - (r.sd + r.d);
+}
 
-  const rows = sorted ? [...ROWS].sort((a, b) => b.delta - a.delta) : ROWS;
-  const maxAbs = Math.max(...ROWS.map((r) => Math.abs(r.delta)), 1);
-  const net = ROWS.reduce((a, r) => a + r.delta, 0);
-  const gain = ROWS.filter((r) => r.delta > 0).reduce((a, r) => a + r.delta, 0);
-  const loss = ROWS.filter((r) => r.delta < 0).reduce((a, r) => a + r.delta, 0);
-  const fmt = (n: number) => `${n >= 0 ? "+" : "−"}$${Math.abs(n).toFixed(1)}k`;
+export default function DivergingBars({
+  theme = "dark",
+  accent = { h: 343, s: 0.72, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [sortNet, setSortNet] = useState(false);
+  const [aside, setAside] = useState(false);
+
+  const tone = (shift: number, l: number) => `hsl(${(accent.h + shift + 360) % 360} ${accent.s * 100}% ${l}%)`;
+  const rows = [...ROWS].sort((a, b) => (sortNet ? netOf(b) - netOf(a) : 0));
+  const avg = Math.round(ROWS.reduce((s, r) => s + netOf(r), 0) / ROWS.length);
+  const maxSa = Math.max(...ROWS.map((r) => r.sa));
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-end" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            Net MRR change
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.04em", marginTop: 2, fontVariantNumeric: "tabular-nums", color: net >= 0 ? t.ok : t.bad }}>
-            {fmt(net)}
-          </div>
-        </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 50% at 50% 110%, ${t.accent}20, transparent 65%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <circle cx="12" cy="8" r="3" />
+          <path d="M6 19c1.2-3 3.2-4.5 6-4.5S16.8 16 18 19" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Customer survey</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10, display: "flex", alignItems: "baseline", gap: 6 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em" }}>{avg >= 0 ? "+" : ""}{avg}</span>
+        <span style={{ fontSize: 12.5, color: t.ink2 }}>average net score</span>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", gap: 6, marginTop: 10 }}>
         <button
-          aria-label="Toggle sort by value"
-          aria-pressed={sorted}
-          onClick={() => setSorted((s) => !s)}
+          onClick={() => setSortNet((v) => !v)}
+          aria-pressed={sortNet}
           style={{
-            marginLeft: "auto",
-            fontSize: 10,
-            fontFamily: MONO,
+            border: `1px solid ${sortNet ? t.accent : t.line}`,
+            background: sortNet ? t.accentSoft : "transparent",
+            color: sortNet ? t.ink : t.muted,
+            borderRadius: 20,
             padding: "3px 9px",
-            borderRadius: 999,
+            font: "inherit",
+            fontSize: 10.5,
             cursor: "pointer",
-            border: `1px solid ${sorted ? t.accent : t.line}`,
-            background: sorted ? t.panel : "transparent",
-            color: sorted ? t.accent : t.muted,
           }}
         >
-          sort
+          Sort by net
+        </button>
+        <button
+          onClick={() => setAside((v) => !v)}
+          aria-pressed={aside}
+          style={{
+            border: `1px solid ${aside ? t.accent : t.line}`,
+            background: aside ? t.accentSoft : "transparent",
+            color: aside ? t.ink : t.muted,
+            borderRadius: 20,
+            padding: "3px 9px",
+            font: "inherit",
+            fontSize: 10.5,
+            cursor: "pointer",
+          }}
+        >
+          Neutral aside
         </button>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14, padding: "0 0 0 88px", fontSize: 10, fontFamily: MONO, color: t.muted }}>
-        <span>← churn / contraction</span>
-        <span>expansion →</span>
-      </div>
-
-      <div style={{ position: "relative", marginTop: 6 }}>
-        <div style={{ position: "absolute", left: 88 + (340 - 32 - 88 - 56) / 2, top: 0, bottom: 0, borderLeft: `1px solid ${t.muted}` }} />
+      <div style={{ position: "relative", marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
         {rows.map((r) => {
-          const pct = (Math.abs(r.delta) / maxAbs) * 100;
-          const pos = r.delta >= 0;
-          const on = hover === ROWS.indexOf(r);
+          const net = netOf(r);
+          const left = r.sd + r.d + (aside ? 0 : r.n / 2);
+          const right = r.sa + r.a + (aside ? 0 : r.n / 2);
+          const segs = aside
+            ? [
+                { k: "sd", w: r.sd, color: tone(38, t.dark ? 42 : 40), side: "l" as const },
+                { k: "d", w: r.d, color: tone(16, t.dark ? 48 : 44), side: "l" as const },
+                { k: "a", w: r.a, color: tone(0, t.dark ? 52 : 48), side: "r" as const },
+                { k: "sa", w: r.sa, color: t.accent, side: "r" as const },
+              ]
+            : [
+                { k: "sd", w: r.sd, color: tone(38, t.dark ? 42 : 40), side: "l" as const },
+                { k: "d", w: r.d, color: tone(16, t.dark ? 48 : 44), side: "l" as const },
+                { k: "n", w: r.n, color: t.dark ? "#3a3a3a" : "#d8d8d6", side: "c" as const },
+                { k: "a", w: r.a, color: tone(0, t.dark ? 52 : 48), side: "r" as const },
+                { k: "sa", w: r.sa, color: t.accent, side: "r" as const },
+              ];
+          const scale = 78;
           return (
-            <div
-              key={r.label}
-              onMouseEnter={() => setHover(ROWS.indexOf(r))}
-              onMouseLeave={() => setHover(null)}
-              style={{ display: "flex", alignItems: "center", height: 28, opacity: hover === null || on ? 1 : 0.45, transition: "opacity 0.15s ease" }}
-            >
-              <span style={{ width: 88, fontSize: 11, color: on ? t.ink : t.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingRight: 6 }}>
-                {r.label}
-              </span>
-              <div style={{ flex: 1, display: "flex", height: 16 }}>
-                <div style={{ width: "50%", display: "flex", justifyContent: "flex-end" }}>
-                  {!pos && <div style={{ width: `${pct}%`, background: t.bad, borderRadius: "4px 0 0 4px", transition: "width 0.4s ease" }} />}
+            <div key={r.label} style={{ display: "grid", gridTemplateColumns: "92px 1fr 36px", gap: 6, alignItems: "center" }}>
+              <span style={{ fontSize: 11, color: t.ink2 }}>{r.label}</span>
+              <div style={{ position: "relative", height: 14 }}>
+                <div style={{ position: "absolute", left: "50%", top: -1, bottom: -1, width: 1, background: t.lineStrong }} />
+                <div style={{ position: "absolute", left: 0, width: "50%", top: 2, height: 10, display: "flex", justifyContent: "flex-end" }}>
+                  {segs.filter((s) => s.side === "l" || s.side === "c").map((s) => (
+                    <div
+                      key={s.k}
+                      style={{
+                        width: `${((s.side === "c" ? s.w / 2 : s.w) / scale) * 100}%`,
+                        background: s.color,
+                        height: "100%",
+                      }}
+                    />
+                  ))}
                 </div>
-                <div style={{ width: "50%" }}>
-                  {pos && <div style={{ width: `${pct}%`, background: t.ok, borderRadius: "0 4px 4px 0", transition: "width 0.4s ease" }} />}
+                <div style={{ position: "absolute", right: 0, width: "50%", top: 2, height: 10, display: "flex" }}>
+                  {segs.filter((s) => s.side === "r" || s.side === "c").map((s) => (
+                    <div
+                      key={s.k}
+                      style={{
+                        width: `${((s.side === "c" ? s.w / 2 : s.w) / scale) * 100}%`,
+                        background: s.color,
+                        height: "100%",
+                        boxShadow: s.k === "sa" && s.w === maxSa ? t.accentGlow : "none",
+                      }}
+                    />
+                  ))}
                 </div>
+                {aside && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      right: -2,
+                      top: 2,
+                      height: 10,
+                      width: `${(r.n / scale) * 28}%`,
+                      background: t.dark ? "#4a4a4a" : "#d0d0ce",
+                      transform: "translateX(100%)",
+                    }}
+                  />
+                )}
               </div>
-              <span style={{ width: 56, textAlign: "right", fontFamily: MONO, fontSize: 10.5, color: pos ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
-                {fmt(r.delta)}
+              <span style={{ fontFamily: MONO, fontSize: 11, textAlign: "right", color: net >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
+                {net >= 0 ? "+" : ""}
+                {net}
               </span>
             </div>
           );
         })}
       </div>
 
-      <div style={{ display: "flex", marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted }}>
-        <span>Gained <span style={{ fontFamily: MONO, color: t.ok }}>{fmt(gain)}</span></span>
-        <span style={{ marginLeft: "auto" }}>Lost <span style={{ fontFamily: MONO, color: t.bad }}>{fmt(loss)}</span></span>
+      <div style={{ position: "relative", marginTop: 12, textAlign: "center", fontFamily: MONO, fontSize: 8, letterSpacing: "0.08em", color: t.muted }}>
+        NET = AGREE − DISAGREE
+      </div>
+      <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center", marginTop: 8, fontSize: 9, color: t.ink2 }}>
+        {[
+          ["Strongly disagree", tone(38, t.dark ? 42 : 40)],
+          ["Disagree", tone(16, t.dark ? 48 : 44)],
+          ["Neutral", t.dark ? "#4a4a4a" : "#c8c8c6"],
+          ["Agree", tone(0, t.dark ? 52 : 48)],
+          ["Strongly agree", t.accent],
+        ].map(([label, color]) => (
+          <span key={label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            <span style={{ width: 7, height: 7, borderRadius: 1, background: color }} />
+            {label}
+          </span>
+        ))}
       </div>
     </div>
   );

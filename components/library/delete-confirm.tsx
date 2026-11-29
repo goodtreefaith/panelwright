@@ -3,192 +3,139 @@
 // Delete Confirm — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/delete-confirm.tsx and render <DeleteConfirm />.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
-const NAME = "acme-web";
-
-export default function DeleteConfirm({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [typed, setTyped] = useState("");
-  const [state, setState] = useState<"idle" | "deleting" | "gone">("idle");
-  const match = typed.trim() === NAME;
-
-  const run = () => {
-    if (!match) return;
-    setState("deleting");
-    setTimeout(() => setState("gone"), 900);
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
+}
 
-  if (state === "gone") {
-    return (
-      <div
-        style={{
-          width: 340,
-          padding: 22,
-          border: `1px dashed ${t.line}`,
-          borderRadius: 14,
-          textAlign: "center",
-          color: t.muted,
-          fontSize: 11.5,
-          fontFamily: MONO,
-          boxSizing: "border-box",
-        }}
-      >
-        {NAME} deleted ·{" "}
-        <button
-          onClick={() => {
-            setState("idle");
-            setTyped("");
-          }}
-          aria-label="Restore demo"
-          style={{ border: 0, background: "transparent", color: t.accent, cursor: "pointer", font: "inherit" }}
-        >
-          restore
-        </button>
-      </div>
-    );
-  }
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const NAME = "atlas-web";
+
+function Ico({ c, size = 14, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
+
+export default function DeleteConfirm({
+  theme = "dark",
+  accent = { h: 17, s: 0.77, v: 0.9 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [value, setValue] = useState("");
+  const [gone, setGone] = useState(false);
+  const armed = value.trim() === NAME;
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
-        boxShadow: "0 18px 40px -26px rgba(0,0,0,.45)",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", gap: 11, alignItems: "flex-start" }}>
-        <span
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            background: `${t.bad}18`,
-            display: "grid",
-            placeItems: "center",
-            flexShrink: 0,
-          }}
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={t.bad} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5" />
-          </svg>
-        </span>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.01em" }}>Delete project?</div>
-          <div style={{ fontSize: 11.5, color: t.ink2, marginTop: 3, lineHeight: 1.5 }}>
-            This permanently removes <b style={{ color: t.ink, fontWeight: 590 }}>{NAME}</b>, its 14 deployments and 3 connected domains. This can’t be undone.
+      <div style={{ position: "relative" }}>
+        {gone ? (
+          <div style={{ padding: "18px 4px 8px", textAlign: "center" }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, margin: "0 auto", background: t.accentSoft, display: "grid", placeItems: "center" }}>
+              <Ico c={t.accent}><path d="M4 7h16" /><path d="M9 7V5h6v2" /><path d="M7 7l1 13h8l1-13" /></Ico>
+            </div>
+            <div style={{ marginTop: 10, fontSize: 15, fontWeight: 700 }}>Deleted {NAME}</div>
+            <div style={{ marginTop: 4, fontSize: 12.5, color: t.ink2, lineHeight: 1.45 }}>14 deployments, 3 domains, and every environment variable are gone.</div>
+            <button
+              onClick={() => { setGone(false); setValue(""); }}
+              style={{ marginTop: 14, border: `1px solid ${t.line}`, background: t.raised, color: t.ink, borderRadius: 10, padding: "8px 12px", font: "inherit", fontSize: 12.5, cursor: "pointer" }}
+            >
+              Restore demo
+            </button>
           </div>
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          gap: 14,
-          marginTop: 13,
-          background: t.panel,
-          border: `1px solid ${t.line}`,
-          borderRadius: 9,
-          padding: "8px 11px",
-        }}
-      >
-        {[
-          ["Deploys", "14"],
-          ["Domains", "3"],
-          ["Storage", "1.8 GB"],
-        ].map(([l, v]) => (
-          <div key={l}>
-            <div style={{ fontSize: 12, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{v}</div>
-            <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>{l}</div>
-          </div>
-        ))}
-      </div>
-
-      <label style={{ display: "block", marginTop: 13, fontSize: 10.5, color: t.ink2 }}>
-        Type <span style={{ fontFamily: MONO, color: t.ink }}>{NAME}</span> to confirm
-        <input
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          aria-label="Type project name to confirm"
-          placeholder={NAME}
-          style={{
-            display: "block",
-            width: "100%",
-            boxSizing: "border-box",
-            marginTop: 5,
-            height: 32,
-            borderRadius: 8,
-            border: `1px solid ${match ? t.bad : t.line}`,
-            background: t.bg,
-            color: t.ink,
-            padding: "0 10px",
-            fontSize: 11.5,
-            fontFamily: MONO,
-            outline: "none",
-          }}
-        />
-      </label>
-
-      <div style={{ display: "flex", gap: 8, marginTop: 14, justifyContent: "flex-end" }}>
-        <button
-          onClick={() => setTyped("")}
-          aria-label="Cancel"
-          style={{
-            height: 32,
-            padding: "0 14px",
-            borderRadius: 8,
-            border: `1px solid ${t.line}`,
-            background: "transparent",
-            color: t.ink2,
-            fontSize: 11.5,
-            fontFamily: "inherit",
-            cursor: "pointer",
-          }}
-        >
-          Cancel
-        </button>
-        <button
-          onClick={run}
-          disabled={!match || state === "deleting"}
-          aria-label="Delete project"
-          style={{
-            height: 32,
-            padding: "0 14px",
-            borderRadius: 8,
-            border: 0,
-            background: t.bad,
-            color: "#fff",
-            fontSize: 11.5,
-            fontWeight: 550,
-            fontFamily: "inherit",
-            cursor: match ? "pointer" : "not-allowed",
-            opacity: match ? 1 : 0.4,
-            transition: "opacity 0.15s",
-          }}
-        >
-          {state === "deleting" ? "Deleting…" : "Delete project"}
-        </button>
+        ) : (
+          <>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Ico c={t.accent} size={15}><path d="M4 7h16" /><path d="M9 7V5h6v2" /><path d="M7 7l1 13h8l1-13" /></Ico>
+              <span style={{ fontSize: 14.5, fontWeight: 700, letterSpacing: "-0.02em" }}>Delete project?</span>
+            </div>
+            <p style={{ margin: "8px 0 0", fontSize: 13, lineHeight: 1.45, color: t.ink2 }}>
+              This removes 14 deployments, 3 domains and all environment variables.
+            </p>
+            <div style={{ marginTop: 14, fontSize: 12.5, color: t.ink2 }}>
+              Type <b style={{ fontFamily: MONO, color: t.ink, fontWeight: 700 }}>{NAME}</b> to confirm
+            </div>
+            <div style={{ position: "relative", marginTop: 8 }}>
+              {value === "" && (
+                <span style={{ position: "absolute", left: 12, top: 11, fontFamily: MONO, fontSize: 13, color: t.muted, pointerEvents: "none" }}>{NAME}</span>
+              )}
+              <input
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                aria-label={`Type ${NAME} to confirm`}
+                autoComplete="off"
+                spellCheck={false}
+                style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${armed ? t.accent : t.line}`, background: t.sunken, color: t.ink, borderRadius: 12, padding: "11px 12px", font: "inherit", fontFamily: MONO, fontSize: 13, outline: "none" }}
+              />
+            </div>
+            <button
+              disabled={!armed}
+              onClick={() => setGone(true)}
+              style={{
+                marginTop: 10,
+                width: "100%",
+                height: 42,
+                borderRadius: 12,
+                border: `1px solid ${armed ? t.accent : t.line}`,
+                background: armed ? t.accent : t.raised,
+                color: armed ? "#fff" : t.muted,
+                font: "inherit",
+                fontSize: 13.5,
+                fontWeight: 650,
+                cursor: armed ? "pointer" : "default",
+                boxShadow: armed ? t.accentGlow : "none",
+              }}
+            >
+              Delete project
+            </button>
+            <div style={{ marginTop: 10, textAlign: "center", fontSize: 11.5, color: t.muted }}>
+              Project and everything in it will be removed.
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

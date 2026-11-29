@@ -5,194 +5,303 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Metric = { label: string; a: number; b: number; fmt: (n: number) => string; lowerIsBetter?: boolean };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const pct = (n: number) => `${n.toFixed(1)}%`;
-const usd = (n: number) => `$${n.toLocaleString()}`;
+type Row = { label: string; a: number; b: number; fmt: "pct" | "usd" | "num"; sig: boolean };
 
-const PAIRS: Record<string, { a: string; b: string; metrics: Metric[] }> = {
-  motion: {
-    a: "Self-serve",
-    b: "Sales-led",
-    metrics: [
-      { label: "Activation rate", a: 46.2, b: 71.8, fmt: pct },
-      { label: "Avg contract", a: 1180, b: 14600, fmt: usd },
-      { label: "Logo churn / mo", a: 3.1, b: 0.9, fmt: pct, lowerIsBetter: true },
-      { label: "90-day retention", a: 58.4, b: 86.2, fmt: pct },
-      { label: "Expansion rate", a: 6.8, b: 14.3, fmt: pct },
+const PAIRS: { name: string; a: string; b: string; rows: Row[] }[] = [
+  {
+    name: "New vs Returning",
+    a: "New",
+    b: "Returning",
+    rows: [
+      { label: "Conversion", a: 2.1, b: 4.8, fmt: "pct", sig: true },
+      { label: "Order value", a: 64, b: 82, fmt: "usd", sig: true },
+      { label: "Sessions / user", a: 1.6, b: 4.2, fmt: "num", sig: true },
+      { label: "D30 retention", a: 22, b: 47, fmt: "pct", sig: true },
+      { label: "NPS", a: 31, b: 44, fmt: "num", sig: false },
     ],
   },
-  region: {
-    a: "North America",
-    b: "EMEA",
-    metrics: [
-      { label: "Activation rate", a: 52.4, b: 48.1, fmt: pct },
-      { label: "Avg contract", a: 4850, b: 3920, fmt: usd },
-      { label: "Logo churn / mo", a: 1.8, b: 2.4, fmt: pct, lowerIsBetter: true },
-      { label: "90-day retention", a: 71.2, b: 66.9, fmt: pct },
-      { label: "Expansion rate", a: 9.1, b: 7.6, fmt: pct },
+  {
+    name: "Mobile vs Desktop",
+    a: "Mobile",
+    b: "Desktop",
+    rows: [
+      { label: "Conversion", a: 1.8, b: 3.9, fmt: "pct", sig: true },
+      { label: "Order value", a: 71, b: 76, fmt: "usd", sig: false },
+      { label: "Sessions / user", a: 2.4, b: 3.1, fmt: "num", sig: true },
+      { label: "D30 retention", a: 28, b: 36, fmt: "pct", sig: true },
+      { label: "NPS", a: 41, b: 38, fmt: "num", sig: false },
     ],
   },
-};
+  {
+    name: "Free vs Paid",
+    a: "Free",
+    b: "Paid",
+    rows: [
+      { label: "Conversion", a: 0.6, b: 6.4, fmt: "pct", sig: true },
+      { label: "Order value", a: 0, b: 96, fmt: "usd", sig: true },
+      { label: "Sessions / user", a: 1.2, b: 5.5, fmt: "num", sig: true },
+      { label: "D30 retention", a: 11, b: 62, fmt: "pct", sig: true },
+      { label: "NPS", a: 22, b: 51, fmt: "num", sig: true },
+    ],
+  },
+];
 
-export default function SegmentCompare({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [pair, setPair] = useState<"motion" | "region">("motion");
-  const p = PAIRS[pair];
+function formatValue(n: number, fmt: Row["fmt"]) {
+  if (fmt === "pct") return `${n}%`;
+  if (fmt === "usd") return `$${n}`;
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
 
-  let aWins = 0;
-  let bWins = 0;
-  p.metrics.forEach((m) => {
-    const aBetter = m.lowerIsBetter ? m.a < m.b : m.a > m.b;
-    if (aBetter) aWins += 1;
-    else bWins += 1;
+export default function SegmentCompare({
+  theme = "dark",
+  accent = { h: 342, s: 0.71, v: 0.98 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [pairIdx, setPairIdx] = useState(0);
+  const [open, setOpen] = useState(false);
+  const [swapped, setSwapped] = useState(false);
+  const pair = PAIRS[pairIdx] ?? PAIRS[0];
+  const leftName = swapped ? pair.b : pair.a;
+  const rightName = swapped ? pair.a : pair.b;
+
+  const rows = pair.rows.map((row) => {
+    const left = swapped ? row.b : row.a;
+    const right = swapped ? row.a : row.b;
+    const winner = left === right ? "tie" : left > right ? "left" : "right";
+    return { ...row, left, right, winner };
   });
+  const leftWins = rows.filter((r) => r.winner === "left").length;
+  const rightWins = rows.filter((r) => r.winner === "right").length;
 
   return (
     <div
       style={{
-        width: 356,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Segment comparison</div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 2, background: t.panel, padding: 2, borderRadius: 7 }}>
-          {(["motion", "region"] as const).map((k) => (
-            <button
-              key={k}
-              aria-label={`Compare by ${k}`}
-              aria-pressed={pair === k}
-              onClick={() => setPair(k)}
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(90% 40% at 50% 120%, ${t.accent}28, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="9" cy="8" r="3" />
+          <circle cx="16" cy="9" r="2.2" />
+          <path d="M4 19c1-3 3-4.5 5-4.5S13 16 14 19M14 19c.4-2 1.6-3.2 3.2-3.2 1.4 0 2.5.8 3.2 2.2" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Segment compare</span>
+        <div style={{ marginLeft: "auto", position: "relative" }}>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            style={{
+              border: `1px solid ${t.line}`,
+              borderRadius: 8,
+              background: t.raised,
+              color: t.ink,
+              font: "inherit",
+              fontSize: 10.5,
+              padding: "4px 8px",
+              cursor: "pointer",
+            }}
+          >
+            {pair.name} ▾
+          </button>
+          {open && (
+            <div
               style={{
-                border: 0,
-                borderRadius: 5,
-                padding: "3px 8px",
-                fontSize: 10,
-                fontFamily: MONO,
-                cursor: "pointer",
-                background: pair === k ? t.bg : "transparent",
-                color: pair === k ? t.ink : t.muted,
-                boxShadow: pair === k ? "0 1px 2px rgba(0,0,0,.08)" : "none",
+                position: "absolute",
+                right: 0,
+                top: 28,
+                zIndex: 2,
+                minWidth: 160,
+                background: t.raised,
+                border: `1px solid ${t.lineStrong}`,
+                borderRadius: 8,
+                padding: 4,
+                boxShadow: "0 12px 30px rgba(0,0,0,0.35)",
               }}
             >
-              {k}
-            </button>
-          ))}
+              {PAIRS.map((p, i) => (
+                <button
+                  key={p.name}
+                  type="button"
+                  onClick={() => {
+                    setPairIdx(i);
+                    setSwapped(false);
+                    setOpen(false);
+                  }}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    textAlign: "left",
+                    border: 0,
+                    borderRadius: 6,
+                    background: i === pairIdx ? t.sunken : "transparent",
+                    color: t.ink,
+                    font: "inherit",
+                    fontSize: 11,
+                    padding: "6px 8px",
+                    cursor: "pointer",
+                  }}
+                >
+                  {p.name}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 14 }}>
-        <Head t={t} name={p.a} wins={aWins} color={t.accent} />
-        <Head t={t} name={p.b} wins={bWins} color={t.ink2} align="right" />
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 12, fontSize: 11, color: t.ink2 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: t.accent, opacity: 0.35 }} />
+          {leftName}
+        </span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          {rightName}
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: t.accent }} />
+        </span>
       </div>
 
-      <div style={{ display: "grid", gap: 12, marginTop: 14 }}>
-        {p.metrics.map((m) => {
-          const aBetter = m.lowerIsBetter ? m.a < m.b : m.a > m.b;
-          const hi = Math.max(m.a, m.b, 1);
+      <div style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr auto 1fr", alignItems: "center", marginTop: 8 }}>
+        <div>
+          <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em" }}>{leftWins}</div>
+          <div style={{ fontSize: 11, color: t.muted }}>of {rows.length} wins</div>
+        </div>
+        <button
+          type="button"
+          aria-label="Swap segments"
+          onClick={() => setSwapped((v) => !v)}
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 99,
+            border: `1px solid ${t.line}`,
+            background: t.raised,
+            color: t.ink2,
+            cursor: "pointer",
+            font: "inherit",
+          }}
+        >
+          ⇄
+        </button>
+        <div style={{ textAlign: "right" }}>
+          <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", color: t.accent }}>{rightWins}</div>
+          <div style={{ fontSize: 11, color: t.muted }}>of {rows.length} wins</div>
+        </div>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
+        {rows.map((row) => {
+          const max = Math.max(row.left, row.right, 0.001);
+          const leftW = (row.left / max) * 100;
+          const rightW = (row.right / max) * 100;
           return (
-            <div key={m.label}>
-              <div style={{ fontSize: 10, textAlign: "center", fontFamily: MONO, letterSpacing: "0.08em", textTransform: "uppercase", color: t.muted, marginBottom: 5 }}>
-                {m.label}
-                {m.lowerIsBetter ? " · lower is better" : ""}
+            <div key={row.label}>
+              <div style={{ textAlign: "center", fontSize: 11, color: t.ink2, marginBottom: 4 }}>
+                {row.label}{" "}
+                <span style={{ color: row.sig ? t.accent : t.muted }}>{row.sig ? "●" : "○"}</span>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 3, alignItems: "center" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, justifyContent: "flex-end" }}>
-                  <span
+              <div style={{ display: "grid", gridTemplateColumns: "52px 1fr 8px 1fr 52px", alignItems: "center", gap: 4 }}>
+                <span style={{ fontFamily: MONO, fontSize: 11, color: t.ink2 }}>{formatValue(row.left, row.fmt)}</span>
+                <div style={{ height: 8, display: "flex", justifyContent: "flex-end" }}>
+                  <div
                     style={{
-                      fontFamily: MONO,
-                      fontSize: 10.5,
-                      fontWeight: aBetter ? 600 : 400,
-                      color: aBetter ? t.ink : t.muted,
-                      fontVariantNumeric: "tabular-nums",
-                      whiteSpace: "nowrap",
+                      width: `${leftW}%`,
+                      height: "100%",
+                      borderRadius: 2,
+                      background: row.winner === "left" ? t.accent : t.accentSoft,
+                      backgroundImage:
+                        row.winner === "left"
+                          ? "none"
+                          : `repeating-linear-gradient(-45deg, ${t.accent}66 0 2px, transparent 2px 5px)`,
+                      boxShadow: row.winner === "left" ? t.accentGlow : "none",
                     }}
-                  >
-                    {m.fmt(m.a)}
-                  </span>
-                  <div style={{ width: 66, height: 8, borderRadius: "999px 0 0 999px", background: t.panel, display: "flex", justifyContent: "flex-end" }}>
-                    <div
-                      style={{
-                        width: `${(m.a / hi) * 100}%`,
-                        height: "100%",
-                        borderRadius: "999px 0 0 999px",
-                        background: t.accent,
-                        opacity: aBetter ? 1 : 0.4,
-                        transition: "width .3s ease",
-                      }}
-                    />
-                  </div>
+                  />
                 </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <div style={{ width: 66, height: 8, borderRadius: "0 999px 999px 0", background: t.panel }}>
-                    <div
-                      style={{
-                        width: `${(m.b / hi) * 100}%`,
-                        height: "100%",
-                        borderRadius: "0 999px 999px 0",
-                        background: t.ink2,
-                        opacity: aBetter ? 0.35 : 0.85,
-                        transition: "width .3s ease",
-                      }}
-                    />
-                  </div>
-                  <span
+                <span />
+                <div style={{ height: 8 }}>
+                  <div
                     style={{
-                      fontFamily: MONO,
-                      fontSize: 10.5,
-                      fontWeight: aBetter ? 400 : 600,
-                      color: aBetter ? t.muted : t.ink,
-                      fontVariantNumeric: "tabular-nums",
-                      whiteSpace: "nowrap",
+                      width: `${rightW}%`,
+                      height: "100%",
+                      borderRadius: 2,
+                      background: row.winner === "right" ? t.accent : t.accentSoft,
+                      backgroundImage:
+                        row.winner === "right"
+                          ? "none"
+                          : `repeating-linear-gradient(-45deg, ${t.accent}66 0 2px, transparent 2px 5px)`,
+                      boxShadow: row.winner === "right" ? t.accentGlow : "none",
                     }}
-                  >
-                    {m.fmt(m.b)}
-                  </span>
+                  />
                 </div>
+                <span style={{ fontFamily: MONO, fontSize: 11, textAlign: "right", color: t.ink }}>
+                  {formatValue(row.right, row.fmt)}
+                </span>
               </div>
             </div>
           );
         })}
       </div>
 
-      <div style={{ display: "flex", marginTop: 14, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted }}>
-        <span>Bold = better side per metric</span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-          {aWins}–{bWins}
+      <div style={{ position: "relative", display: "flex", justifyContent: "center", gap: 14, marginTop: 12, fontSize: 10.5, color: t.muted }}>
+        <span>
+          <span style={{ color: t.accent }}>●</span> Significant
         </span>
-      </div>
-    </div>
-  );
-}
-
-function Head({ t, name, wins, color, align }: { t: (typeof THEME)["light"]; name: string; wins: number; color: string; align?: "right" }) {
-  return (
-    <div style={{ textAlign: align ?? "left", background: t.panel, borderRadius: 9, padding: "8px 10px", borderTop: `2px solid ${color}` }}>
-      <div style={{ fontSize: 11.5, fontWeight: 600 }}>{name}</div>
-      <div style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, marginTop: 2 }}>
-        wins {wins} of 5
+        <span>○ Could be noise</span>
       </div>
     </div>
   );

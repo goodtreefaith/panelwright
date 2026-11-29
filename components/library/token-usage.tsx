@@ -5,236 +5,293 @@
 
 import { useMemo, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-type ModelId = "sonnet" | "haiku" | "gpt4o" | "embed";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const MODELS: { id: ModelId; label: string; color: string }[] = [
-  { id: "sonnet", label: "Claude Sonnet", color: "#4b5bd6" },
-  { id: "haiku", label: "Claude Haiku", color: "#1f8a5b" },
-  { id: "gpt4o", label: "GPT-4o", color: "#b8791a" },
-  { id: "embed", label: "Embeddings", color: "#8a857c" },
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+// Thirty days of tokens in millions, oldest first, per model tier.
+const SMALL = [
+  9.8, 10.4, 8.9, 11.6, 12.2, 10.1, 7.4, 8.1, 11.9, 12.7, 13.4, 11.2, 9.6, 8.8,
+  10.9, 11.7, 9.4, 12.8, 13.9, 12.1, 10.6, 9.1, 7.9, 12.3, 13.1, 11.4, 12.9,
+  14.2, 13.3, 12.6,
+];
+const MEDIUM = [
+  3.9, 4.4, 4.1, 5.2, 5.6, 4.3, 2.9, 3.4, 5.1, 5.7, 5.9, 4.8, 4.0, 3.5, 4.6,
+  5.0, 3.8, 5.4, 6.2, 5.3, 4.5, 3.7, 3.1, 5.5, 5.8, 4.9, 5.7, 6.4, 5.9, 5.5,
+];
+const LARGE = [
+  1.1, 1.3, 1.0, 1.6, 1.8, 1.2, 0.7, 0.9, 1.5, 1.9, 2.1, 1.4, 1.1, 0.9, 1.3,
+  1.6, 1.0, 1.8, 2.2, 1.7, 1.3, 1.0, 0.8, 1.7, 2.0, 1.5, 1.9, 2.3, 2.1, 1.8,
 ];
 
-// Fourteen days of token counts, in millions.
-const DAYS: { day: string; values: Record<ModelId, number> }[] = [
-  { day: "Mon 16", values: { sonnet: 1.9, haiku: 0.8, gpt4o: 0.5, embed: 1.1 } },
-  { day: "Tue 17", values: { sonnet: 2.3, haiku: 0.9, gpt4o: 0.6, embed: 1.2 } },
-  { day: "Wed 18", values: { sonnet: 2.1, haiku: 1.0, gpt4o: 0.4, embed: 1.0 } },
-  { day: "Thu 19", values: { sonnet: 2.8, haiku: 1.1, gpt4o: 0.7, embed: 1.3 } },
-  { day: "Fri 20", values: { sonnet: 3.1, haiku: 1.2, gpt4o: 0.8, embed: 1.4 } },
-  { day: "Sat 21", values: { sonnet: 1.4, haiku: 0.6, gpt4o: 0.3, embed: 0.7 } },
-  { day: "Sun 22", values: { sonnet: 1.2, haiku: 0.5, gpt4o: 0.2, embed: 0.6 } },
-  { day: "Mon 23", values: { sonnet: 3.4, haiku: 1.3, gpt4o: 0.9, embed: 1.5 } },
-  { day: "Tue 24", values: { sonnet: 3.8, haiku: 1.4, gpt4o: 1.0, embed: 1.6 } },
-  { day: "Wed 25", values: { sonnet: 3.5, haiku: 1.5, gpt4o: 0.8, embed: 1.5 } },
-  { day: "Thu 26", values: { sonnet: 4.2, haiku: 1.6, gpt4o: 1.1, embed: 1.7 } },
-  { day: "Fri 27", values: { sonnet: 4.6, haiku: 1.7, gpt4o: 1.2, embed: 1.8 } },
-  { day: "Sat 28", values: { sonnet: 2.0, haiku: 0.8, gpt4o: 0.4, embed: 0.9 } },
-  { day: "Sun 29", values: { sonnet: 2.4, haiku: 0.9, gpt4o: 0.5, embed: 1.0 } },
-];
+const PRICE = { small: 0.8, medium: 3, large: 15 };
+const BUDGET = 1500;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const END = Date.UTC(2026, 10, 27);
 
-const BUDGET = 700;
-const RATE_PER_TOKEN = 0.0000038; // blended $/token
+function dayLabel(back: number) {
+  const d = new Date(END - back * 86400000);
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+}
 
-export default function TokenUsage({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [off, setOff] = useState<ModelId[]>(["embed"]);
+export default function TokenUsage({
+  theme = "dark",
+  accent = { h: 259, s: 0.62, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [range, setRange] = useState<7 | 14 | 30>(14);
   const [hover, setHover] = useState<number | null>(null);
 
-  const active = MODELS.filter((m) => !off.includes(m.id));
+  const stats = useMemo(() => {
+    const from = 30 - range;
+    const s = SMALL.slice(from);
+    const m = MEDIUM.slice(from);
+    const l = LARGE.slice(from);
+    const totals = s.map((v, i) => v + m[i] + l[i]);
+    const tokens = totals.reduce((a, b) => a + b, 0);
+    const cost =
+      s.reduce((a, b) => a + b, 0) * PRICE.small +
+      m.reduce((a, b) => a + b, 0) * PRICE.medium +
+      l.reduce((a, b) => a + b, 0) * PRICE.large;
+    const peak = totals.indexOf(Math.max(...totals));
+    return { s, m, l, totals, tokens, cost, peak, max: Math.max(...totals) || 1 };
+  }, [range]);
 
-  const max = useMemo(
-    () =>
-      Math.max(
-        ...DAYS.map((d) => active.reduce((a, m) => a + d.values[m.id], 0)),
-      ),
-    [active],
-  );
-
-  const total = useMemo(
-    () => DAYS.reduce((a, d) => a + active.reduce((s, m) => s + d.values[m.id], 0), 0),
-    [active],
-  );
-
-  const projected =
-    Math.round((total / DAYS.length) * 30 * 1_000_000 * RATE_PER_TOKEN * 100) / 100;
-  const pct = Math.min(100, (projected / BUDGET) * 100);
-  const over = projected > BUDGET;
-
-  const toggle = (id: ModelId) =>
-    setOff((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const perDay = stats.cost / (range || 1);
+  const projected = perDay * 30;
+  const pct = Math.round((projected / BUDGET) * 100);
+  const shown = hover ?? stats.peak;
+  const chartH = 88;
 
   return (
     <div
       style={{
-        width: 356,
+        width: 352,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-        fontSize: 13,
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
-        <div>
-          <div style={{ color: t.muted, fontSize: 10.5, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace" }}>
-            Token usage
-          </div>
-          <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
-            {total.toFixed(1)}M
-          </div>
-        </div>
-        <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 11, color: t.muted }}>last 14 days</div>
-          <div style={{ fontSize: 12, color: t.ok, fontWeight: 550, marginTop: 2 }}>▲ 12.4%</div>
-        </div>
-      </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
-      <div
-        style={{
-          marginTop: 14,
-          height: 124,
-          display: "flex",
-          alignItems: "flex-end",
-          gap: 3,
-          position: "relative",
-        }}
-        onMouseLeave={() => setHover(null)}
-      >
-        {[0.25, 0.5, 0.75, 1].map((g) => (
-          <div
-            key={g}
-            style={{
-              position: "absolute",
-              left: 0,
-              right: 0,
-              bottom: `${g * 100}%`,
-              borderTop: `1px dashed ${t.line}`,
-            }}
-          />
-        ))}
-
-        {DAYS.map((d, i) => {
-          const sum = active.reduce((a, m) => a + d.values[m.id], 0);
-          const isHover = hover === i;
-          return (
-            <div
-              key={d.day}
-              onMouseEnter={() => setHover(i)}
-              style={{
-                flex: 1,
-                height: "100%",
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "flex-end",
-                position: "relative",
-                opacity: hover === null || isHover ? 1 : 0.45,
-                transition: "opacity 0.12s ease",
-              }}
-            >
-              {active.map((m) => (
-                <div
-                  key={m.id}
-                  style={{
-                    height: `${(d.values[m.id] / (max || 1)) * 100}%`,
-                    background: m.color,
-                    borderRadius: 2,
-                    marginTop: 1,
-                  }}
-                />
-              ))}
-              {isHover && (
-                <div
-                  style={{
-                    position: "absolute",
-                    bottom: `${(sum / (max || 1)) * 100}%`,
-                    left: "50%",
-                    transform: "translate(-50%, -6px)",
-                    background: t.ink,
-                    color: t.bg,
-                    padding: "4px 7px",
-                    borderRadius: 5,
-                    fontSize: 10.5,
-                    whiteSpace: "nowrap",
-                    fontFamily: "ui-monospace, monospace",
-                    zIndex: 2,
-                  }}
-                >
-                  {sum.toFixed(1)}M · {d.day}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-        <span>{DAYS[0].day}</span>
-        <span>{DAYS[DAYS.length - 1].day}</span>
-      </div>
-
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 12 }}>
-        {MODELS.map((m) => {
-          const isOff = off.includes(m.id);
-          return (
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M12 3 3 7.5 12 12l9-4.5L12 3Z" />
+          <path d="m3 12 9 4.5 9-4.5" />
+          <path d="m3 16.5 9 4.5 9-4.5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Token usage</span>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            gap: 1,
+            padding: 2,
+            borderRadius: 7,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {([7, 14, 30] as const).map((r) => (
             <button
-              key={m.id}
-              onClick={() => toggle(m.id)}
-              aria-pressed={!isOff}
+              key={r}
+              onClick={() => setRange(r)}
+              aria-pressed={range === r}
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                padding: "3px 8px",
-                borderRadius: 999,
-                border: `1px solid ${t.line}`,
-                background: isOff ? "transparent" : t.panel,
-                color: isOff ? t.muted : t.ink2,
-                fontSize: 10.5,
-                cursor: "pointer",
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 7px",
                 font: "inherit",
-                textDecoration: isOff ? "line-through" : "none",
+                fontSize: 9.5,
+                cursor: "pointer",
+                background: range === r ? t.raised : "transparent",
+                color: range === r ? t.ink : t.muted,
+                boxShadow: range === r ? `0 1px 0 ${t.lineStrong}` : "none",
               }}
             >
-              <span style={{ width: 6, height: 6, borderRadius: 2, background: isOff ? t.muted : m.color }} />
-              {m.label}
+              {r}D
             </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
 
-      <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${t.line}` }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5 }}>
-          <span style={{ color: t.muted }}>Projected month</span>
-          <span style={{ fontVariantNumeric: "tabular-nums", color: over ? t.bad : t.ink, fontWeight: 550 }}>
-            ${projected.toFixed(2)} / ${BUDGET}
+      <div style={{ position: "relative", marginTop: 14 }}>
+        <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted, textTransform: "uppercase" }}>
+          Last {range} days
+        </div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 4 }}>
+          <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+            {Math.round(stats.tokens)}
+          </span>
+          <span style={{ fontSize: 10.5, color: t.ink2 }}>M tokens</span>
+          <span style={{ fontFamily: MONO, fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
+            · ${Math.round(stats.cost).toLocaleString()}
+          </span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+            {dayLabel(range - 1 - shown)} · {stats.totals[shown].toFixed(1)}M
           </span>
         </div>
-        <div style={{ height: 5, borderRadius: 999, background: t.panel, marginTop: 7, overflow: "hidden" }}>
-          <div
-            style={{
-              width: `${pct}%`,
-              height: "100%",
-              borderRadius: 999,
-              background: over ? t.bad : pct > 80 ? t.warn : t.ok,
-              transition: "width 0.35s ease",
-            }}
-          />
+
+        {/* stacked bars */}
+        <div
+          style={{ display: "flex", alignItems: "flex-end", gap: range === 30 ? 2 : range === 14 ? 4 : 7, height: chartH, marginTop: 12 }}
+          onMouseLeave={() => setHover(null)}
+        >
+          {stats.totals.map((tot, i) => {
+            const h = (tot / stats.max) * chartH;
+            const isPeak = i === shown;
+            const segs: [number, number][] = [
+              [stats.s[i], 1],
+              [stats.m[i], 0.42],
+              [stats.l[i], 0.2],
+            ];
+            return (
+              <div
+                key={i}
+                onMouseEnter={() => setHover(i)}
+                style={{
+                  flex: 1,
+                  height: h,
+                  display: "flex",
+                  flexDirection: "column-reverse",
+                  gap: 1,
+                  borderRadius: 2.5,
+                  overflow: "hidden",
+                  boxShadow: isPeak ? t.accentGlow : "none",
+                  outline: isPeak ? `1px solid ${t.accent}` : "none",
+                  outlineOffset: 1,
+                  cursor: "default",
+                }}
+              >
+                {segs.map(([v, o], k) => (
+                  <div
+                    key={k}
+                    style={{
+                      height: `${(v / (tot || 1)) * 100}%`,
+                      background: t.accent,
+                      opacity: k === 0 ? (isPeak ? 1 : 0.85) : o,
+                    }}
+                  />
+                ))}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* tick axis */}
+        <div
+          aria-hidden
+          style={{
+            height: 5,
+            marginTop: 8,
+            backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 5px)`,
+            opacity: 0.8,
+          }}
+        />
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontFamily: MONO, fontSize: 9, color: t.muted }}>
+          <span>{dayLabel(range - 1)}</span>
+          <span>{dayLabel(Math.floor((range - 1) / 2))}</span>
+          <span>Today</span>
+        </div>
+
+        {/* legend chips */}
+        <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
+          {[
+            { k: "Small", p: PRICE.small, o: 1 },
+            { k: "Medium", p: PRICE.medium, o: 0.42 },
+            { k: "Large", p: PRICE.large, o: 0.2 },
+          ].map((c) => (
+            <div
+              key={c.k}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "4px 8px",
+                borderRadius: 7,
+                background: t.raised,
+                border: `1px solid ${t.line}`,
+                fontSize: 9.5,
+              }}
+            >
+              <span style={{ width: 6, height: 6, borderRadius: 2, background: t.accent, opacity: c.o }} />
+              <b style={{ fontWeight: 600 }}>{c.k}</b>
+              <span style={{ fontFamily: MONO, color: t.muted, fontSize: 9 }}>${c.p}/M</span>
+            </div>
+          ))}
+        </div>
+
+        {/* projection */}
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${t.line}` }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+            <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted, textTransform: "uppercase" }}>
+              Projected this month
+            </span>
+            <span style={{ fontFamily: MONO, fontSize: 10, fontVariantNumeric: "tabular-nums", color: t.muted }}>
+              <b style={{ color: t.ink, fontWeight: 600 }}>${Math.round(projected).toLocaleString()}</b> / ${BUDGET.toLocaleString()}
+            </span>
+          </div>
+          <div style={{ position: "relative", height: 6, marginTop: 8, borderRadius: 3, background: t.raised, overflow: "visible" }}>
+            <div
+              style={{
+                width: `${Math.min(100, (projected / BUDGET) * 100)}%`,
+                height: "100%",
+                borderRadius: 3,
+                background: t.accent,
+                boxShadow: t.accentGlow,
+              }}
+            />
+            <div style={{ position: "absolute", right: 0, top: -3, width: 2, height: 12, borderRadius: 1, background: t.ink }} />
+          </div>
+          <div style={{ marginTop: 8, fontSize: 9.5, color: pct > 100 ? t.warn : t.ink2 }}>
+            {pct}% of budget at the current pace.
+          </div>
         </div>
       </div>
     </div>

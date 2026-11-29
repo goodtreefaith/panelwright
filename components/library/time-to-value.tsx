@@ -5,156 +5,258 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-// share of each cohort reaching first value ("first dashboard shared") in each window
-const BUCKETS = ["Day 0", "1–2d", "3–7d", "8–14d", "15d+", "Never"];
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const COHORTS: { label: string; size: number; dist: number[]; median: number }[] = [
-  { label: "Sep signups", size: 1842, dist: [18, 24, 21, 11, 6, 20], median: 3.4 },
-  { label: "Oct signups", size: 2106, dist: [22, 27, 21, 9, 5, 16], median: 2.6 },
-  { label: "Nov signups", size: 2284, dist: [29, 28, 18, 7, 3, 15], median: 1.8 },
-];
+const AFTER = [100, 220, 200, 200, 90, 60, 40, 25, 18, 14, 10, 8, 6, 5, 4];
+const BEFORE = [1, 61, 140, 165, 150, 124, 96, 73, 55, 41, 31, 23, 17, 13, 10];
+const TARGET_DAY = 3;
 
-export default function TimeToValue({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sel, setSel] = useState<number>(2);
+function median(bins: number[]) {
+  const total = bins.reduce((a, b) => a + b, 0) || 1;
+  const half = total / 2;
+  let acc = 0;
+  for (let i = 0; i < bins.length; i++) {
+    const bin = bins[i] ?? 0;
+    if (acc + bin >= half) return i + (half - acc) / (bin || 1);
+    acc += bin;
+  }
+  return bins.length - 1;
+}
+
+function within(bins: number[], day: number) {
+  const total = bins.reduce((a, b) => a + b, 0) || 1;
+  return bins.slice(0, day + 1).reduce((a, b) => a + b, 0) / total;
+}
+
+export default function TimeToValue({
+  theme = "dark",
+  accent = { h: 41, s: 0.84, v: 0.98 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [cohort, setCohort] = useState<"Before" | "After">("After");
+  const [overlay, setOverlay] = useState(true);
   const [hover, setHover] = useState<number | null>(null);
 
-  const c = COHORTS[sel];
-  const within2 = c.dist[0] + c.dist[1];
-  const prev = COHORTS[Math.max(sel - 1, 0)];
-  const prevWithin2 = prev.dist[0] + prev.dist[1];
-  const delta = within2 - prevWithin2;
-  const max = Math.max(...COHORTS.flatMap((x) => x.dist), 1);
-
-  const shade = (i: number) => {
-    if (i === BUCKETS.length - 1) return t.bad;
-    return t.accent;
-  };
+  const front = cohort === "After" ? AFTER : BEFORE;
+  const back = cohort === "After" ? BEFORE : AFTER;
+  const med = median(front);
+  const other = median(back);
+  const delta = med - other;
+  const share = within(front, TARGET_DAY);
+  const max = Math.max(...front, ...(overlay ? back : []), 1);
+  const chartH = 96;
 
   return (
     <div
       style={{
-        width: 348,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            Time to first value
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
-            <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{c.median.toFixed(1)}</span>
-            <span style={{ fontSize: 11.5, color: t.muted }}>days median</span>
-          </div>
-        </div>
-        <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Within 2 days</div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 5, justifyContent: "flex-end", marginTop: 3 }}>
-            <span style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{within2}%</span>
-            {sel > 0 && (
-              <span style={{ fontSize: 10, fontFamily: MONO, color: delta >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
-                {delta >= 0 ? "+" : "−"}
-                {Math.abs(delta)}
-              </span>
-            )}
-          </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M6 3h12M6 21h12M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Time to value</span>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            gap: 1,
+            padding: 2,
+            borderRadius: 7,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {(["Before", "After"] as const).map((c) => (
+            <button
+              key={c}
+              type="button"
+              aria-pressed={cohort === c}
+              onClick={() => setCohort(c)}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 8px",
+                font: "inherit",
+                fontSize: 9.5,
+                cursor: "pointer",
+                background: cohort === c ? t.raised : "transparent",
+                color: cohort === c ? t.ink : t.muted,
+                boxShadow: cohort === c ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {c}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div style={{ display: "flex", gap: 4, marginTop: 12 }}>
-        {COHORTS.map((x, i) => (
-          <button
-            key={x.label}
-            aria-label={`Show ${x.label}`}
-            onClick={() => setSel(i)}
-            style={{
-              border: `1px solid ${sel === i ? t.ink2 : t.line}`,
-              background: sel === i ? t.panel : "transparent",
-              color: sel === i ? t.ink : t.muted,
-              borderRadius: 999,
-              padding: "3px 9px",
-              fontSize: 10.5,
-              cursor: "pointer",
-            }}
-          >
-            {x.label.replace(" signups", "")}
-          </button>
-        ))}
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted, alignSelf: "center", fontVariantNumeric: "tabular-nums" }}>
-          n = {c.size.toLocaleString()}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, marginTop: 12 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          {med.toFixed(1)}
+        </span>
+        <span style={{ fontSize: 13, color: t.ink2 }}>days</span>
+        <span
+          style={{
+            marginLeft: "auto",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            padding: "3px 8px",
+            borderRadius: 8,
+            background: delta <= 0 ? `${t.ok}22` : `${t.warn}22`,
+            color: delta <= 0 ? t.ok : t.warn,
+            fontFamily: MONO,
+            fontSize: 11,
+            fontWeight: 650,
+          }}
+        >
+          {delta <= 0 ? "↓" : "↑"} {delta <= 0 ? "−" : "+"}
+          {Math.abs(delta).toFixed(1)} days
         </span>
       </div>
-
-      <div style={{ display: "grid", gap: 7, marginTop: 14 }}>
-        {BUCKETS.map((b, i) => {
-          const v = c.dist[i];
-          const pv = prev.dist[i];
-          const active = hover === i;
-          return (
-            <div
-              key={b}
-              onMouseEnter={() => setHover(i)}
-              onMouseLeave={() => setHover(null)}
-              style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11 }}
-            >
-              <span style={{ width: 42, fontFamily: MONO, fontSize: 10, color: active ? t.ink : t.muted }}>{b}</span>
-              <div style={{ flex: 1, position: "relative", height: 14, borderRadius: 4, background: t.panel }}>
-                {sel > 0 && (
-                  <div
-                    style={{
-                      position: "absolute",
-                      top: -2,
-                      bottom: -2,
-                      left: `${(pv / max) * 100}%`,
-                      width: 1.5,
-                      background: t.ink2,
-                      opacity: 0.6,
-                    }}
-                    title={`${prev.label}: ${pv}%`}
-                  />
-                )}
-                <div
-                  style={{
-                    width: `${(v / max) * 100}%`,
-                    height: "100%",
-                    borderRadius: 4,
-                    background: shade(i),
-                    opacity: active ? 1 : i === BUCKETS.length - 1 ? 0.6 : 0.35 + (1 - i / BUCKETS.length) * 0.5,
-                    transition: "width .3s ease, opacity .12s ease",
-                  }}
-                />
-              </div>
-              <span style={{ width: 32, textAlign: "right", fontFamily: MONO, fontSize: 10.5, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{v}%</span>
-            </div>
-          );
-        })}
+      <div style={{ position: "relative", marginTop: 2, fontSize: 12, color: t.muted }}>
+        Median time to first dashboard
+        {hover !== null ? ` · day ${hover === AFTER.length - 1 ? "14+" : hover}: ${(front[hover] ?? 0).toLocaleString()}` : ""}
       </div>
 
-      <div style={{ display: "flex", marginTop: 13, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted }}>
-        <span>First value = first shared dashboard</span>
-        {sel > 0 && <span style={{ marginLeft: "auto", fontFamily: MONO }}>| = {prev.label.split(" ")[0]}</span>}
+      <div
+        style={{ position: "relative", height: chartH, marginTop: 16 }}
+        onMouseLeave={() => setHover(null)}
+      >
+        <div
+          style={{
+            position: "absolute",
+            left: `${(med / (AFTER.length - 1 || 1)) * 100}%`,
+            top: 0,
+            bottom: 0,
+            borderLeft: `1px dashed ${t.ink2}`,
+          }}
+        >
+          <span style={{ position: "absolute", top: -2, left: 4, fontFamily: MONO, fontSize: 8, letterSpacing: "0.08em", color: t.muted }}>
+            MEDIAN
+          </span>
+        </div>
+        <div
+          style={{
+            position: "absolute",
+            left: `${(TARGET_DAY / (AFTER.length - 1 || 1)) * 100}%`,
+            top: 12,
+            bottom: 0,
+            borderLeft: `1px solid ${t.accent}`,
+          }}
+        >
+          <span style={{ position: "absolute", top: -2, left: 4, fontFamily: MONO, fontSize: 8, letterSpacing: "0.08em", color: t.accent }}>
+            TARGET
+          </span>
+        </div>
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "flex-end", gap: 3 }}>
+          {front.map((value, i) => {
+            const otherV = back[i] ?? 0;
+            const dark = overlay ? otherV : 0;
+            const bright = overlay ? Math.max(0, value - otherV) : value;
+            const darkH = (dark / max) * chartH;
+            const brightH = (bright / max) * chartH;
+            const past = i > TARGET_DAY;
+            return (
+              <div
+                key={i}
+                onMouseEnter={() => setHover(i)}
+                style={{ flex: 1, height: chartH, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}
+              >
+                <div style={{ height: brightH, background: t.accent, opacity: past ? 0.4 : 1, borderRadius: "2px 2px 0 0", boxShadow: !past && value === max ? t.accentGlow : "none" }} />
+                {overlay && <div style={{ height: darkH, background: t.accent, opacity: 0.32 }} />}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 6, fontFamily: MONO, fontSize: 9, color: t.muted }}>
+        <span>DAY 0</span>
+        <span>7</span>
+        <span>14+</span>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}` }}>
+        <span style={{ fontSize: 12.5, fontWeight: 600 }}>
+          {Math.round(share * 100)}% <span style={{ fontWeight: 450, color: t.ink2 }}>within the 3-day target</span>
+        </span>
+        <button
+          type="button"
+          aria-pressed={overlay}
+          onClick={() => setOverlay((v) => !v)}
+          style={{
+            marginLeft: "auto",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            border: 0,
+            background: "transparent",
+            color: t.ink2,
+            font: "inherit",
+            fontSize: 11.5,
+            cursor: "pointer",
+          }}
+        >
+          <span style={{ width: 28, height: 16, borderRadius: 99, background: overlay ? t.accent : t.raised, position: "relative", display: "inline-block" }}>
+            <span style={{ position: "absolute", top: 2, left: overlay ? 14 : 2, width: 12, height: 12, borderRadius: 99, background: "#f5f5f4" }} />
+          </span>
+          Overlay
+        </button>
       </div>
     </div>
   );

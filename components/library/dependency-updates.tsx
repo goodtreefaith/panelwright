@@ -5,152 +5,221 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Level = "patch" | "minor" | "major";
+type Dep = {
+  id: string;
+  name: string;
+  level: Level;
+  from: string;
+  to: string;
+  security?: string;
+  breaking?: string;
 };
 
-const MONO = "ui-monospace, monospace";
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-
-type Kind = "major" | "minor" | "patch";
-type Dep = { name: string; from: string; to: string; kind: Kind; dev: boolean };
-
 const DEPS: Dep[] = [
-  { name: "next", from: "14.2.5", to: "15.5.4", kind: "major", dev: false },
-  { name: "react", from: "18.3.1", to: "18.3.2", kind: "patch", dev: false },
-  { name: "zod", from: "3.22.4", to: "3.25.1", kind: "minor", dev: false },
-  { name: "typescript", from: "5.4.5", to: "5.8.3", kind: "minor", dev: true },
-  { name: "eslint", from: "8.57.0", to: "9.14.0", kind: "major", dev: true },
-  { name: "vitest", from: "2.1.1", to: "2.1.9", kind: "patch", dev: true },
+  { id: "axios", name: "axios", level: "minor", from: "1.6.2", to: "1.7.9", security: "SSRF via absolute URLs (high)" },
+  { id: "react", name: "react", level: "minor", from: "18.2.0", to: "18.3.1" },
+  { id: "zod", name: "zod", level: "minor", from: "3.22.4", to: "3.23.8" },
+  { id: "vite", name: "vite", level: "major", from: "5.0.10", to: "6.0.3", breaking: "Vite 6 drops the legacy CJS config." },
+  { id: "date", name: "date-fns", level: "patch", from: "3.6.0", to: "3.6.1" },
+  { id: "eslint", name: "eslint", level: "major", from: "8.56.0", to: "9.17.0", breaking: "Flat config is required in eslint 9." },
 ];
 
-export default function DependencyUpdates({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [done, setDone] = useState<Record<string, boolean>>({});
+const FILTERS = ["All", "Patch", "Minor", "Major"] as const;
 
-  const kColor = (k: Kind) => (k === "major" ? t.bad : k === "minor" ? t.warn : t.ok);
-  const left = DEPS.filter((d) => !done[d.name]);
-  const safe = left.filter((d) => d.kind !== "major");
-
-  const updateAll = () =>
-    setDone((s) => {
-      const next = { ...s };
-      DEPS.forEach((d) => {
-        if (d.kind !== "major") next[d.name] = true;
-      });
-      return next;
-    });
+export default function DependencyUpdates({
+  theme = "dark",
+  accent = { h: 40, s: 0.85, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  const [checked, setChecked] = useState<Record<string, boolean>>({ axios: true, date: true });
+  const [open, setOpen] = useState<string | null>(null);
+  const [pr, setPr] = useState(false);
+  const rows = DEPS.filter((d) => filter === "All" || d.level === filter.toLowerCase());
+  const picked = DEPS.filter((d) => checked[d.id]);
+  const security = DEPS.filter((d) => d.security).length;
 
   return (
     <div
       style={{
-        width: 380,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
         fontFamily: SANS,
-        fontSize: 12,
-        overflow: "hidden",
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 10px 16px", background: t.panel, borderBottom: `1px solid ${t.line}` }}>
-        <span style={{ fontWeight: 600, fontSize: 13 }}>Dependencies</span>
-        <span style={{ fontFamily: MONO, fontSize: 10.5, color: left.length ? t.warn : t.ok, fontVariantNumeric: "tabular-nums" }}>
-          {left.length ? `${left.length} outdated` : "all current"}
-        </span>
-        <button
-          aria-label="Update all non-major dependencies"
-          disabled={safe.length === 0}
-          onClick={updateAll}
-          style={{
-            marginLeft: "auto",
-            border: "none",
-            background: safe.length ? t.accent : t.panel,
-            color: safe.length ? (theme === "dark" ? "#171716" : "#ffffff") : t.muted,
-            borderRadius: 6,
-            padding: "4px 10px",
-            fontSize: 11,
-            fontWeight: 600,
-            cursor: safe.length ? "pointer" : "default",
-            fontFamily: SANS,
-          }}
-        >
-          Update safe ({safe.length})
-        </button>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 70% at 50% 120%, ${t.accent}20, transparent 55%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <path d="M21 8 12 3 3 8l9 5 9-5Z" />
+          <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Dependencies</span>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 1, padding: 2, borderRadius: 7, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}` }}>
+          {FILTERS.map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 6px",
+                font: "inherit",
+                fontSize: 9.5,
+                cursor: "pointer",
+                background: filter === f ? t.raised : "transparent",
+                color: filter === f ? t.ink : t.muted,
+                boxShadow: filter === f ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {f}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {DEPS.map((d, i) => {
-        const ok = done[d.name];
-        const c = kColor(d.kind);
-        return (
-          <div
-            key={d.name}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr auto 62px",
-              alignItems: "center",
-              gap: 10,
-              padding: "10px 16px",
-              borderTop: i === 0 ? "none" : `1px solid ${t.line}`,
-            }}
-          >
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ fontFamily: MONO, fontSize: 11.5, fontWeight: 600 }}>{d.name}</span>
-                {d.dev && <span style={{ fontFamily: MONO, fontSize: 8.5, color: t.muted, border: `1px solid ${t.line}`, borderRadius: 3, padding: "0 4px" }}>dev</span>}
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3, fontFamily: MONO, fontSize: 10, fontVariantNumeric: "tabular-nums" }}>
-                <span style={{ color: t.muted, textDecoration: ok ? "line-through" : "none" }}>{d.from}</span>
-                <span style={{ color: t.muted }}>→</span>
-                <span style={{ color: ok ? t.ok : t.ink }}>{d.to}</span>
-              </div>
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em" }}>{rows.length}</span>
+        <span style={{ fontSize: 12, color: t.ink2 }}>
+          outdated · <b style={{ color: t.bad, fontWeight: 650 }}>{security} security</b>
+        </span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 8, display: "grid", gridTemplateColumns: "22px 1fr auto", gap: 6, fontFamily: MONO, fontSize: 9, letterSpacing: "0.08em", color: t.muted }}>
+        <span />
+        <span>PACKAGE</span>
+        <span>CURRENT → LATEST</span>
+      </div>
+
+      <div style={{ position: "relative" }}>
+        {rows.map((d) => (
+          <div key={d.id} style={{ borderTop: `1px solid ${t.line}`, padding: "8px 0" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "22px 1fr auto", gap: 6, alignItems: "center" }}>
+              <input
+                type="checkbox"
+                checked={!!checked[d.id]}
+                onChange={() => setChecked((s) => ({ ...s, [d.id]: !s[d.id] }))}
+                aria-label={`Select ${d.name}`}
+                style={{ accentColor: t.accent }}
+              />
+              <span style={{ minWidth: 0 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 640 }}>{d.name}</span>
+                <span style={{ marginLeft: 6, fontFamily: MONO, fontSize: 10, color: t.accent }}>
+                  <i style={{ display: "inline-block", width: 5, height: 5, borderRadius: 99, background: t.accent, marginRight: 4 }} />
+                  {d.level}
+                </span>
+                {d.security && (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={t.bad} strokeWidth="2" aria-label="Security advisory" style={{ marginLeft: 4, verticalAlign: "-1px" }}>
+                    <path d="M12 3 5 6v6c0 4.2 2.8 7.2 7 9 4.2-1.8 7-4.8 7-9V6l-7-3Z" />
+                  </svg>
+                )}
+                {d.breaking && (
+                  <button type="button" onClick={() => setOpen(open === d.id ? null : d.id)} style={{ marginLeft: 6, border: `1px solid ${t.line}`, background: "transparent", color: t.warn, borderRadius: 5, font: "inherit", fontSize: 10, padding: "1px 5px", cursor: "pointer" }}>
+                    Breaking ▾
+                  </button>
+                )}
+              </span>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+                {d.from} → <b style={{ color: t.accent, fontWeight: 700 }}>{d.to}</b>
+              </span>
             </div>
-            <span
-              style={{
-                fontFamily: MONO,
-                fontSize: 9,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: c,
-                background: `${c}18`,
-                borderRadius: 4,
-                padding: "2px 6px",
-              }}
-            >
-              {d.kind}
-            </span>
-            <button
-              aria-label={`Update ${d.name} to ${d.to}`}
-              disabled={ok}
-              onClick={() => setDone((s) => ({ ...s, [d.name]: true }))}
-              style={{
-                border: `1px solid ${ok ? "transparent" : t.line}`,
-                background: "transparent",
-                color: ok ? t.ok : t.ink2,
-                borderRadius: 6,
-                padding: "4px 0",
-                fontSize: 10.5,
-                fontWeight: 600,
-                cursor: ok ? "default" : "pointer",
-                fontFamily: SANS,
-              }}
-            >
-              {ok ? "✓ Done" : "Update"}
-            </button>
+            {d.security && (
+              <div style={{ marginTop: 6, marginLeft: 28, border: `1px solid ${t.bad}`, color: t.bad, borderRadius: 8, padding: "4px 8px", fontSize: 11 }}>
+                Advisory: {d.security}
+              </div>
+            )}
+            {d.breaking && open === d.id && (
+              <div style={{ marginTop: 6, marginLeft: 28, fontSize: 11, color: t.warn }}>{d.breaking}</div>
+            )}
           </div>
-        );
-      })}
+        ))}
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10, display: "flex", gap: 8 }}>
+        <button
+          type="button"
+          onClick={() => setChecked({})}
+          disabled={picked.length === 0}
+          style={{
+            flex: 1,
+            height: 34,
+            border: 0,
+            borderRadius: 10,
+            background: t.accent,
+            color: t.dark ? "#241806" : "#fff",
+            font: "inherit",
+            fontSize: 12.5,
+            fontWeight: 660,
+            cursor: picked.length ? "pointer" : "default",
+            opacity: picked.length ? 1 : 0.5,
+            boxShadow: picked.length ? t.accentGlow : "none",
+          }}
+        >
+          Update {picked.length} package{picked.length === 1 ? "" : "s"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setPr(true)}
+          style={{
+            height: 34,
+            borderRadius: 10,
+            border: `1px solid ${t.lineStrong}`,
+            background: "transparent",
+            color: t.ink,
+            font: "inherit",
+            fontSize: 12,
+            padding: "0 12px",
+            cursor: "pointer",
+          }}
+        >
+          {pr ? "PR opened" : "Open PR"}
+        </button>
+      </div>
     </div>
   );
 }

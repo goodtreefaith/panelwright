@@ -5,50 +5,99 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+
+const METRICS = {
+  Sessions: {
+    unit: "",
+    thisW: [4380, 4860, 5020, 4740, 5620, 3780, 2860],
+    lastW: [3720, 4140, 4380, 4060, 4720, 3680, 3530],
   },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+  Signups: {
+    unit: "",
+    thisW: [148, 164, 170, 160, 190, 128, 96],
+    lastW: [126, 140, 148, 137, 160, 124, 119],
   },
-};
+  Revenue: {
+    unit: "$",
+    thisW: [18400, 20420, 21080, 19900, 23600, 15880, 12040],
+    lastW: [15620, 17390, 18390, 17050, 19820, 15460, 14830],
+  },
+} as const;
 
-const MONO = "ui-monospace, monospace";
+type Metric = keyof typeof METRICS;
 
-type Metric = { label: string; now: number; prev: number; fmt: (n: number) => string; lowerIsBetter?: boolean };
+function sum(xs: readonly number[]) {
+  return xs.reduce((a, b) => a + b, 0);
+}
 
-const money = (n: number) => `$${n >= 1000 ? (n / 1000).toFixed(1) + "k" : n.toFixed(0)}`;
-const count = (n: number) => n.toLocaleString();
-const pct = (n: number) => `${n.toFixed(1)}%`;
+function fmt(n: number, unit: string) {
+  if (unit === "$") {
+    if (n >= 1000) return `$${Math.round(n).toLocaleString()}`;
+    return `$${n}`;
+  }
+  return n.toLocaleString();
+}
 
-const MONTHLY: Metric[] = [
-  { label: "Revenue", now: 228400, prev: 214100, fmt: money },
-  { label: "New signups", now: 3184, prev: 2791, fmt: count },
-  { label: "Activation rate", now: 41.6, prev: 43.2, fmt: pct },
-  { label: "Churned accounts", now: 37, prev: 44, fmt: count, lowerIsBetter: true },
-  { label: "Support tickets", now: 612, prev: 548, fmt: count, lowerIsBetter: true },
-];
+export default function PeriodCompare({
+  theme = "dark",
+  accent = { h: 256, s: 0.53, v: 0.93 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [metric, setMetric] = useState<Metric>("Sessions");
+  const [hover, setHover] = useState<number | null>(null);
+  const series = METRICS[metric];
+  const now = sum(series.thisW);
+  const prev = sum(series.lastW);
+  const delta = (now - prev) / (prev || 1);
+  const up = delta >= 0;
+  const max = Math.max(...series.thisW, ...series.lastW, 1);
+  const w = 328;
+  const h = 108;
 
-const WEEKLY: Metric[] = [
-  { label: "Revenue", now: 54200, prev: 55800, fmt: money },
-  { label: "New signups", now: 742, prev: 698, fmt: count },
-  { label: "Activation rate", now: 42.4, prev: 40.9, fmt: pct },
-  { label: "Churned accounts", now: 9, prev: 8, fmt: count, lowerIsBetter: true },
-  { label: "Support tickets", now: 131, prev: 142, fmt: count, lowerIsBetter: true },
-];
+  const xy = (values: readonly number[]) =>
+    values.map((v, i) => {
+      const x = (i / (values.length - 1 || 1)) * w;
+      const y = h - 8 - (v / max) * (h - 16);
+      return [x, y] as const;
+    });
 
-export default function PeriodCompare({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [mode, setMode] = useState<"month" | "week">("month");
-  const metrics = mode === "month" ? MONTHLY : WEEKLY;
-  const labels = mode === "month" ? ["Nov", "Oct"] : ["This wk", "Last wk"];
-
-  const better = metrics.filter((m) => (m.lowerIsBetter ? m.now < m.prev : m.now > m.prev)).length;
+  const thisPts = xy(series.thisW);
+  const lastPts = xy(series.lastW);
+  const line = (pts: readonly (readonly [number, number])[]) =>
+    pts.map((p, i) => `${i === 0 ? "M" : "L"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+  const area = `${line(thisPts)} L${w},${h} L0,${h} Z`;
 
   return (
     <div
@@ -56,121 +105,150 @@ export default function PeriodCompare({ theme = "light" }: { theme?: "light" | "
         width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 600 }}>Period comparison</div>
-          <div style={{ fontSize: 10.5, color: t.muted, marginTop: 2 }}>
-            <b style={{ color: t.ok, fontWeight: 600 }}>{better}</b> of {metrics.length} metrics improved
-          </div>
-        </div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 2, background: t.panel, padding: 2, borderRadius: 7 }}>
-          {(["month", "week"] as const).map((k) => (
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M4 16l5-5 4 3 7-8" />
+          <path d="M4 20h16" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Week over week</span>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            gap: 1,
+            padding: 2,
+            borderRadius: 7,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {(Object.keys(METRICS) as Metric[]).map((m) => (
             <button
-              key={k}
-              aria-label={`Compare by ${k}`}
-              onClick={() => setMode(k)}
+              key={m}
+              type="button"
+              aria-pressed={metric === m}
+              onClick={() => setMetric(m)}
               style={{
                 border: 0,
                 borderRadius: 5,
-                padding: "3px 8px",
-                fontSize: 10,
-                fontFamily: MONO,
+                padding: "3px 7px",
+                font: "inherit",
+                fontSize: 9.5,
                 cursor: "pointer",
-                background: mode === k ? t.bg : "transparent",
-                color: mode === k ? t.ink : t.muted,
-                boxShadow: mode === k ? "0 1px 2px rgba(0,0,0,.08)" : "none",
+                background: metric === m ? t.raised : "transparent",
+                color: metric === m ? t.ink : t.muted,
+                boxShadow: metric === m ? `0 1px 0 ${t.lineStrong}` : "none",
               }}
             >
-              {k === "month" ? "MoM" : "WoW"}
+              {m}
             </button>
           ))}
         </div>
       </div>
 
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 66px 66px 66px",
-          columnGap: 6,
-          marginTop: 14,
-          paddingBottom: 6,
-          borderBottom: `1px solid ${t.line}`,
-          fontSize: 9.5,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          fontFamily: MONO,
-          color: t.muted,
-        }}
-      >
-        <span>Metric</span>
-        <span style={{ textAlign: "right", color: t.ink2 }}>{labels[0]}</span>
-        <span style={{ textAlign: "right" }}>{labels[1]}</span>
-        <span style={{ textAlign: "right" }}>Δ</span>
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          {fmt(now, series.unit)}
+        </span>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 3,
+            padding: "3px 7px",
+            borderRadius: 8,
+            background: up ? `${t.ok}22` : `${t.bad}22`,
+            color: up ? t.ok : t.bad,
+            fontFamily: MONO,
+            fontSize: 11,
+            fontWeight: 650,
+          }}
+        >
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+            {up ? <path d="M6 14l6-6 6 6" /> : <path d="M6 10l6 6 6-6" />}
+          </svg>
+          {up ? "+" : "−"}
+          {Math.abs(delta * 100).toFixed(1)}%
+        </span>
       </div>
 
-      {metrics.map((m) => {
-        const d = ((m.now - m.prev) / (m.prev || 1)) * 100;
-        const good = m.lowerIsBetter ? d <= 0 : d >= 0;
-        const color = good ? t.ok : t.bad;
-        const hi = Math.max(m.now, m.prev, 1);
-        return (
-          <div key={m.label} style={{ padding: "9px 0 8px", borderBottom: `1px solid ${t.line}` }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 66px 66px 66px", columnGap: 6, alignItems: "center" }}>
-              <span style={{ fontSize: 11.5, color: t.ink2 }}>{m.label}</span>
-              <span style={{ textAlign: "right", fontFamily: MONO, fontSize: 12, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-                {m.fmt(m.now)}
-              </span>
-              <span style={{ textAlign: "right", fontFamily: MONO, fontSize: 11, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-                {m.fmt(m.prev)}
-              </span>
-              <span style={{ textAlign: "right" }}>
-                <span
-                  style={{
-                    display: "inline-block",
-                    fontFamily: MONO,
-                    fontSize: 10,
-                    fontWeight: 550,
-                    color,
-                    background: `${color}14`,
-                    padding: "1px 5px",
-                    borderRadius: 5,
-                    fontVariantNumeric: "tabular-nums",
-                  }}
-                >
-                  {d >= 0 ? "+" : "−"}
-                  {Math.abs(d).toFixed(1)}%
-                </span>
-              </span>
-            </div>
-            <div style={{ display: "grid", gap: 2, marginTop: 6 }}>
-              <div style={{ height: 3, borderRadius: 999, background: t.panel }}>
-                <div style={{ width: `${(m.now / hi) * 100}%`, height: "100%", borderRadius: 999, background: t.accent, transition: "width .3s ease" }} />
-              </div>
-              <div style={{ height: 3, borderRadius: 999, background: t.panel }}>
-                <div style={{ width: `${(m.prev / hi) * 100}%`, height: "100%", borderRadius: 999, background: t.muted, opacity: 0.5, transition: "width .3s ease" }} />
-              </div>
-            </div>
-          </div>
-        );
-      })}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, marginTop: 8, fontSize: 11, color: t.ink2 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span style={{ width: 14, height: 2, borderRadius: 1, background: t.accent }} />
+          This week
+        </span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+          <span style={{ width: 14, height: 0, borderTop: `1.5px dashed ${t.ink2}` }} />
+          Last week {fmt(prev, series.unit)}
+        </span>
+        {hover !== null && (
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted }}>
+            {DAYS[hover]} {fmt(series.thisW[hover], series.unit)} · {fmt(series.lastW[hover], series.unit)}
+          </span>
+        )}
+      </div>
 
-      <div style={{ display: "flex", gap: 12, marginTop: 11, fontSize: 10.5, color: t.muted }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-          <span style={{ width: 10, height: 3, borderRadius: 2, background: t.accent }} />
-          {labels[0]}
-        </span>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-          <span style={{ width: 10, height: 3, borderRadius: 2, background: t.muted, opacity: 0.5 }} />
-          {labels[1]}
-        </span>
-        <span style={{ marginLeft: "auto" }}>green = better</span>
+      <svg
+        width="100%"
+        viewBox={`0 0 ${w} ${h}`}
+        style={{ display: "block", marginTop: 8, position: "relative" }}
+        onMouseLeave={() => setHover(null)}
+        role="img"
+        aria-label={`${metric} this week against last week`}
+      >
+        <defs>
+          <linearGradient id="period-compare-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={t.accent} stopOpacity="0.45" />
+            <stop offset="100%" stopColor={t.accent} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={area} fill="url(#period-compare-fill)" />
+        <path d={line(lastPts)} fill="none" stroke={t.ink2} strokeWidth="1.4" strokeDasharray="3 3" opacity="0.85" />
+        <path d={line(thisPts)} fill="none" stroke={t.accent} strokeWidth="2" />
+        {thisPts.map((p, i) => (
+          <rect
+            key={DAYS[i]}
+            x={i === 0 ? 0 : (thisPts[i - 1][0] + p[0]) / 2}
+            y={0}
+            width={w / 7}
+            height={h}
+            fill="transparent"
+            onMouseEnter={() => setHover(i)}
+          />
+        ))}
+        {hover !== null && (
+          <line x1={thisPts[hover][0]} x2={thisPts[hover][0]} y1={6} y2={h} stroke={t.lineStrong} strokeWidth="1" />
+        )}
+      </svg>
+
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9, letterSpacing: "0.08em", color: t.muted }}>
+        {DAYS.map((d) => (
+          <span key={d}>{d}</span>
+        ))}
       </div>
     </div>
   );

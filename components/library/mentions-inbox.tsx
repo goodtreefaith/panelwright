@@ -3,110 +3,201 @@
 // Mentions Inbox — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/mentions-inbox.tsx and render <MentionsInbox />.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Mention = { id: number; who: string; hue: number; source: string; where: string; before: string; after: string; time: string; read: boolean };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const INITIAL: Mention[] = [
-  { id: 1, who: "Mara Reyes", hue: 226, source: "Brand refresh", where: "Comment", before: "Can you double-check the hero copy,", after: "? Legal needs it by Friday.", time: "4m", read: false },
-  { id: 2, who: "Ken Okafor", hue: 152, source: "PR #482", where: "Review", before: "Nice catch on the rounding bug", after: " — approving once CI is green.", time: "1h", read: false },
-  { id: 3, who: "Ada Lim", hue: 38, source: "#growth", where: "Slack", before: "Looping in", after: " for the pricing experiment results.", time: "Yesterday", read: true },
+type Kind = "mention" | "reply";
+type Item = { id: string; initials: string; name: string; where: string; time: string; body: string; kind: Kind; unread: boolean; shift: number };
+
+const SEED: Item[] = [
+  { id: "maya", initials: "MC", name: "Maya Chen", where: "#design", time: "2m", body: "@you can you sanity-check the new podium spacing?", kind: "mention", unread: true, shift: 0 },
+  { id: "leo", initials: "LP", name: "Leo Park", where: "Launch plan", time: "18m", body: "Agreed, let’s move the beta to Thursday.", kind: "reply", unread: true, shift: 16 },
+  { id: "noor", initials: "NA", name: "Noor Ali", where: "#eng", time: "1h", body: "Shoutout to @you for the flaky test fix.", kind: "mention", unread: true, shift: 28 },
+  { id: "sam", initials: "SR", name: "Sam Rivera", where: "Q3 roadmap", time: "3h", body: "Love this direction, adding two notes.", kind: "reply", unread: false, shift: 8 },
 ];
 
-const initials = (n: string) => n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+type Tab = "all" | Kind;
 
-export default function MentionsInbox({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [items, setItems] = useState<Mention[]>(INITIAL);
-  const [tab, setTab] = useState<"all" | "unread">("all");
-  const unread = items.filter((i) => !i.read).length;
-  const shown = items.filter((i) => tab === "all" || !i.read);
+export default function MentionsInbox({
+  theme = "dark",
+  accent = { h: 257, s: 0.6, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100, alpha?: number) =>
+    alpha === undefined ? `hsl(${accent.h} ${s}% ${l}%)` : `hsl(${accent.h} ${s}% ${l}% / ${alpha})`;
+  const onAccent = t.dark ? "#0a0a0a" : "#ffffff";
+  const [items, setItems] = useState(SEED);
+  const [tab, setTab] = useState<Tab>("all");
+  const [open, setOpen] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [drag, setDrag] = useState<{ id: string; x: number; start: number } | null>(null);
+  const skipClick = useRef(false);
 
-  const markRead = (id: number) => setItems((p) => p.map((i) => (i.id === id ? { ...i, read: true } : i)));
+  const unread = items.filter((i) => i.unread).length;
+  const mentionUnread = items.filter((i) => i.kind === "mention" && i.unread).length;
+  const replyUnread = items.filter((i) => i.kind === "reply" && i.unread).length;
+  const shown = items.filter((i) => tab === "all" || i.kind === tab);
+
+  function highlight(body: string) {
+    const parts = body.split(/(@you)/g);
+    return parts.map((part, i) => part === "@you" ? <b key={i} style={{ color: t.accent, fontWeight: 700 }}>{part}</b> : <span key={i}>{part}</span>);
+  }
 
   return (
     <div
       style={{
-        width: 352,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Mentions</div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 3 }}>
-          {(["all", "unread"] as const).map((k) => (
-            <button
-              key={k}
-              onClick={() => setTab(k)}
-              aria-label={`Show ${k} mentions`}
-              style={{ border: `1px solid ${tab === k ? t.ink : t.line}`, background: tab === k ? t.ink : "transparent", color: tab === k ? t.bg : t.muted, borderRadius: 5, padding: "2px 8px", fontSize: 9.5, fontFamily: MONO, cursor: "pointer", fontVariantNumeric: "tabular-nums" }}
-            >
-              {k === "unread" ? `unread ${unread}` : "all"}
-            </button>
-          ))}
-        </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(90% 40% at 50% 110%, ${A(66, accent.s * 100, 0.12)}, transparent 70%)` }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden><circle cx="12" cy="12" r="4" /><path d="M16 8v.01M8 16c-2 .8-3 2-3 3.2 0 1.4 2.4 2.8 7 2.8s7-1.4 7-2.8c0-1.2-1-2.4-3-3.2" /></svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Inbox</span>
+        <button type="button" onClick={() => setItems((list) => list.map((i) => ({ ...i, unread: false })))} style={{ marginLeft: "auto", height: 24, padding: "0 8px", borderRadius: 8, border: `1px solid ${t.line}`, background: t.raised, color: t.ink2, font: "inherit", fontSize: 10.5, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden><path d="m5 12 5 5L20 7" /></svg>
+          Mark all read
+        </button>
       </div>
 
-      <div style={{ marginTop: 10, display: "grid", gap: 6 }}>
-        {shown.map((m) => (
-          <button
-            key={m.id}
-            onClick={() => markRead(m.id)}
-            aria-label={`Mention from ${m.who} in ${m.source}`}
-            style={{
-              all: "unset",
-              boxSizing: "border-box",
-              cursor: "pointer",
-              display: "flex",
-              gap: 10,
-              padding: "9px 10px",
-              borderRadius: 10,
-              border: `1px solid ${m.read ? t.line : `${t.accent}44`}`,
-              background: m.read ? "transparent" : `${t.accent}0a`,
-              transition: "all 0.15s",
-            }}
-          >
-            <span style={{ width: 26, height: 26, borderRadius: 999, background: `hsl(${m.hue} 52% 52%)`, color: "#fff", display: "grid", placeItems: "center", fontSize: 9.5, fontWeight: 700, flexShrink: 0 }}>{initials(m.who)}</span>
-            <span style={{ minWidth: 0, flex: 1 }}>
-              <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                <span style={{ fontSize: 11.5, fontWeight: m.read ? 560 : 650 }}>{m.who}</span>
-                <span style={{ fontSize: 10, color: t.muted }}>in {m.source}</span>
-                <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{m.time}</span>
-              </span>
-              <span style={{ display: "block", fontSize: 11, color: t.ink2, marginTop: 3, lineHeight: 1.45 }}>
-                {m.before}{" "}
-                <span style={{ color: t.accent, background: `${t.accent}16`, borderRadius: 4, padding: "0 4px", fontWeight: 600 }}>@faith</span>
-                {m.after}
-              </span>
-              <span style={{ display: "block", marginTop: 5, fontSize: 9, fontFamily: MONO, letterSpacing: "0.1em", textTransform: "uppercase", color: t.muted }}>{m.where}</span>
-            </span>
-            {!m.read && <span style={{ width: 7, height: 7, borderRadius: 999, background: t.accent, marginTop: 5, flexShrink: 0 }} />}
-          </button>
-        ))}
-        {shown.length === 0 && <div style={{ padding: "18px 0", textAlign: "center", fontSize: 11.5, color: t.muted }}>No unread mentions 🎉</div>}
+      <div style={{ position: "relative", display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
+        <span style={{ fontSize: 30, fontWeight: 620, letterSpacing: "-0.04em", lineHeight: 1 }}>{unread}</span>
+        <span style={{ fontSize: 12, color: t.ink2 }}>unread</span>
       </div>
+
+      <div style={{ position: "relative", display: "flex", gap: 4, marginTop: 10, padding: 3, borderRadius: 10, background: t.sunken, border: `1px solid ${t.line}` }}>
+        {([
+          ["all", "All", unread],
+          ["mention", "Mentions", mentionUnread],
+          ["reply", "Replies", replyUnread],
+        ] as const).map(([id, label, n]) => {
+          const on = tab === id;
+          return (
+            <button key={id} type="button" onClick={() => setTab(id)} aria-pressed={on} style={{ flex: 1, height: 26, border: 0, borderRadius: 7, background: on ? t.raised : "transparent", color: on ? t.ink : t.muted, font: "inherit", fontSize: 11, fontWeight: on ? 650 : 500, cursor: "pointer", boxShadow: on ? `0 1px 0 ${t.lineStrong}` : "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}>
+              {label}
+              <span style={{ minWidth: 14, height: 14, borderRadius: 99, background: on ? t.accent : t.raised, color: on ? onAccent : t.muted, fontSize: 9, fontWeight: 750, display: "grid", placeItems: "center" }}>{n}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ position: "relative", marginTop: 6 }}>
+        {shown.map((item) => {
+          const dx = drag?.id === item.id ? Math.min(0, drag.x - drag.start) : 0;
+          return (
+            <div key={item.id} style={{ position: "relative", overflow: "hidden" }}>
+              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 12, color: t.bad, fontSize: 11 }}>Archive</div>
+              <div
+                onPointerDown={(e) => setDrag({ id: item.id, x: e.clientX, start: e.clientX })}
+                onPointerMove={(e) => {
+                  if (drag?.id === item.id) setDrag({ id: item.id, x: e.clientX, start: drag.start });
+                }}
+                onPointerUp={() => {
+                  if (drag && drag.id === item.id && drag.start - drag.x > 70) {
+                    skipClick.current = true;
+                    setItems((list) => list.filter((row) => row.id !== item.id));
+                  }
+                  setDrag(null);
+                }}
+                onClick={() => {
+                  if (skipClick.current) {
+                    skipClick.current = false;
+                    return;
+                  }
+                  setOpen(open === item.id ? null : item.id);
+                  setItems((list) => list.map((row) => (row.id === item.id ? { ...row, unread: false } : row)));
+                }}
+                style={{
+                  transform: `translateX(${dx}px)`,
+                  background: t.bg,
+                  display: "grid",
+                  gridTemplateColumns: "28px 1fr auto",
+                  gap: 8,
+                  padding: "9px 2px",
+                  cursor: "pointer",
+                  borderBottom: `1px solid ${t.line}`,
+                }}
+              >
+                <span style={{ width: 28, height: 28, borderRadius: "50%", background: A(t.dark ? 60 : 48, Math.max(42, accent.s * 100 - item.shift * 0.4)), color: onAccent, display: "grid", placeItems: "center", fontSize: 9, fontWeight: 750 }}>{item.initials}</span>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 12 }}>
+                    <b style={{ fontWeight: 650 }}>{item.name}</b> <span style={{ color: t.muted }}>in {item.where}</span>
+                  </div>
+                  <div style={{ marginTop: 2, fontSize: 11.5, color: t.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {highlight(item.body)}
+                  </div>
+                  {open === item.id && (
+                    <form
+                      onClick={(e) => e.stopPropagation()}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!draft.trim()) return;
+                        setDraft("");
+                        setOpen(null);
+                      }}
+                      style={{ display: "flex", gap: 6, marginTop: 6 }}
+                    >
+                      <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Reply to ${item.name.split(" ")[0]}...`} aria-label="Reply" style={{ flex: 1, height: 26, borderRadius: 6, border: `1px solid ${t.line}`, background: t.sunken, color: t.ink, font: "inherit", fontSize: 11, padding: "0 8px", outline: "none" }} />
+                      <button type="submit" style={{ border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>Send</button>
+                    </form>
+                  )}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted }}>{item.time}</span>
+                  {item.unread && <span style={{ width: 7, height: 7, borderRadius: "50%", background: t.accent, boxShadow: `0 0 8px ${A(62, accent.s * 100, 0.7)}` }} />}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        {shown.length === 0 && <div style={{ padding: "16px 0", fontSize: 12, color: t.muted }}>Inbox zero.</div>}
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10, textAlign: "center", fontSize: 10.5, color: t.muted }}>Tap to reply · swipe left to archive</div>
     </div>
   );
 }

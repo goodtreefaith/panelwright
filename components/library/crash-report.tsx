@@ -3,130 +3,182 @@
 // Crash Report — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/crash-report.tsx and render <CrashReport />.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
-
-const STACK: string[] = [
-  "TypeError: Cannot read properties of undefined",
-  "  at CartTotal (cart-total.tsx:48:21)",
-  "  at renderWithHooks (react-dom.js:15486)",
-  "  at updateFunctionComponent (react-dom.js:19617)",
-  "  at beginWork (react-dom.js:21340)",
-];
-
-export default function CrashReport({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [send, setSend] = useState(true);
-  const [expanded, setExpanded] = useState(false);
-  const [phase, setPhase] = useState<"idle" | "restarting" | "done">("idle");
-
-  const restart = () => {
-    setPhase("restarting");
-    setTimeout(() => setPhase("done"), 1200);
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
+}
 
-  if (phase === "done") {
-    return (
-      <div style={{ width: 350, background: t.bg, border: `1px solid ${t.line}`, borderRadius: 14, padding: 22, textAlign: "center", color: t.ink, fontFamily: SANS, boxSizing: "border-box" }}>
-        <div style={{ width: 34, height: 34, borderRadius: 999, background: `${t.ok}1a`, color: t.ok, display: "grid", placeItems: "center", margin: "0 auto", fontWeight: 700 }}>✓</div>
-        <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 9 }}>Back up and running</div>
-        <div style={{ fontSize: 11, color: t.ink2, marginTop: 3 }}>{send ? "Report #CR-20418 sent. Thanks for helping." : "No report was sent."}</div>
-        <button onClick={() => setPhase("idle")} aria-label="Replay crash" style={{ marginTop: 10, border: 0, background: "transparent", color: t.accent, fontSize: 10.5, fontFamily: MONO, cursor: "pointer" }}>
-          replay
-        </button>
-      </div>
-    );
-  }
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const CODE = "ERR-7F3A-21C9";
+
+function Ico({ c, size = 14, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
+
+export default function CrashReport({
+  theme = "dark",
+  accent = { h: 17, s: 0.85, v: 0.99 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [note, setNote] = useState("");
+  const [diag, setDiag] = useState(true);
+  const [view, setView] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "reload" | "sent">("idle");
+  const wash = `hsl(${accent.h} ${accent.s * 100}% 55% / 0.2)`;
+
+  const copyCode = () => {
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1200);
+    void navigator.clipboard?.writeText(CODE).catch(() => undefined);
+  };
 
   return (
     <div
       style={{
-        width: 350,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
-        boxShadow: "0 18px 40px -26px rgba(0,0,0,.45)",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", gap: 11, alignItems: "flex-start" }}>
-        <span style={{ width: 34, height: 34, borderRadius: 10, background: `${t.bad}16`, display: "grid", placeItems: "center", flexShrink: 0 }}>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={t.bad} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3l2.3 4.7 5.2.8-3.8 3.7.9 5.2L12 15l-4.6 2.4.9-5.2L4.5 8.5l5.2-.8z" />
-          </svg>
-        </span>
-        <div>
-          <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.01em" }}>Acme quit unexpectedly</div>
-          <div style={{ fontSize: 11, color: t.ink2, marginTop: 3, lineHeight: 1.5 }}>
-            Something went wrong while rendering your cart. Your last 2 minutes of work were autosaved.
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(80% 32% at 50% 108%, ${wash}, transparent 70%)` }} />}
+      <div style={{ position: "relative" }}>
+        {phase === "sent" ? (
+          <div style={{ textAlign: "center", padding: "28px 8px 12px" }}>
+            <div style={{ width: 42, height: 42, borderRadius: 21, margin: "0 auto", background: t.accentSoft, display: "grid", placeItems: "center", boxShadow: t.accentGlow }}>
+              <Ico c={t.accent} size={18}><path d="M20 6 9 17l-5-5" /></Ico>
+            </div>
+            <div style={{ marginTop: 12, fontSize: 16, fontWeight: 700 }}>Report sent</div>
+            <div style={{ marginTop: 4, fontSize: 12.5, color: t.ink2, lineHeight: 1.45 }}>We have {CODE}{diag ? " plus diagnostics" : ""}. You can keep working.</div>
+            <button onClick={() => setPhase("idle")} style={{ marginTop: 14, border: `1px solid ${t.line}`, background: t.raised, color: t.ink, borderRadius: 10, padding: "8px 14px", font: "inherit", fontSize: 12.5, cursor: "pointer" }}>
+              Back
+            </button>
           </div>
-        </div>
-      </div>
+        ) : (
+          <>
+            <div style={{ display: "flex", justifyContent: "center", paddingTop: 6 }}>
+              <svg width="168" height="40" viewBox="0 0 168 40" fill="none" aria-hidden>
+                <path d="M6 20h34" stroke={t.ink2} strokeWidth="1.6" strokeLinecap="round" />
+                <rect x="40" y="11" width="18" height="18" rx="3" stroke={t.ink2} strokeWidth="1.6" />
+                <path d="M58 16h8M58 24h8" stroke={t.ink2} strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M162 20h-34" stroke={t.ink2} strokeWidth="1.6" strokeLinecap="round" />
+                <rect x="110" y="11" width="18" height="18" rx="3" stroke={t.ink2} strokeWidth="1.6" />
+                <path d="M110 16h-8M110 24h-8" stroke={t.ink2} strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M78 12l5 7-5 2 5 8" stroke={t.accent} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+            <div aria-hidden style={{ height: 8, margin: "4px 36px 0", backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 6px)`, opacity: 0.7 }} />
 
-      <div style={{ marginTop: 13, background: t.panel, border: `1px solid ${t.line}`, borderRadius: 9, overflow: "hidden" }}>
-        <button
-          onClick={() => setExpanded((e) => !e)}
-          aria-expanded={expanded}
-          aria-label="Toggle stack trace"
-          style={{ all: "unset", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "7px 10px", cursor: "pointer" }}
-        >
-          <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Stack summary</span>
-          <span style={{ fontSize: 10, fontFamily: MONO, color: t.bad, fontVariantNumeric: "tabular-nums" }}>code 0x1F · build 4821</span>
-          <span style={{ marginLeft: "auto", color: t.muted, fontSize: 10, transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.15s" }}>▾</span>
-        </button>
-        <div style={{ padding: "0 10px 9px", fontFamily: MONO, fontSize: 10, lineHeight: 1.6, color: t.ink2, whiteSpace: "pre", overflow: "hidden" }}>
-          {STACK.slice(0, expanded ? STACK.length : 2).map((l, i) => (
-            <div key={i} style={{ color: i === 0 ? t.bad : t.ink2, overflow: "hidden", textOverflow: "ellipsis" }}>{l}</div>
-          ))}
-        </div>
-      </div>
+            <div style={{ marginTop: 12, textAlign: "center", fontSize: 16, fontWeight: 720, letterSpacing: "-0.02em" }}>This page hit a snag</div>
+            <p style={{ margin: "6px 12px 0", textAlign: "center", fontSize: 12.5, lineHeight: 1.45, color: t.ink2 }}>
+              Your data is safe. Reload to try again, or send a report so we can fix it.
+            </p>
 
-      <button
-        role="checkbox"
-        aria-checked={send}
-        aria-label="Send crash report"
-        onClick={() => setSend((s) => !s)}
-        style={{ all: "unset", display: "flex", alignItems: "center", gap: 9, marginTop: 12, cursor: "pointer", fontSize: 11, color: t.ink2 }}
-      >
-        <span style={{ width: 15, height: 15, borderRadius: 4, border: `1px solid ${send ? t.accent : t.line}`, background: send ? t.accent : "transparent", display: "grid", placeItems: "center", color: "#fff", fontSize: 10, fontWeight: 700, transition: "all 0.12s" }}>
-          {send ? "✓" : ""}
-        </span>
-        Send anonymous crash report to help us fix this
-      </button>
+            <div style={{ display: "flex", justifyContent: "center", marginTop: 12 }}>
+              <button onClick={copyCode} style={{ display: "inline-flex", alignItems: "center", gap: 6, border: `1px solid ${t.line}`, background: t.raised, color: t.ink2, borderRadius: 999, padding: "4px 10px", font: "inherit", fontFamily: MONO, fontSize: 11, cursor: "pointer" }}>
+                {CODE}
+                <Ico c={copied ? t.accent : t.muted} size={11}><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M4 16V5a1 1 0 0 1 1-1h11" /></Ico>
+              </button>
+            </div>
 
-      <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-        <button
-          onClick={restart}
-          disabled={phase === "restarting"}
-          aria-label="Restart app"
-          style={{ flex: 1, height: 34, borderRadius: 8, border: 0, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer", opacity: phase === "restarting" ? 0.6 : 1 }}
-        >
-          {phase === "restarting" ? "Restarting…" : "Restart app"}
-        </button>
-        <button
-          aria-label="Quit"
-          style={{ height: 34, padding: "0 14px", borderRadius: 8, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, fontSize: 11.5, fontFamily: "inherit", cursor: "pointer" }}
-        >
-          Quit
-        </button>
+            <div style={{ marginTop: 14, fontSize: 12.5, fontWeight: 600 }}>What were you doing? <span style={{ color: t.muted, fontWeight: 450 }}>(optional)</span></div>
+            <div style={{ position: "relative", marginTop: 6 }}>
+              {note === "" && (
+                <span style={{ position: "absolute", left: 12, top: 10, fontSize: 12.5, color: t.muted, pointerEvents: "none" }}>
+                  I clicked Export on the billing page...
+                </span>
+              )}
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value.slice(0, 280))}
+                aria-label="What were you doing?"
+                rows={2}
+                style={{ width: "100%", boxSizing: "border-box", resize: "none", border: `1px solid ${t.line}`, background: t.sunken, color: t.ink, borderRadius: 12, padding: "10px 12px", font: "inherit", fontSize: 12.5, outline: "none", lineHeight: 1.4 }}
+              />
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", marginTop: 8 }}>
+              <button
+                role="switch"
+                aria-checked={diag}
+                onClick={() => setDiag((v) => !v)}
+                style={{ display: "inline-flex", alignItems: "center", gap: 8, border: 0, background: "transparent", color: t.ink, font: "inherit", fontSize: 12.5, cursor: "pointer", padding: 0 }}
+              >
+                <span style={{ width: 34, height: 20, borderRadius: 99, background: diag ? t.accent : t.sunken, boxShadow: `inset 0 0 0 1px ${diag ? t.accent : t.lineStrong}`, padding: 2, display: "flex", justifyContent: diag ? "flex-end" : "flex-start", boxSizing: "border-box" }}>
+                  <span style={{ width: 16, height: 16, borderRadius: 99, background: "#fff" }} />
+                </span>
+                Include diagnostics
+              </button>
+              <button onClick={() => setView((v) => !v)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.ink2, font: "inherit", fontSize: 12.5, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                View
+                <Ico c="currentColor" size={12}><path d={view ? "m6 14 6-6 6 6" : "m6 10 6 6 6-6"} /></Ico>
+              </button>
+            </div>
+            {view && (
+              <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 10, background: t.sunken, border: `1px solid ${t.line}`, fontFamily: MONO, fontSize: 10.5, color: t.ink2, lineHeight: 1.6 }}>
+                <div>build 2.8.1 · route /billing/export</div>
+                <div>chrome 131 · macOS · 14:02:11</div>
+                <div style={{ color: diag ? t.accent : t.muted }}>{diag ? "diagnostics attached" : "diagnostics off"}</div>
+              </div>
+            )}
+
+            <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+              <button
+                onClick={() => { setPhase("reload"); window.setTimeout(() => setPhase("idle"), 700); }}
+                style={{ flex: "0 0 108px", height: 42, borderRadius: 12, border: `1px solid ${t.line}`, background: t.raised, color: t.ink, font: "inherit", fontSize: 13, fontWeight: 650, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+              >
+                <Ico c={t.ink2} size={14}><path d="M21 12a9 9 0 1 1-2.6-6.3" /><path d="M21 4v5h-5" /></Ico>
+                {phase === "reload" ? "..." : "Reload"}
+              </button>
+              <button
+                onClick={() => setPhase("sent")}
+                style={{ flex: 1, height: 42, borderRadius: 12, border: 0, background: t.accent, color: "#fff", font: "inherit", fontSize: 13.5, fontWeight: 680, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, boxShadow: t.accentGlow }}
+              >
+                <Ico c="#fff" size={14}><path d="M22 2 11 13" /><path d="M22 2 15 22l-4-9-9-4 20-7z" /></Ico>
+                Send report
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

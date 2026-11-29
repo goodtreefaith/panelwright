@@ -3,137 +3,156 @@
 // Verify Email — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/verify-email.tsx and render <VerifyEmail />.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
-const CODE = "482915";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-export default function VerifyEmail({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [digits, setDigits] = useState<string[]>(["4", "8", "2", "", "", ""]);
-  const [wait, setWait] = useState(24);
-  const [resent, setResent] = useState(false);
-  const refs = useRef<(HTMLInputElement | null)[]>([]);
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+export default function VerifyEmail({
+  theme = "dark",
+  accent = { h: 192, s: 0.77, v: 0.93 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [email, setEmail] = useState("maya@studio.co");
+  const [draft, setDraft] = useState(email);
+  const [editing, setEditing] = useState(false);
+  const [left, setLeft] = useState(29);
+  const [verified, setVerified] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
+  const onInk = t.dark ? "#141414" : "#ffffff";
+  const ring = 2 * Math.PI * 5;
 
   useEffect(() => {
-    if (wait <= 0) return;
-    const id = setTimeout(() => setWait((w) => w - 1), 1000);
-    return () => clearTimeout(id);
-  }, [wait]);
-
-  const full = digits.join("");
-  const complete = full.length === 6;
-  const verified = complete && full === CODE;
-  const wrong = complete && !verified;
-
-  const setAt = (i: number, v: string) => {
-    const d = v.replace(/\D/g, "").slice(-1);
-    setDigits((p) => p.map((x, idx) => (idx === i ? d : x)));
-    if (d && i < 5) refs.current[i + 1]?.focus();
-  };
-
-  const resend = () => {
-    setWait(30);
-    setResent(true);
-    setDigits(["", "", "", "", "", ""]);
-    refs.current[0]?.focus();
-  };
+    if (verified || left <= 0) return;
+    const id = window.setInterval(() => setLeft((n) => (n > 0 ? n - 1 : 0)), 1000);
+    return () => window.clearInterval(id);
+  }, [verified, left]);
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
         textAlign: "center",
       }}
     >
-      <div style={{ width: 42, height: 42, borderRadius: 13, background: `${verified ? t.ok : t.accent}14`, display: "grid", placeItems: "center", margin: "4px auto 0" }}>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke={verified ? t.ok : t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          {verified ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M4 6h16v12H4zM4 7l8 6 8-6" />}
-        </svg>
-      </div>
-      <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 11 }}>{verified ? "Email verified" : "Check your email"}</div>
-      <div style={{ fontSize: 11.5, color: t.ink2, marginTop: 4, lineHeight: 1.5 }}>
-        {verified ? "You’re all set. Redirecting to your workspace…" : "We sent a 6-digit code to"}
-        {!verified && <div style={{ fontFamily: MONO, color: t.ink, marginTop: 2 }}>mara@acme.co</div>}
-      </div>
+      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 56, pointerEvents: "none", background: `linear-gradient(180deg, transparent, hsl(${accent.h} ${accent.s * 100}% 50% / 0.12))` }} />
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "grid", placeItems: "center", marginTop: 6 }}>
+          <svg width="92" height="78" viewBox="0 0 92 78" aria-hidden>
+            <circle cx="46" cy="40" r="28" fill="none" stroke={t.lineStrong} strokeDasharray="2 3" />
+            <rect x="24" y="30" width="44" height="30" rx="4" fill={t.accent} />
+            <path d="M24 34l22 14 22-14" fill="none" stroke={t.dark ? "#10343c" : "#fff"} strokeWidth="2" />
+            <rect x="32" y="16" width="28" height="20" rx="3" fill={t.dark ? "#f4f4f2" : "#fff"} stroke={t.line} />
+            <path d="M37 23h18M37 28h12" stroke={t.muted} strokeWidth="1.4" />
+          </svg>
+        </div>
 
-      <div style={{ display: "flex", gap: 6, justifyContent: "center", marginTop: 15 }}>
-        {digits.map((d, i) => (
-          <input
-            key={i}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            value={d}
-            inputMode="numeric"
-            maxLength={1}
-            aria-label={`Digit ${i + 1}`}
-            onChange={(e) => setAt(i, e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Backspace" && !digits[i] && i > 0) refs.current[i - 1]?.focus();
-            }}
-            style={{
-              width: 38,
-              height: 46,
-              boxSizing: "border-box",
-              textAlign: "center",
-              borderRadius: 9,
-              border: `1px solid ${verified ? t.ok : wrong ? t.bad : d ? t.ink : t.line}`,
-              boxShadow: wrong ? `0 0 0 3px ${t.bad}18` : "none",
-              background: t.panel,
-              color: t.ink,
-              fontSize: 19,
-              fontWeight: 600,
-              fontFamily: MONO,
-              fontVariantNumeric: "tabular-nums",
-              outline: "none",
-              transition: "border-color 0.15s",
-            }}
-          />
-        ))}
-      </div>
-      <div style={{ height: 15, marginTop: 8, fontSize: 10.5, color: wrong ? t.bad : t.muted, fontFamily: MONO }}>
-        {wrong ? "That code doesn’t match. Try again." : verified ? "" : `Hint: demo code is ${CODE}`}
-      </div>
+        <div style={{ marginTop: 4, fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>{verified ? "You're verified" : "Check your inbox"}</div>
+        <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.45, color: t.ink2 }}>
+          {verified ? (
+            <>{email} can sign in.</>
+          ) : (
+            <>We sent a verification link to <b style={{ color: t.ink, fontWeight: 650 }}>{email}</b>.</>
+          )}
+        </p>
 
-      <div style={{ marginTop: 10, fontSize: 11, color: t.muted }}>
-        Didn’t get it?{" "}
-        {wait > 0 ? (
-          <span style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>Resend in 0:{String(wait).padStart(2, "0")}</span>
-        ) : (
-          <button onClick={resend} aria-label="Resend code" style={{ border: 0, background: "transparent", padding: 0, color: t.accent, fontWeight: 600, fontSize: 11, fontFamily: "inherit", cursor: "pointer" }}>
-            Resend code
+        {!verified && !editing && (
+          <button type="button" onClick={() => { setDraft(email); setEditing(true); }} style={{ marginTop: 8, border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12, fontWeight: 640, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M4 20h4l10-10-4-4L4 16v4z" /><path d="m13 7 4 4" /></svg>
+            Wrong address?
+          </button>
+        )}
+        {editing && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (draft.includes("@")) {
+                setEmail(draft);
+                setEditing(false);
+                setLeft(29);
+              }
+            }}
+            style={{ display: "flex", gap: 6, marginTop: 10 }}
+          >
+            <input value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Email address" style={{ flex: 1, minWidth: 0, background: t.sunken, border: `1px solid ${t.line}`, borderRadius: 8, color: t.ink, font: "inherit", fontSize: 12, padding: "8px 10px", outline: "none" }} />
+            <button type="submit" style={{ border: 0, borderRadius: 8, background: t.accent, color: onInk, font: "inherit", fontSize: 12, fontWeight: 700, padding: "8px 10px", cursor: "pointer" }}>Save</button>
+          </form>
+        )}
+
+        {!verified && (
+          <>
+            <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+              {["Gmail", "Outlook"].map((name) => (
+                <button key={name} type="button" onClick={() => setOpened(name)} style={{ flex: 1, borderRadius: 10, border: `1px solid ${t.line}`, background: t.raised, color: t.ink, font: "inherit", fontSize: 12.5, fontWeight: 620, padding: "9px 8px", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                  Open {name}
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M7 17 17 7M9 7h8v8" /></svg>
+                </button>
+              ))}
+            </div>
+            {opened && <div style={{ marginTop: 6, fontSize: 11, color: t.muted }}>Opening {opened}…</div>}
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12, fontSize: 11, color: t.ink2 }}>
+              <span>Didn&apos;t get it? Check spam first.</span>
+              <button
+                type="button"
+                onClick={() => { if (left <= 0) setLeft(29); }}
+                style={{ display: "flex", alignItems: "center", gap: 6, borderRadius: 99, border: `1px solid ${t.line}`, background: "transparent", color: t.ink, font: "inherit", fontSize: 11, padding: "4px 8px", cursor: left <= 0 ? "pointer" : "default" }}
+              >
+                <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+                  <circle cx="7" cy="7" r="5" fill="none" stroke={t.lineStrong} strokeWidth="1.4" />
+                  <circle cx="7" cy="7" r="5" fill="none" stroke={t.accent} strokeWidth="1.4" strokeDasharray={`${(left / 29) * ring} ${ring}`} strokeLinecap="round" transform="rotate(-90 7 7)" />
+                </svg>
+                {left > 0 ? `Resend in ${left}s` : "Resend email"}
+              </button>
+            </div>
+            <button type="button" onClick={() => setVerified(true)} style={{ marginTop: 12, border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12, textDecoration: "underline", cursor: "pointer" }}>
+              Simulate opening the link
+            </button>
+          </>
+        )}
+        {verified && (
+          <button type="button" onClick={() => { setVerified(false); setLeft(29); }} style={{ marginTop: 14, border: 0, borderRadius: 10, background: t.accent, color: onInk, font: "inherit", fontSize: 13, fontWeight: 700, padding: "10px 14px", cursor: "pointer" }}>
+            Continue
           </button>
         )}
       </div>
-      {resent && wait > 0 && <div style={{ fontSize: 10.5, color: t.ok, marginTop: 4 }}>✓ New code sent</div>}
-      <button
-        aria-label="Change email"
-        style={{ marginTop: 8, border: 0, background: "transparent", color: t.muted, fontSize: 10.5, fontFamily: "inherit", cursor: "pointer", textDecoration: "underline" }}
-      >
-        Use a different email
-      </button>
     </div>
   );
 }

@@ -5,155 +5,253 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-
-type Item = { key: string; title: string; desc: string; on: boolean };
-type Group = { name: string; items: Item[] };
-
-const GROUPS: Group[] = [
-  {
-    name: "Notifications",
-    items: [
-      { key: "mentions", title: "Mentions and replies", desc: "When someone @mentions you or replies to your thread.", on: true },
-      { key: "digest", title: "Weekly digest", desc: "A Monday summary of activity across your workspaces.", on: true },
-      { key: "product", title: "Product updates", desc: "Release notes and new feature announcements.", on: false },
-    ],
-  },
-  {
-    name: "Privacy",
-    items: [
-      { key: "presence", title: "Show online status", desc: "Teammates can see when you are active.", on: true },
-      { key: "analytics", title: "Share usage analytics", desc: "Anonymous data that helps us fix slow screens.", on: false },
-    ],
-  },
-  {
-    name: "Security",
-    items: [
-      { key: "twofa", title: "Require 2-step sign-in", desc: "Ask for a code on new devices.", on: true },
-      { key: "alerts", title: "Login alerts", desc: "Email me about sign-ins from new locations.", on: true },
-    ],
-  },
-];
-
-function Check({ on, t }: { on: boolean; t: (typeof THEME)["light"] }) {
-  return (
-    <span
-      style={{
-        width: 18,
-        height: 18,
-        borderRadius: 5,
-        flexShrink: 0,
-        marginTop: 1,
-        display: "grid",
-        placeItems: "center",
-        background: on ? t.accent : "transparent",
-        border: `1.5px solid ${on ? t.accent : t.muted}`,
-        boxSizing: "border-box",
-        transition: "background 0.12s ease, border-color 0.12s ease",
-      }}
-    >
-      <svg width="11" height="11" viewBox="0 0 11 11" style={{ opacity: on ? 1 : 0, transform: on ? "scale(1)" : "scale(0.6)", transition: "all 0.12s ease" }}>
-        <path d="M2.2 5.7 L4.5 8 L8.8 3.2" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </span>
-  );
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
 }
 
-export default function SettingsToggles({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [state, setState] = useState<Record<string, boolean>>(() => {
-    const o: Record<string, boolean> = {};
-    GROUPS.forEach((g) => g.items.forEach((i) => (o[i.key] = i.on)));
-    return o;
-  });
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-  const total = GROUPS.reduce((a, g) => a + g.items.length, 0);
-  const enabled = Object.values(state).filter(Boolean).length;
-  const setGroup = (g: Group, v: boolean) => setState((p) => ({ ...p, ...Object.fromEntries(g.items.map((i) => [i.key, v])) }));
+type Row = { id: string; label: string; sub?: string; icon: "bell" | "speaker" | "badge" | "mail" | "tray" | "at" };
+
+const ROWS: Row[] = [
+  { id: "push", label: "Push notifications", icon: "bell" },
+  { id: "sounds", label: "Sounds", icon: "speaker" },
+  { id: "badge", label: "Badge count", icon: "badge" },
+  { id: "email", label: "Email", icon: "mail" },
+  { id: "digest", label: "Weekly digest", sub: "Mondays, 9:00", icon: "tray" },
+  { id: "mentions", label: "Only @mentions", sub: "Mute everything else", icon: "at" },
+];
+
+const INITIAL: Record<string, boolean> = {
+  push: true,
+  sounds: false,
+  badge: true,
+  email: true,
+  digest: true,
+  mentions: false,
+};
+
+export default function SettingsToggles({
+  theme = "dark",
+  accent = { h: 221, s: 0.69, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [master, setMaster] = useState(true);
+  const [on, setOn] = useState<Record<string, boolean>>(INITIAL);
+
+  const count = master ? ROWS.filter((r) => on[r.id]).length : 0;
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        position: "relative",
+        overflow: "hidden",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 13, fontWeight: 600 }}>Preferences</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-          {enabled}/{total} enabled
-        </span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9" />
+          <path d="M10 20a2 2 0 0 0 4 0" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Notifications</span>
       </div>
 
-      <div style={{ display: "grid", gap: 16, marginTop: 14 }}>
-        {GROUPS.map((g) => {
-          const allOn = g.items.every((i) => state[i.key]);
+      <div style={{ position: "relative", display: "flex", alignItems: "baseline", gap: 6, marginTop: 12 }}>
+        <span style={{ fontSize: 32, fontWeight: 640, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>{count}</span>
+        <span style={{ fontSize: 13, color: t.ink2 }}>of 6 on</span>
+      </div>
+
+      <div
+        style={{
+          position: "relative",
+          marginTop: 12,
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "10px 12px",
+          borderRadius: 12,
+          background: master ? t.accentSoft : t.raised,
+          border: `1px solid ${master ? t.accent : t.line}`,
+        }}
+      >
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 13, fontWeight: 640 }}>Allow notifications</div>
+          <div style={{ marginTop: 2, fontSize: 11, color: t.ink2 }}>You'll hear from us</div>
+        </div>
+        <Switch on={master} label="Allow notifications" t={t} onClick={() => setMaster((v) => !v)} />
+      </div>
+
+      <div style={{ position: "relative", marginTop: 6, opacity: master ? 1 : 0.45 }}>
+        {ROWS.map((row) => {
+          const checked = Boolean(on[row.id]) && master;
           return (
-            <div key={g.name}>
-              <div style={{ display: "flex", alignItems: "center", marginBottom: 4 }}>
-                <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>{g.name}</span>
-                <button
-                  aria-label={`${allOn ? "Disable" : "Enable"} all ${g.name} settings`}
-                  onClick={() => setGroup(g, !allOn)}
-                  style={{ marginLeft: "auto", background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 10.5, color: t.accent, fontFamily: "inherit" }}
-                >
-                  {allOn ? "Clear all" : "Select all"}
-                </button>
+            <div key={row.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 4px" }}>
+              <span
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: "50%",
+                  background: checked ? t.accentSoft : t.raised,
+                  display: "grid",
+                  placeItems: "center",
+                  flex: "none",
+                }}
+              >
+                <Glyph icon={row.icon} color={checked ? t.accent : t.muted} />
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 580 }}>{row.label}</div>
+                {row.sub && <div style={{ marginTop: 1, fontSize: 11, color: t.muted }}>{row.sub}</div>}
               </div>
-              <div style={{ border: `1px solid ${t.line}`, borderRadius: 10, overflow: "hidden" }}>
-                {g.items.map((i, k) => (
-                  <button
-                    key={i.key}
-                    role="checkbox"
-                    aria-checked={state[i.key]}
-                    aria-label={i.title}
-                    onClick={() => setState((p) => ({ ...p, [i.key]: !p[i.key] }))}
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      width: "100%",
-                      textAlign: "left",
-                      padding: "10px 12px",
-                      border: "none",
-                      borderTop: k === 0 ? "none" : `1px solid ${t.line}`,
-                      background: state[i.key] ? t.panel : "transparent",
-                      cursor: "pointer",
-                      fontFamily: "inherit",
-                      color: "inherit",
-                      transition: "background 0.12s ease",
-                    }}
-                  >
-                    <Check on={state[i.key]} t={t} />
-                    <span style={{ minWidth: 0 }}>
-                      <span style={{ display: "block", fontSize: 12, fontWeight: 500 }}>{i.title}</span>
-                      <span style={{ display: "block", fontSize: 10.5, color: t.muted, marginTop: 2, lineHeight: 1.4 }}>{i.desc}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <Switch
+                on={checked}
+                label={row.label}
+                disabled={!master}
+                t={t}
+                onClick={() => master && setOn((prev) => ({ ...prev, [row.id]: !prev[row.id] }))}
+              />
             </div>
           );
         })}
       </div>
     </div>
+  );
+}
+
+function Switch({
+  on,
+  label,
+  disabled,
+  t,
+  onClick,
+}: {
+  on: boolean;
+  label: string;
+  disabled?: boolean;
+  t: ReturnType<typeof kit>;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        width: 38,
+        height: 22,
+        borderRadius: 999,
+        border: 0,
+        padding: 2,
+        flex: "none",
+        cursor: disabled ? "default" : "pointer",
+        background: on ? t.accent : t.raised,
+        boxShadow: on ? t.accentGlow : `inset 0 0 0 1px ${t.lineStrong}`,
+      }}
+    >
+      <span
+        style={{
+          display: "block",
+          width: 18,
+          height: 18,
+          borderRadius: "50%",
+          background: on ? "#fff" : t.dark ? "#cfcfcd" : "#fff",
+          transform: on ? "translateX(16px)" : "translateX(0)",
+          transition: "transform .16s ease",
+          boxShadow: "0 1px 2px rgba(0,0,0,0.3)",
+        }}
+      />
+    </button>
+  );
+}
+
+function Glyph({ icon, color }: { icon: Row["icon"]; color: string }) {
+  const p = { width: 14, height: 14, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true as const };
+  if (icon === "bell") {
+    return (
+      <svg {...p}>
+        <path d="M6 9a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9" />
+        <path d="M10 20a2 2 0 0 0 4 0" />
+      </svg>
+    );
+  }
+  if (icon === "speaker") {
+    return (
+      <svg {...p}>
+        <path d="M4 10v4h3l4 3V7L7 10H4Z" />
+        <path d="M16 9a4 4 0 0 1 0 6" />
+      </svg>
+    );
+  }
+  if (icon === "badge") {
+    return (
+      <svg {...p}>
+        <circle cx="12" cy="12" r="7" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+    );
+  }
+  if (icon === "mail") {
+    return (
+      <svg {...p}>
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="m4 7 8 6 8-6" />
+      </svg>
+    );
+  }
+  if (icon === "tray") {
+    return (
+      <svg {...p}>
+        <path d="M4 13h4a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2h4" />
+        <path d="M5 6h14l2 7v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6l2-7Z" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...p}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M16 8c2 1.2 3 3 3 4.5M8 8C6 9.2 5 11 5 12.5" />
+      <path d="M12 2v2M12 20v2M4 12H2M22 12h-2" />
+    </svg>
   );
 }

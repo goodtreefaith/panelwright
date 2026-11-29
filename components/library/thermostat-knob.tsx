@@ -3,162 +3,275 @@
 // Thermostat Knob — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/thermostat-knob.tsx and render <ThermostatKnob />.
 
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const MIN = 16;
-const MAX = 30;
-const START = 135; // degrees, measured clockwise from 12 o'clock-ish (SVG angle space)
-const SWEEP = 270;
-
-type Mode = "Heat" | "Cool" | "Auto" | "Off";
-const MODES: Mode[] = ["Heat", "Cool", "Auto", "Off"];
-
-export default function ThermostatKnob({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [target, setTarget] = useState(22.5);
-  const [mode, setMode] = useState<Mode>("Auto");
-  const ref = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
-
-  const size = 190;
-  const c = size / 2;
-  const R = 78;
-  const frac = (target - MIN) / (MAX - MIN || 1);
-  const ang = START + frac * SWEEP;
-  const rad = (a: number) => (a * Math.PI) / 180;
-  const pt = (r: number, a: number) => [c + Math.cos(rad(a)) * r, c + Math.sin(rad(a)) * r] as const;
-  const arc = (a0: number, a1: number, r: number) => {
-    const [x0, y0] = pt(r, a0);
-    const [x1, y1] = pt(r, a1);
-    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
-  const current = 20.4;
-  const curAng = START + ((current - MIN) / (MAX - MIN || 1)) * SWEEP;
-  const warm = target > 24 ? t.bad : target < 19 ? t.accent : t.warn;
-  const active = mode !== "Off";
-  const color = active ? (mode === "Cool" ? t.accent : mode === "Heat" ? t.bad : warm) : t.muted;
+}
 
-  const fromPointer = (e: React.PointerEvent) => {
-    const el = ref.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+const MIN = 10;
+const MAX = 32;
+const NOW = 19.5;
+const START = (135 * Math.PI) / 180;
+const SWEEP = (270 * Math.PI) / 180;
+const TICKS = 48;
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+const fracOf = (temp: number) => (temp - MIN) / (MAX - MIN || 1);
+const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+function ang(frac: number) {
+  return START + frac * SWEEP;
+}
+
+export default function ThermostatKnob({
+  theme = "dark",
+  accent = { h: 15, s: 0.76, v: 0.97 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [temp, setTemp] = useState(22);
+  const [mode, setMode] = useState<"heat" | "auto" | "cool">("auto");
+  const dial = useRef<SVGSVGElement>(null);
+
+  const setSnapped = (n: number) => setTemp(clamp(Math.round(n * 2) / 2, MIN, MAX));
+
+  const fromEvent = (e: PointerEvent<SVGSVGElement>) => {
+    const r = dial.current?.getBoundingClientRect();
+    if (!r) return;
     const dx = e.clientX - (r.left + r.width / 2);
     const dy = e.clientY - (r.top + r.height / 2);
-    let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
-    if (deg < 0) deg += 360;
-    let rel = deg - START;
-    if (rel < 0) rel += 360;
-    if (rel > SWEEP) rel = rel - SWEEP < (360 - SWEEP) / 2 ? SWEEP : 0;
-    const v = MIN + (rel / SWEEP) * (MAX - MIN);
-    setTarget(Math.round(v * 2) / 2);
+    let a = Math.atan2(dy, dx);
+    if (a < 0) a += Math.PI * 2;
+    let d = a - START;
+    if (d < 0) d += Math.PI * 2;
+    if (d > SWEEP) d = d > SWEEP + (Math.PI * 2 - SWEEP) / 2 ? 0 : SWEEP;
+    const next = MIN + (d / SWEEP) * (MAX - MIN);
+    setSnapped(next);
   };
 
-  const [kx, ky] = pt(R, ang);
-  const [cx2, cy2] = pt(R, curAng);
+  const heating = mode === "heat" || (mode === "auto" && temp > NOW);
+  const cooling = mode === "cool" || (mode === "auto" && temp < NOW);
+  const badge = mode === "heat" ? `Heating to ${fmt(temp)}°` : mode === "cool" ? `Cooling to ${fmt(temp)}°` : heating ? `Heating to ${fmt(temp)}°` : cooling ? `Cooling to ${fmt(temp)}°` : `Holding ${fmt(temp)}°`;
+
+  const cx = 125;
+  const cy = 112;
+  const nowF = fracOf(NOW);
+  const setF = fracOf(temp);
+  const lo = Math.min(nowF, setF);
+  const hi = Math.max(nowF, setF);
+  const knob = { x: cx + Math.cos(ang(setF)) * 96, y: cy + Math.sin(ang(setF)) * 96 };
+  const dot = { x: cx + Math.cos(ang(nowF)) * 86, y: cy + Math.sin(ang(nowF)) * 86 };
 
   return (
     <div
       style={{
-        width: 320,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        position: "relative",
+        overflow: "hidden",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Living room</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-          now {current.toFixed(1)}°C
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 90, background: `radial-gradient(80% 100% at 50% 120%, ${t.accent}2a, transparent 70%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0z" />
+          <circle cx="12" cy="17" r="1.2" fill={t.accent} stroke="none" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Living room</span>
+        <span
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            alignItems: "center",
+            gap: 5,
+            padding: "3px 8px",
+            borderRadius: 999,
+            background: t.accentSoft,
+            color: t.accent,
+            fontSize: 10.5,
+            fontWeight: 600,
+          }}
+        >
+          <svg width="10" height="10" viewBox="0 0 12 12" fill={t.accent} aria-hidden>
+            <path d="M6 11s4-2.4 4-5.4C10 3.4 8.4 2 6.6 2 7 3.2 6.2 4 5.2 4 4 4 3.2 3 3.4 1.8 2 2.6 1.2 4 2 5.6 2 8.6 6 11 6 11z" />
+          </svg>
+          {badge}
         </span>
       </div>
 
-      <div
-        ref={ref}
+      <svg
+        ref={dial}
+        width="250"
+        height="214"
+        viewBox="0 0 250 214"
         role="slider"
         aria-label="Target temperature"
         aria-valuemin={MIN}
         aria-valuemax={MAX}
-        aria-valuenow={target}
+        aria-valuenow={temp}
+        aria-valuetext={`${fmt(temp)} degrees`}
         tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowRight" || e.key === "ArrowUp") setTarget((v) => Math.min(MAX, v + 0.5));
-          if (e.key === "ArrowLeft" || e.key === "ArrowDown") setTarget((v) => Math.max(MIN, v - 0.5));
-        }}
         onPointerDown={(e) => {
-          dragging.current = true;
-          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-          fromPointer(e);
+          e.currentTarget.setPointerCapture(e.pointerId);
+          fromEvent(e);
         }}
-        onPointerMove={(e) => dragging.current && fromPointer(e)}
-        onPointerUp={() => (dragging.current = false)}
-        onPointerCancel={() => (dragging.current = false)}
-        style={{ position: "relative", width: size, height: size, margin: "8px auto 0", touchAction: "none", cursor: "grab", outline: "none" }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) fromEvent(e);
+        }}
+        onKeyDown={(e) => {
+          const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+          if (!dir) return;
+          e.preventDefault();
+          setSnapped(temp + dir * (e.shiftKey ? 1 : 0.5));
+        }}
+        style={{ display: "block", margin: "4px auto 0", cursor: "grab", touchAction: "none", outline: "none" }}
       >
-        <svg width={size} height={size}>
-          <path d={arc(START, START + SWEEP, R)} fill="none" stroke={t.panel} strokeWidth="12" strokeLinecap="round" />
-          <path d={arc(START, ang, R)} fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" opacity={active ? 1 : 0.4} />
-          {Array.from({ length: 29 }, (_, i) => {
-            const a = START + (i / 28) * SWEEP;
-            const [x0, y0] = pt(R - 14, a);
-            const [x1, y1] = pt(R - (i % 2 === 0 ? 20 : 17), a);
-            return <line key={i} x1={x0} y1={y0} x2={x1} y2={y1} stroke={t.line} strokeWidth="1" />;
-          })}
-          <circle cx={c} cy={c} r="52" fill={t.panel} stroke={t.line} />
-          <circle cx={cx2} cy={cy2} r="3" fill={t.bg} stroke={t.muted} strokeWidth="1.5" />
-          <circle cx={kx} cy={ky} r="9" fill={t.bg} stroke={color} strokeWidth="3" style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,.2))" }} />
-          <text x={c} y={c + 8} textAnchor="middle" fontSize="34" fontWeight="600" fill={active ? t.ink : t.muted} style={{ fontVariantNumeric: "tabular-nums", letterSpacing: "-0.04em" }}>
-            {target.toFixed(1)}
-          </text>
-          <text x={c} y={c + 24} textAnchor="middle" fontSize="9" fill={t.muted} fontFamily={MONO} letterSpacing="1.2">
-            {active ? `TARGET °C` : "SYSTEM OFF"}
-          </text>
-          <text x={pt(R + 1, START)[0] - 4} y={pt(R + 1, START)[1] + 16} textAnchor="middle" fontSize="9" fill={t.muted} fontFamily={MONO}>{MIN}</text>
-          <text x={pt(R + 1, START + SWEEP)[0] + 4} y={pt(R + 1, START + SWEEP)[1] + 16} textAnchor="middle" fontSize="9" fill={t.muted} fontFamily={MONO}>{MAX}</text>
-        </svg>
-      </div>
+        {Array.from({ length: TICKS }, (_, i) => {
+          const f = i / (TICKS - 1 || 1);
+          const a = ang(f);
+          const hot = f >= lo - 0.001 && f <= hi + 0.001 && Math.abs(setF - nowF) > 0.01;
+          const inner = 74;
+          const outer = hot ? 90 : 84;
+          return (
+            <line
+              key={i}
+              x1={cx + Math.cos(a) * inner}
+              y1={cy + Math.sin(a) * inner}
+              x2={cx + Math.cos(a) * outer}
+              y2={cy + Math.sin(a) * outer}
+              stroke={hot ? t.accent : t.lineStrong}
+              strokeWidth={hot ? 2.2 : 1.5}
+              strokeLinecap="round"
+              opacity={hot ? 1 : 0.85}
+            />
+          );
+        })}
+        <circle cx={dot.x} cy={dot.y} r="3.4" fill={t.ink} />
+        <circle cx={knob.x} cy={knob.y} r="8" fill={t.bg} stroke={t.accent} strokeWidth="2.4" style={{ filter: `drop-shadow(0 0 6px ${t.accent})` }} />
+        <circle cx={cx} cy={cy} r="62" fill={t.sunken} stroke={t.line} />
+        <text x={cx} y={cy + 6} textAnchor="middle" fill={t.ink} fontFamily={SANS} fontSize="40" fontWeight="600" letterSpacing="-1">
+          {fmt(temp)}°
+        </text>
+        <text x={cx} y={cy + 28} textAnchor="middle" fill={t.muted} fontFamily={SANS} fontSize="11">
+          Now {fmt(NOW)}°C
+        </text>
+      </svg>
 
-      <div style={{ display: "flex", gap: 4, marginTop: 8, background: t.panel, padding: 3, borderRadius: 8 }}>
-        {MODES.map((m) => (
-          <button
-            key={m}
-            aria-label={`Set mode ${m}`}
-            aria-pressed={mode === m}
-            onClick={() => setMode(m)}
-            style={{
-              flex: 1,
-              border: "none",
-              borderRadius: 6,
-              padding: "5px 0",
-              fontSize: 10.5,
-              cursor: "pointer",
-              fontFamily: "inherit",
-              background: mode === m ? t.bg : "transparent",
-              color: mode === m ? t.ink : t.muted,
-              boxShadow: mode === m ? `0 0 0 1px ${t.line}` : "none",
-            }}
-          >
-            {m}
-          </button>
-        ))}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
+        <Step label="Decrease temperature" glyph="−" disabled={temp <= MIN} onClick={() => setSnapped(temp - 0.5)} t={t} />
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            padding: 3,
+            borderRadius: 999,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {(["heat", "auto", "cool"] as const).map((m) => (
+            <button
+              key={m}
+              aria-pressed={mode === m}
+              onClick={() => setMode(m)}
+              style={{
+                flex: 1,
+                height: 28,
+                border: 0,
+                borderRadius: 999,
+                cursor: "pointer",
+                font: "inherit",
+                fontSize: 12,
+                fontWeight: 580,
+                background: mode === m ? t.raised : "transparent",
+                color: mode === m ? t.ink : t.muted,
+                boxShadow: mode === m ? `0 1px 0 ${t.lineStrong}` : "none",
+                textTransform: "capitalize",
+              }}
+            >
+              {m === "auto" ? "Auto" : m === "heat" ? "Heat" : "Cool"}
+            </button>
+          ))}
+        </div>
+        <Step label="Increase temperature" glyph="+" disabled={temp >= MAX} onClick={() => setSnapped(temp + 0.5)} t={t} />
       </div>
     </div>
+  );
+}
+
+function Step({
+  label,
+  glyph,
+  disabled,
+  onClick,
+  t,
+}: {
+  label: string;
+  glyph: string;
+  disabled: boolean;
+  onClick: () => void;
+  t: ReturnType<typeof kit>;
+}) {
+  return (
+    <button
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        width: 32,
+        height: 32,
+        borderRadius: 999,
+        border: `1px solid ${t.line}`,
+        background: "transparent",
+        color: disabled ? t.muted : t.ink,
+        opacity: disabled ? 0.45 : 1,
+        cursor: disabled ? "default" : "pointer",
+        font: "inherit",
+        fontSize: 18,
+        lineHeight: 1,
+      }}
+    >
+      {glyph}
+    </button>
   );
 }

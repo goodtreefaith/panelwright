@@ -18,7 +18,7 @@ export function DetailView({
   meta: { category: Category; description: string };
 }) {
   const [mode, setMode] = useState<Mode>("preview");
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [code, setCode] = useState<string | null>(null);
   const [codeError, setCodeError] = useState(false);
 
@@ -156,7 +156,7 @@ export function DetailView({
           </div>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
             <tbody style={{ fontFamily: "var(--mono)", fontSize: 11.5 }}>
-              <Row k="theme" v={'"light" | "dark"'} d={'"light"'} />
+              <Row k="theme" v={'"light" | "dark"'} d={'"dark"'} />
               <Row k="category" v={categoryLabel(meta.category)} d="—" />
               <Row k="deps" v="react >=18" d="—" />
             </tbody>

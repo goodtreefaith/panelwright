@@ -1,56 +1,95 @@
 "use client";
 
 // Live Q&A — single file, no dependencies besides React 18+.
-// Copy this file into your app as components/live-qa.tsx and render <LiveQA />.
+// Copy this file into your app as components/live-qa.tsx and render <LiveQa />.
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Answer = { by: string; hue: number; text: string; host: boolean };
-type Question = { id: number; asker: string; text: string; votes: number; answers: Answer[] };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-const INITIAL: Question[] = [
-  {
-    id: 1,
-    asker: "devon_k",
-    text: "How do you decide when to rewrite vs. refactor a legacy service?",
-    votes: 86,
-    answers: [
-      { by: "Ruth Alvarez", hue: 262, host: true, text: "I rewrite only when the data model is wrong. If it's just ugly code, strangle it piece by piece behind a stable interface." },
-      { by: "Chen Wei", hue: 168, host: false, text: "Seconding this. A rewrite also resets your bug count to zero, but not your users' expectations." },
-    ],
-  },
-  { id: 2, asker: "mireille", text: "What's one metric you'd stop tracking tomorrow?", votes: 41, answers: [] },
-  { id: 3, asker: "olu_t", text: "Do you hire for slope or for current skill?", votes: 23, answers: [] },
+type Q = { id: string; votes: number; text: string; author: string; initial: string; live?: boolean; answered?: boolean; mine?: boolean };
+
+const SEED: Q[] = [
+  { id: "q1", votes: 37, text: "How do you decide what goes on the roadmap?", author: "Kofi", initial: "K", live: true },
+  { id: "q2", votes: 42, text: "Will there be an offline mode for the mobile app?", author: "Ana", initial: "A" },
+  { id: "q3", votes: 28, text: "Any plans for a public API for dashboards?", author: "Lin", initial: "L" },
+  { id: "q4", votes: 11, text: "Is dark mode coming to the embed widgets?", author: "Ola", initial: "O" },
+  { id: "q5", votes: 19, text: "Can we export charts as SVG?", author: "Mina", initial: "M", answered: true },
 ];
 
-export default function LiveQA({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [qs, setQs] = useState<Question[]>(INITIAL);
-  const [voted, setVoted] = useState<Record<number, boolean>>({});
+export default function LiveQa({
+  theme = "dark",
+  accent = { h: 191, s: 0.76, v: 0.91 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100, alpha?: number) =>
+    alpha === undefined ? `hsl(${accent.h} ${s}% ${l}%)` : `hsl(${accent.h} ${s}% ${l}% / ${alpha})`;
+  const onAccent = t.dark ? "#0a0a0a" : "#ffffff";
+  const [items, setItems] = useState<Q[]>(SEED);
+  const [voted, setVoted] = useState<Record<string, boolean>>({});
+  const [tab, setTab] = useState<"open" | "answered">("open");
+  const [draft, setDraft] = useState("");
 
-  const vote = (id: number) => {
-    const was = !!voted[id];
-    setVoted((v) => ({ ...v, [id]: !was }));
-    setQs((list) => list.map((q) => (q.id === id ? { ...q, votes: q.votes + (was ? -1 : 1) } : q)));
-  };
+  const open = items.filter((q) => !q.answered);
+  const answered = items.filter((q) => q.answered);
+  const votes = items.reduce((sum, q) => sum + q.votes, 0);
+  const shown = (tab === "open" ? open : answered).slice().sort((a, b) => {
+    if (a.live && !b.live) return -1;
+    if (!a.live && b.live) return 1;
+    return b.votes - a.votes;
+  });
 
-  const sorted = [...qs].sort((a, b) => b.votes - a.votes);
+  function toggle(id: string) {
+    setVoted((m) => {
+      const next = !m[id];
+      setItems((list) => list.map((q) => (q.id === id ? { ...q, votes: q.votes + (next ? 1 : -1) } : q)));
+      return { ...m, [id]: next };
+    });
+  }
+
+  function ask() {
+    const text = draft.trim();
+    if (!text) return;
+    setItems((list) => [{ id: `n${list.length}`, votes: 1, text, author: "You", initial: "Y", mine: true }, ...list]);
+    setVoted((m) => ({ ...m, [`n${items.length}`]: true }));
+    setDraft("");
+    setTab("open");
+  }
+
+  function mark() {
+    const current = open.find((q) => q.live) ?? open[0];
+    if (!current) return;
+    setItems((list) => list.map((q) => (q.id === current.id ? { ...q, answered: true, live: false } : q)));
+    setTab("answered");
+  }
 
   return (
     <div
@@ -58,62 +97,82 @@ export default function LiveQA({ theme = "light" }: { theme?: "light" | "dark" }
         width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 9, fontFamily: MONO, letterSpacing: "0.1em", textTransform: "uppercase", color: t.bad, border: `1px solid ${t.bad}44`, background: `${t.bad}10`, borderRadius: 4, padding: "2px 6px" }}>
-          <span style={{ width: 5, height: 5, borderRadius: 999, background: t.bad, animation: "lqblink 1.4s ease-in-out infinite" }} />
-          live
+      <style>{`@keyframes lqa-live{0%,100%{opacity:1}50%{opacity:.35}}`}</style>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(100% 40% at 50% 100%, ${A(66, accent.s * 100, 0.1)}, transparent 70%)` }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden><path d="M6 17 4 20V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8Z" /></svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Ask the founders</span>
+        <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 5, height: 20, padding: "0 8px", borderRadius: 999, background: t.accentSoft, color: t.accent, fontSize: 10, fontWeight: 680 }}>
+          <span style={{ width: 6, height: 6, borderRadius: "50%", background: t.accent, animation: "lqa-live 1.6s ease infinite" }} />
+          Live
         </span>
-        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Ask Ruth anything</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{qs.length} questions</span>
       </div>
 
-      <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
-        {sorted.map((q, i) => {
-          const on = !!voted[q.id];
+      <div style={{ position: "relative", display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
+        <span style={{ fontSize: 30, fontWeight: 620, letterSpacing: "-0.04em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{votes}</span>
+        <span style={{ fontSize: 12, color: t.ink2 }}>votes · {open.length} open</span>
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask();
+        }}
+        style={{ position: "relative", display: "flex", gap: 6, marginTop: 10 }}
+      >
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Ask a question..." aria-label="Ask a question" style={{ flex: 1, height: 32, borderRadius: 8, border: `1px solid ${t.line}`, background: t.sunken, color: t.ink, font: "inherit", fontSize: 12, padding: "0 10px", outline: "none" }} />
+        <button type="submit" style={{ height: 32, padding: "0 10px", borderRadius: 8, border: `1px solid ${t.line}`, background: t.raised, color: draft.trim() ? t.accent : t.muted, font: "inherit", fontSize: 12, fontWeight: 650, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="m5 12 14-7-4 16-3.2-6.2L5 12Z" /></svg>
+          Ask
+        </button>
+      </form>
+
+      <div style={{ position: "relative", display: "flex", gap: 12, marginTop: 12, fontSize: 11.5 }}>
+        <button type="button" onClick={() => setTab("open")} style={{ border: 0, background: "transparent", padding: "0 0 6px", cursor: "pointer", font: "inherit", fontSize: 11.5, color: tab === "open" ? t.ink : t.muted, borderBottom: tab === "open" ? `2px solid ${t.accent}` : "2px solid transparent", fontWeight: tab === "open" ? 650 : 500 }}>Open · {open.length}</button>
+        <button type="button" onClick={() => setTab("answered")} style={{ border: 0, background: "transparent", padding: "0 0 6px", cursor: "pointer", font: "inherit", fontSize: 11.5, color: tab === "answered" ? t.ink : t.muted, borderBottom: tab === "answered" ? `2px solid ${t.accent}` : "2px solid transparent", fontWeight: tab === "answered" ? 650 : 500 }}>Answered · {answered.length}</button>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
+        {shown.map((q) => {
+          const hot = !!q.live && tab === "open";
           return (
-            <div key={q.id} style={{ display: "flex", gap: 10, padding: "10px 10px 10px 8px", border: `1px solid ${i === 0 ? `${t.accent}44` : t.line}`, background: i === 0 ? `${t.accent}08` : t.bg, borderRadius: 10 }}>
-              <button
-                aria-label={`${on ? "Remove upvote from" : "Upvote"} question by ${q.asker}`}
-                aria-pressed={on}
-                onClick={() => vote(q.id)}
-                style={{ width: 34, alignSelf: "flex-start", display: "flex", flexDirection: "column", alignItems: "center", gap: 1, padding: "4px 0", border: `1px solid ${on ? t.accent : t.line}`, background: on ? `${t.accent}14` : t.panel, color: on ? t.accent : t.ink2, borderRadius: 7, cursor: "pointer", fontFamily: MONO, fontVariantNumeric: "tabular-nums", flexShrink: 0 }}
-              >
-                <svg width="10" height="8" viewBox="0 0 10 8" fill="currentColor">
-                  <path d="M5 0l5 8H0z" />
-                </svg>
-                <span style={{ fontSize: 11, fontWeight: 600 }}>{q.votes}</span>
+            <div key={q.id} style={{ display: "grid", gridTemplateColumns: "42px 1fr", gap: 8, padding: 8, borderRadius: 12, border: `1px solid ${hot ? t.accent : t.line}`, background: t.sunken, boxShadow: hot ? `0 0 14px ${A(62, accent.s * 100, 0.18)}` : "none" }}>
+              <button type="button" onClick={() => toggle(q.id)} aria-pressed={!!voted[q.id]} disabled={!!q.answered} style={{ height: 42, borderRadius: 8, border: `1px solid ${voted[q.id] ? t.accent : t.line}`, background: voted[q.id] ? t.accentSoft : "transparent", color: voted[q.id] ? t.accent : t.ink2, font: "inherit", cursor: q.answered ? "default" : "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 0 }}>
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden><path d="m6 14 6-6 6 6" /></svg>
+                <span style={{ fontSize: 12, fontWeight: 720, fontVariantNumeric: "tabular-nums" }}>{q.votes}</span>
               </button>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 550, lineHeight: 1.4 }}>{q.text}</div>
-                <div style={{ fontSize: 9.5, fontFamily: MONO, color: t.muted, marginTop: 3 }}>@{q.asker}</div>
-                {q.answers.map((a) => (
-                  <div key={a.by} style={{ display: "flex", gap: 7, marginTop: 8, paddingTop: 8, borderTop: `1px solid ${t.line}` }}>
-                    <span style={{ width: 20, height: 20, borderRadius: 999, background: `hsl(${a.hue} 48% 52%)`, color: "#fff", fontSize: 8, fontWeight: 700, display: "grid", placeItems: "center", flexShrink: 0 }}>
-                      {a.by.split(" ").map((p) => p[0]).join("")}
-                    </span>
-                    <div>
-                      <div style={{ fontSize: 10.5, fontWeight: 600 }}>
-                        {a.by}
-                        {a.host && <span style={{ marginLeft: 5, fontSize: 8, fontFamily: MONO, letterSpacing: "0.08em", textTransform: "uppercase", background: t.ink, color: t.bg, borderRadius: 3, padding: "1px 4px", verticalAlign: 1 }}>host</span>}
-                      </div>
-                      <div style={{ fontSize: 10.5, color: t.ink2, marginTop: 2, lineHeight: 1.5 }}>{a.text}</div>
-                    </div>
-                  </div>
-                ))}
+              <div>
+                <div style={{ fontSize: 12.5, fontWeight: 620, lineHeight: 1.35 }}>{q.text}</div>
+                <div style={{ marginTop: 4, display: "flex", alignItems: "center", gap: 5, fontSize: 10.5, color: t.muted }}>
+                  <span style={{ width: 14, height: 14, borderRadius: "50%", background: t.accent, color: onAccent, display: "grid", placeItems: "center", fontSize: 7.5, fontWeight: 750 }}>{q.initial}</span>
+                  {q.author}
+                  {hot && <span style={{ color: t.accent, fontWeight: 650 }}>· answering now</span>}
+                </div>
               </div>
             </div>
           );
         })}
       </div>
 
-      <style>{`@keyframes lqblink{0%,100%{opacity:1}50%{opacity:.3}}`}</style>
+      <button type="button" onClick={mark} disabled={!open.length} style={{ position: "relative", marginTop: 10, width: "100%", height: 32, borderRadius: 8, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, font: "inherit", fontSize: 12, cursor: open.length ? "pointer" : "default", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="m5 12 5 5L20 7" /></svg>
+        Mark current as answered
+      </button>
     </div>
   );
 }

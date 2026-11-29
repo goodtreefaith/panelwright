@@ -5,126 +5,145 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Tag = "new" | "improved" | "fixed";
-type Item = { tag: Tag; title: string; body: string };
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-const ITEMS: Item[] = [
-  { tag: "new", title: "Saved views", body: "Pin any filter combo to the sidebar and share it with your team." },
-  { tag: "improved", title: "Faster search", body: "Results land in under 80 ms across 100k+ records." },
-  { tag: "fixed", title: "CSV export dates", body: "Timestamps now respect your workspace timezone." },
+const SLIDES = [
+  { title: "Live cursors", body: "See teammates move around shared boards in real time." },
+  { title: "Threaded comments", body: "Reply on the canvas without opening another panel." },
+  { title: "Quieter pings", body: "A release note only when something actually changed." },
 ];
 
-export default function WhatsNew({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [open, setOpen] = useState(true);
+export default function WhatsNew({
+  theme = "dark",
+  accent = { h: 344, s: 0.72, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [i, setI] = useState(0);
+  const [hide, setHide] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const onInk = t.dark ? "#141414" : "#ffffff";
+  const slide = SLIDES[i];
 
-  const tagColor = (tag: Tag) => (tag === "new" ? t.accent : tag === "improved" ? t.ok : t.warn);
-
-  if (!open) {
+  if (closed) {
     return (
-      <div style={{ width: 340, padding: 22, border: `1px dashed ${t.line}`, borderRadius: 14, textAlign: "center", color: t.muted, fontSize: 11.5, fontFamily: MONO, boxSizing: "border-box" }}>
-        changelog dismissed ·{" "}
-        <button onClick={() => setOpen(true)} style={{ border: 0, background: "transparent", color: t.accent, cursor: "pointer", font: "inherit" }}>
-          show again
-        </button>
+      <div style={shell(t)}>
+        <div style={{ fontSize: 13, fontWeight: 650 }}>Release notes hidden</div>
+        <button type="button" onClick={() => setClosed(false)} style={{ marginTop: 8, border: 0, borderRadius: 8, background: t.accent, color: onInk, font: "inherit", fontSize: 12, fontWeight: 650, padding: "6px 10px", cursor: "pointer" }}>Show v2.9</button>
       </div>
     );
   }
 
+  const next = () => {
+    if (i === SLIDES.length - 1) setClosed(true);
+    else setI((n) => n + 1);
+  };
+
   return (
-    <div
-      style={{
-        width: 340,
-        background: t.bg,
-        border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
-        color: t.ink,
-        fontFamily: SANS,
-        boxSizing: "border-box",
-        animation: "wnin .3s ease",
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span
-          style={{
-            fontSize: 10.5,
-            fontFamily: MONO,
-            fontVariantNumeric: "tabular-nums",
-            fontWeight: 600,
-            color: t.bg,
-            background: t.ink,
-            borderRadius: 5,
-            padding: "2px 7px",
-          }}
-        >
-          v2.8.0
-        </span>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Nov 26</span>
-        <button aria-label="Dismiss changelog" onClick={() => setOpen(false)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 15, lineHeight: 1, padding: 0 }}>
-          ×
+    <div style={shell(t)}>
+      <div style={{ position: "relative", height: 132, borderRadius: 14, overflow: "hidden", background: t.sunken, border: `1px solid ${t.line}` }}>
+        <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 70, background: `linear-gradient(180deg, transparent, hsl(${accent.h} ${accent.s * 100}% 55% / 0.45))` }} />
+        <div aria-hidden style={{ position: "absolute", left: 10, right: 10, bottom: 10, height: 10, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 4px)` }} />
+        <span style={{ position: "absolute", top: 10, left: 10, borderRadius: 99, border: `1px solid ${t.line}`, background: t.bg, color: t.ink2, fontSize: 10, padding: "2px 7px" }}>v2.9</span>
+        <button type="button" aria-label="Close" onClick={() => setClosed(true)} style={{ position: "absolute", top: 8, right: 8, border: 0, background: "transparent", color: t.muted, cursor: "pointer" }}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
-      </div>
-
-      <div style={{ fontSize: 16.5, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 10, lineHeight: 1.2 }}>Views, speed, and tidier exports</div>
-
-      <div style={{ marginTop: 12, display: "grid", gap: 10 }}>
-        {ITEMS.map((it) => (
-          <div key={it.title} style={{ display: "flex", gap: 9 }}>
-            <span
-              style={{
-                alignSelf: "flex-start",
-                width: 52,
-                textAlign: "center",
-                flexShrink: 0,
-                marginTop: 1,
-                fontSize: 8.5,
-                fontFamily: MONO,
-                textTransform: "uppercase",
-                letterSpacing: "0.08em",
-                color: tagColor(it.tag),
-                border: `1px solid ${tagColor(it.tag)}44`,
-                background: `${tagColor(it.tag)}10`,
-                borderRadius: 4,
-                padding: "2px 0",
-              }}
-            >
-              {it.tag}
-            </span>
-            <div>
-              <div style={{ fontSize: 11.5, fontWeight: 590 }}>{it.title}</div>
-              <div style={{ fontSize: 10.5, color: t.muted, marginTop: 1, lineHeight: 1.45 }}>{it.body}</div>
-            </div>
+        {i === 0 && <Cursors color={t.accent} ink={onInk} />}
+        {i === 1 && (
+          <div style={{ position: "absolute", left: 36, top: 36, borderRadius: 10, background: t.bg, border: `1px solid ${t.line}`, padding: "8px 10px", fontSize: 11 }}>
+            <b>Maya</b> <span style={{ color: t.ink2 }}>Looks good — ship it.</span>
           </div>
-        ))}
+        )}
+        {i === 2 && (
+          <div style={{ position: "absolute", left: 28, right: 28, top: 40, display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /></svg>
+            Only one ping today
+          </div>
+        )}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 15, paddingTop: 12, borderTop: `1px solid ${t.line}` }}>
-        <button style={{ border: 0, background: t.ink, color: t.bg, borderRadius: 7, padding: "7px 13px", fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}>
-          See full changelog
-        </button>
-        <button onClick={() => setOpen(false)} style={{ border: 0, background: "transparent", color: t.muted, fontSize: 11, fontFamily: "inherit", cursor: "pointer" }}>
-          Dismiss
+      <div style={{ marginTop: 12 }}>
+        <span style={{ display: "inline-block", borderRadius: 99, background: t.accentSoft, color: t.accent, fontSize: 10, fontWeight: 700, padding: "2px 7px" }}>New</span>
+        <div style={{ marginTop: 6, fontSize: 16, fontWeight: 720, letterSpacing: "-0.02em" }}>{slide.title}</div>
+        <p style={{ margin: "4px 0 0", fontSize: 12.5, lineHeight: 1.45, color: t.ink2 }}>{slide.body}</p>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", marginTop: 12 }}>
+        <span style={{ display: "flex", gap: 4, alignItems: "center" }}>
+          {SLIDES.map((_, n) => (
+            <button key={n} type="button" aria-label={`Slide ${n + 1}`} onClick={() => setI(n)} style={{ width: n === i ? 14 : 5, height: 5, borderRadius: 99, border: 0, padding: 0, background: n === i ? t.accent : t.lineStrong, cursor: "pointer" }} />
+          ))}
+        </span>
+        <button type="button" onClick={next} style={{ marginLeft: "auto", border: 0, borderRadius: 99, background: t.accent, color: onInk, font: "inherit", fontSize: 12.5, fontWeight: 700, padding: "7px 12px", cursor: "pointer" }}>
+          {i === SLIDES.length - 1 ? "Done" : "Next"} ›
         </button>
       </div>
 
-      <style>{`@keyframes wnin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}`}</style>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}` }}>
+        <span style={{ fontSize: 11.5, color: t.ink2 }}>Don&apos;t show release notes automatically</span>
+        <button type="button" aria-pressed={hide} aria-label="Don't show release notes automatically" onClick={() => setHide((v) => !v)} style={{ marginLeft: "auto", width: 32, height: 18, borderRadius: 99, border: `1px solid ${hide ? "transparent" : t.lineStrong}`, background: hide ? t.accent : "transparent", padding: 2, cursor: "pointer" }}>
+          <span style={{ display: "block", width: 12, height: 12, borderRadius: 99, background: hide ? "#fff" : "transparent", border: hide ? "none" : `1.5px solid ${t.muted}`, transform: hide ? "translateX(14px)" : "none" }} />
+        </button>
+      </div>
     </div>
+  );
+}
+
+function shell(t: ReturnType<typeof kit>) {
+  return {
+    width: 360,
+    background: t.bg,
+    border: `1px solid ${t.line}`,
+    borderRadius: 20,
+    padding: 14,
+    color: t.ink,
+    fontFamily: SANS,
+    boxSizing: "border-box" as const,
+    boxShadow: t.dark
+      ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+      : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+    position: "relative" as const,
+    overflow: "hidden" as const,
+  };
+}
+
+function Cursors({ color, ink }: { color: string; ink: string }) {
+  return (
+    <>
+      <div style={{ position: "absolute", left: 70, top: 28, border: `1.5px solid ${color}`, borderRadius: 8, color, fontSize: 11, fontWeight: 700, padding: "6px 14px" }}>Maya</div>
+      <svg width="18" height="18" viewBox="0 0 24 24" style={{ position: "absolute", left: 58, top: 22 }} aria-hidden>
+        <path d="M5 3l12 9-5 1-2 6z" fill={color} />
+      </svg>
+      <div style={{ position: "absolute", right: 28, top: 58, borderRadius: 99, background: color, color: ink, fontSize: 10, fontWeight: 700, padding: "2px 7px" }}>Leo</div>
+      <svg width="16" height="16" viewBox="0 0 24 24" style={{ position: "absolute", right: 62, top: 48 }} aria-hidden>
+        <path d="M5 3l12 9-5 1-2 6z" fill={color} />
+      </svg>
+    </>
   );
 }

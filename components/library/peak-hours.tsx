@@ -3,53 +3,94 @@
 // Peak Hours — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/peak-hours.tsx and render <PeakHours />.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-// Deterministic activity model: two daily humps (10:00 and 15:00) scaled per weekday.
-function activity(day: number, hour: number): number {
-  const weekday = day < 5 ? 1 : day === 5 ? 0.42 : 0.3;
-  const morning = Math.exp(-Math.pow(hour - 10, 2) / 7);
-  const afternoon = Math.exp(-Math.pow(hour - 15, 2) / 9) * 0.9;
-  const night = Math.exp(-Math.pow(hour - 21, 2) / 10) * (day >= 5 ? 0.55 : 0.25);
-  const wobble = 0.92 + ((day * 7 + hour * 3) % 5) * 0.04;
-  return Math.round((morning + afternoon + night) * weekday * wobble * 480 + 6);
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
 }
 
-export default function PeakHours({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<[number, number] | null>(null);
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-  const grid: number[][] = DAYS.map((_, d) => Array.from({ length: 24 }, (_, h) => activity(d, h)));
-  const flat = grid.flat();
-  const max = Math.max(...flat, 1);
+const MON = [
+  80, 60, 40, 30, 28, 40, 90, 180, 420, 780, 1200, 1900, 2800, 4100, 5200, 3900,
+  2600, 1700, 1100, 760, 540, 380, 240, 150,
+];
 
-  let peak: [number, number] = [0, 0];
-  grid.forEach((row, d) =>
-    row.forEach((v, h) => {
-      if (v > grid[peak[0]][peak[1]]) peak = [d, h];
-    }),
-  );
+const DAYS = [
+  { key: "Mo", name: "Monday" },
+  { key: "Tu", name: "Tuesday" },
+  { key: "We", name: "Wednesday" },
+  { key: "Th", name: "Thursday" },
+  { key: "Fr", name: "Friday" },
+  { key: "Sa", name: "Saturday" },
+  { key: "Su", name: "Sunday" },
+] as const;
 
-  const focus = hover ?? peak;
-  const fv = grid[focus[0]][focus[1]];
-  const hh = (h: number) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? "a" : "p"}`;
-  const hhLong = (h: number) => `${h % 12 === 0 ? 12 : h % 12}:00 ${h < 12 ? "AM" : "PM"}`;
+const NOW = 14;
+
+function roll(src: number[], by: number, scale: number) {
+  return src.map((_, i) => Math.round(src[(i - by + 24) % 24] * scale));
+}
+
+const SERIES = [
+  MON,
+  roll(MON, -1, 0.92),
+  roll(MON, 1, 0.96),
+  roll(MON, -2, 0.9),
+  roll(MON, 2, 0.84),
+  roll(MON, 3, 0.48),
+  roll(MON, -3, 0.42),
+];
+
+function compact(n: number) {
+  if (n >= 1000) {
+    const v = n / 1000;
+    return `${v.toFixed(v >= 10 ? 0 : 1)}k`;
+  }
+  return String(n);
+}
+
+function hourLabel(h: number) {
+  const suffix = h < 12 ? "AM" : "PM";
+  const hr = h % 12 === 0 ? 12 : h % 12;
+  return `${hr} ${suffix}`;
+}
+
+export default function PeakHours({
+  theme = "dark",
+  accent = { h: 40, s: 0.83, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [day, setDay] = useState(0);
+  const data = SERIES[day];
+  const peak = useMemo(() => data.indexOf(Math.max(...data)), [data]);
+  const max = data[peak] || 1;
+  const chartH = 96;
 
   return (
     <div
@@ -57,70 +98,143 @@ export default function PeakHours({ theme = "light" }: { theme?: "light" | "dark
         width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Peak hours</div>
-        <div style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: MONO }}>events / hour · UTC+8</div>
-      </div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 5 }}>
-        <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-          {DAYS[focus[0]]} {hhLong(focus[1]).replace(":00", "")}
-        </span>
-        <span style={{ fontSize: 11.5, color: t.muted }}>{hover ? "selected" : "busiest slot"}</span>
-      </div>
-      <div style={{ fontFamily: MONO, fontSize: 11, color: t.ink2, marginTop: 3, fontVariantNumeric: "tabular-nums" }}>
-        {fv.toLocaleString()} events · {((fv / max) * 100).toFixed(0)}% of peak
-      </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
-      <div style={{ marginTop: 14 }}>
-        <div style={{ display: "grid", gridTemplateColumns: "28px repeat(24, 1fr)", gap: 2, alignItems: "center" }}>
-          <span />
-          {Array.from({ length: 24 }, (_, h) => (
-            <span key={h} style={{ fontSize: 7.5, fontFamily: MONO, color: t.muted, textAlign: "center", overflow: "visible", whiteSpace: "nowrap" }}>
-              {h % 6 === 0 ? hh(h) : ""}
-            </span>
-          ))}
-          {DAYS.map((d, di) => (
-            <div key={d} style={{ display: "contents" }}>
-              <span style={{ fontSize: 9, fontFamily: MONO, color: hover && hover[0] === di ? t.ink : t.muted }}>{d}</span>
-              {grid[di].map((v, h) => {
-                const k = v / max;
-                const isFocus = focus[0] === di && focus[1] === h;
-                return (
-                  <span
-                    key={h}
-                    aria-label={`${d} ${hhLong(h)}: ${v} events`}
-                    onMouseEnter={() => setHover([di, h])}
-                    onMouseLeave={() => setHover(null)}
-                    style={{
-                      height: 18,
-                      borderRadius: 2.5,
-                      background: `color-mix(in srgb, ${t.accent} ${Math.round(8 + k * 82)}%, ${t.panel})`,
-                      outline: isFocus ? `1.5px solid ${t.ink}` : "none",
-                      outlineOffset: 0,
-                      cursor: "default",
-                    }}
-                  />
-                );
-              })}
-            </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="12" cy="12" r="8" />
+          <path d="M12 8v4l2.5 1.5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Traffic by hour</span>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            gap: 1,
+            padding: 2,
+            borderRadius: 7,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {DAYS.map((d, i) => (
+            <button
+              key={d.key}
+              type="button"
+              aria-pressed={day === i}
+              onClick={() => setDay(i)}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 5px",
+                font: "inherit",
+                fontSize: 9.5,
+                cursor: "pointer",
+                background: day === i ? t.raised : "transparent",
+                color: day === i ? t.ink : t.muted,
+                boxShadow: day === i ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {d.key}
+            </button>
           ))}
         </div>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 13, paddingTop: 11, borderTop: `1px solid ${t.line}` }}>
-        <span style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO }}>quiet</span>
-        <div style={{ width: 80, height: 4, borderRadius: 999, background: `linear-gradient(90deg, ${t.panel}, ${t.accent})` }} />
-        <span style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO }}>busy</span>
-        <span style={{ marginLeft: "auto", fontSize: 10.5, color: t.ink2 }}>
-          Weekdays peak <b style={{ color: t.ink }}>10a</b> &amp; <b style={{ color: t.ink }}>3p</b>
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          {compact(data[peak])}
         </span>
+        <span style={{ fontSize: 12.5, color: t.ink2 }}>peak at {hourLabel(peak)}</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 2, fontSize: 11.5, color: t.muted }}>
+        Busiest hour on {DAYS[day].name}
+      </div>
+
+      <div style={{ position: "relative", marginTop: 16, height: chartH }}>
+        {[0.25, 0.5, 0.75].map((g) => (
+          <div
+            key={g}
+            aria-hidden
+            style={{
+              position: "absolute",
+              left: 0,
+              right: 0,
+              bottom: g * chartH,
+              height: 1,
+              background: t.line,
+            }}
+          />
+        ))}
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "flex-end", gap: 3 }}>
+          {data.map((v, i) => {
+            const h = Math.max(4, (v / max) * chartH);
+            const isPeak = i === peak;
+            const isNow = i === NOW;
+            const dot = h < 10;
+            return (
+              <div key={i} style={{ flex: 1, height: chartH, display: "flex", alignItems: "flex-end", justifyContent: "center", position: "relative" }}>
+                {isNow && (
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: -2,
+                      left: "50%",
+                      transform: "translateX(-50%)",
+                      fontFamily: MONO,
+                      fontSize: 8,
+                      letterSpacing: "0.08em",
+                      color: t.accent,
+                      fontWeight: 700,
+                    }}
+                  >
+                    NOW
+                  </span>
+                )}
+                <div
+                  style={{
+                    width: dot ? 6 : "100%",
+                    height: dot ? 6 : h,
+                    borderRadius: 99,
+                    background: t.accent,
+                    opacity: isPeak ? 1 : 0.28 + 0.45 * (v / max),
+                    boxShadow: isPeak ? t.accentGlow : "none",
+                  }}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 8, fontFamily: MONO, fontSize: 9, color: t.muted }}>
+        <span>12 AM</span>
+        <span>6 AM</span>
+        <span>12 PM</span>
+        <span>6 PM</span>
+        <span>11 PM</span>
       </div>
     </div>
   );

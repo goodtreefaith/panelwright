@@ -3,133 +3,164 @@
 // Action Sheet — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/action-sheet.tsx and render <ActionSheet />.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Opt = { key: string; label: string; path: string; danger?: boolean };
-const OPTS: Opt[] = [
-  { key: "share", label: "Share photo", path: "M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6" },
-  { key: "copy", label: "Copy link", path: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" },
-  { key: "fav", label: "Add to favorites", path: "M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" },
-  { key: "delete", label: "Delete photo", path: "M4 7h16M9 7V4.5h6V7M6.5 7l.8 12.5h9.4L17.5 7", danger: true },
-];
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-export default function ActionSheet({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
+function Ico({ c, size = 15, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
+
+const ACTIONS = [
+  { id: "share", label: "Share", note: "Link copied" },
+  { id: "duplicate", label: "Duplicate", note: "Copy saved to Drafts" },
+  { id: "archive", label: "Move to Archive", note: "Moved to Archive" },
+  { id: "pin", label: "Pin to top", note: "Pinned to the top" },
+  { id: "delete", label: "Delete", note: "Moved to trash" },
+] as const;
+
+export default function ActionSheet({
+  theme = "dark",
+  accent = { h: 15, s: 0.67, v: 0.84 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const cancel = `hsl(${(accent.h + 206) % 360} ${accent.s * 100}% ${t.dark ? 66 : 42}%)`;
   const [open, setOpen] = useState(true);
-  const [last, setLast] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [hover, setHover] = useState<string | null>(null);
 
-  const choose = (label: string) => {
-    setLast(label);
-    setOpen(false);
+  const glyph = (id: (typeof ACTIONS)[number]["id"]) => {
+    if (id === "share") return <><circle cx="6" cy="12" r="2" /><circle cx="16" cy="7" r="2" /><circle cx="16" cy="17" r="2" /><path d="m8 11 6-3M8 13l6 3" /></>;
+    if (id === "duplicate") return <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M4 16V5a1 1 0 0 1 1-1h11" /></>;
+    if (id === "archive") return <><path d="M3 7h18" /><path d="M5 7v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7" /><path d="M9 12h6" /></>;
+    if (id === "pin") return <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 15v6" />;
+    return <><path d="M4 7h16" /><path d="M9 7V5h6v2" /><path d="M7 7l1 13h8l1-13" /></>;
   };
 
   return (
     <div
       style={{
-        width: 330,
-        height: 372,
-        position: "relative",
-        overflow: "hidden",
-        background: t.panel,
+        width: 360,
+        background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
+        padding: 14,
+        color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
-        color: t.ink,
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ padding: 16 }}>
-        <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Gallery · IMG_4821.jpg</div>
-        <div
-          style={{
-            marginTop: 10,
-            height: 118,
-            borderRadius: 10,
-            background: `linear-gradient(135deg, ${t.accent}, hsl(268 60% 62%), hsl(190 60% 55%))`,
-            opacity: 0.85,
-          }}
-        />
-        <div style={{ display: "flex", alignItems: "center", marginTop: 12 }}>
-          <div style={{ fontSize: 11, color: t.ink2, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>3.2 MB · 4032×3024</div>
-          <button
-            onClick={() => setOpen(true)}
-            aria-label="Open actions"
-            style={{ marginLeft: "auto", width: 28, height: 28, borderRadius: 8, border: `1px solid ${t.line}`, background: t.bg, color: t.ink2, cursor: "pointer", fontSize: 14, lineHeight: 1 }}
-          >
-            ···
-          </button>
-        </div>
-        {last && !open && <div style={{ marginTop: 10, fontSize: 10.5, color: t.ok, fontFamily: MONO }}>✓ {last}</div>}
-      </div>
-
-      <div
-        onClick={() => setOpen(false)}
-        style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,.42)", opacity: open ? 1 : 0, pointerEvents: open ? "auto" : "none", transition: "opacity 0.22s" }}
-      />
-
-      <div
-        style={{
-          position: "absolute",
-          left: 8,
-          right: 8,
-          bottom: 8,
-          transform: open ? "translateY(0)" : "translateY(110%)",
-          transition: "transform 0.3s cubic-bezier(.2,.9,.25,1)",
-          display: "grid",
-          gap: 7,
-        }}
-      >
-        <div style={{ background: t.bg, border: `1px solid ${t.line}`, borderRadius: 13, overflow: "hidden" }}>
-          <div style={{ textAlign: "center", fontSize: 10.5, color: t.muted, padding: "8px 0 7px", borderBottom: `1px solid ${t.line}` }}>IMG_4821.jpg</div>
-          {OPTS.map((o, i) => (
+      <div style={{ position: "relative" }}>
+        {open ? (
+          <>
+            <div style={{ background: t.raised, borderRadius: 16, border: `1px solid ${t.line}`, overflow: "hidden" }}>
+              <div style={{ display: "flex", justifyContent: "center", paddingTop: 8 }}>
+                <div style={{ width: 36, height: 4, borderRadius: 99, background: t.lineStrong }} />
+              </div>
+              <div style={{ textAlign: "center", padding: "10px 12px 8px" }}>
+                <div style={{ fontSize: 13, fontWeight: 680, letterSpacing: "-0.01em" }}>Q4 Strategy.key</div>
+                <div style={{ marginTop: 3, fontSize: 11, color: t.muted }}>Edited 2h ago · 18 MB</div>
+              </div>
+              {ACTIONS.map((a) => {
+                const danger = a.id === "delete";
+                const on = picked === a.id;
+                return (
+                  <button
+                    key={a.id}
+                    onClick={() => setPicked(a.id)}
+                    onMouseEnter={() => setHover(a.id)}
+                    onMouseLeave={() => setHover(null)}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                      padding: "11px 14px",
+                      border: 0,
+                      borderTop: `1px solid ${t.line}`,
+                      background: hover === a.id || on ? (t.dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)") : "transparent",
+                      color: danger ? t.accent : t.ink,
+                      font: "inherit",
+                      fontSize: 13.5,
+                      fontWeight: 550,
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    <Ico c={danger ? t.accent : t.ink2}>{glyph(a.id)}</Ico>
+                    <span>{a.label}</span>
+                    {on && <span style={{ marginLeft: "auto", fontSize: 11, color: danger ? t.accent : t.muted }}>{a.note}</span>}
+                  </button>
+                );
+              })}
+            </div>
             <button
-              key={o.key}
-              onClick={() => choose(o.label)}
-              aria-label={o.label}
+              onClick={() => { setOpen(false); setPicked(null); }}
               style={{
-                all: "unset",
-                boxSizing: "border-box",
+                marginTop: 8,
                 width: "100%",
-                display: "flex",
-                alignItems: "center",
-                gap: 11,
-                padding: "11px 14px",
-                borderTop: i ? `1px solid ${t.line}` : "none",
+                height: 42,
+                borderRadius: 12,
+                border: `1px solid ${t.line}`,
+                background: t.raised,
+                color: cancel,
+                font: "inherit",
+                fontSize: 14,
+                fontWeight: 650,
                 cursor: "pointer",
-                fontSize: 12.5,
-                color: o.danger ? t.bad : t.ink,
               }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={o.danger ? t.bad : t.ink2} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                <path d={o.path} />
-              </svg>
-              {o.label}
+              Cancel
             </button>
-          ))}
-        </div>
-        <button
-          onClick={() => setOpen(false)}
-          aria-label="Cancel"
-          style={{ border: `1px solid ${t.line}`, background: t.bg, color: t.accent, borderRadius: 13, height: 42, fontSize: 12.5, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
-        >
-          Cancel
-        </button>
+          </>
+        ) : (
+          <div style={{ textAlign: "center", padding: "18px 8px" }}>
+            <div style={{ fontSize: 13, fontWeight: 650 }}>Sheet closed</div>
+            <div style={{ marginTop: 4, fontSize: 12, color: t.muted }}>Q4 Strategy.key stays where it is.</div>
+            <button
+              onClick={() => setOpen(true)}
+              style={{ marginTop: 12, border: 0, background: t.raised, color: cancel, borderRadius: 10, padding: "8px 14px", font: "inherit", fontSize: 12.5, fontWeight: 650, cursor: "pointer" }}
+            >
+              Open actions
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

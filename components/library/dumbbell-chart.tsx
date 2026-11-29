@@ -5,108 +5,231 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Row = { label: string; before: number; after: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-// Page load p75 in seconds, before → after the performance sprint (lower is better)
+type Row = { name: string; a: number; b: number; lower?: boolean };
+
 const ROWS: Row[] = [
-  { label: "Home", before: 3.8, after: 1.9 },
-  { label: "Pricing", before: 3.1, after: 1.6 },
-  { label: "Dashboard", before: 5.4, after: 3.2 },
-  { label: "Checkout", before: 4.2, after: 2.1 },
-  { label: "Settings", before: 2.6, after: 2.4 },
-  { label: "Reports", before: 6.1, after: 3.9 },
+  { name: "Activation", a: 41, b: 58 },
+  { name: "Feature adoption", a: 33, b: 47 },
+  { name: "Week-1 retention", a: 52, b: 61 },
+  { name: "Trial to paid", a: 18, b: 23 },
+  { name: "Support CSAT", a: 86, b: 81 },
+  { name: "Monthly churn", a: 7, b: 4, lower: true },
 ];
 
-export default function DumbbellChart({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<number | null>(null);
+const SORTS = ["Change", "Latest", "Name"] as const;
+type Sort = (typeof SORTS)[number];
 
-  const labelW = 74;
-  const valW = 46;
-  const plotW = 340 - 32 - labelW - valW;
-  const max = 7;
-  const x = (v: number) => (v / max) * plotW;
-  const rowH = 28;
-  const avgBefore = ROWS.reduce((a, r) => a + r.before, 0) / (ROWS.length || 1);
-  const avgAfter = ROWS.reduce((a, r) => a + r.after, 0) / (ROWS.length || 1);
+function rawDelta(r: Row) {
+  return r.b - r.a;
+}
+function goodDelta(r: Row) {
+  const d = rawDelta(r);
+  return r.lower ? -d : d;
+}
+
+export default function DumbbellChart({
+  theme = "dark",
+  accent = { h: 258, s: 0.61, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [sort, setSort] = useState<Sort>("Change");
+  const [hover, setHover] = useState<string | null>(null);
+
+  const improved = ROWS.filter((r) => goodDelta(r) > 0).length;
+  const rows = [...ROWS].sort((a, b) => {
+    if (sort === "Name") return a.name.localeCompare(b.name);
+    if (sort === "Latest") return b.b - a.b;
+    const ad = Math.abs(rawDelta(a));
+    const bd = Math.abs(rawDelta(b));
+    if (bd !== ad) return bd - ad;
+    return rawDelta(b) - rawDelta(a);
+  });
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-end" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            Page load p75
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 2 }}>
-            <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>{avgAfter.toFixed(1)}s</span>
-            <span style={{ fontSize: 12, color: t.muted, textDecoration: "line-through", fontFamily: MONO }}>{avgBefore.toFixed(1)}s</span>
-          </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 40% at 50% 110%, ${t.accent}18, transparent 70%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="12" r="3" />
+          <path d="M9 12h6" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Product health</span>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            gap: 1,
+            padding: 2,
+            borderRadius: 7,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {SORTS.map((s) => (
+            <button
+              key={s}
+              onClick={() => setSort(s)}
+              aria-pressed={sort === s}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 7px",
+                font: "inherit",
+                fontSize: 9.5,
+                cursor: "pointer",
+                background: sort === s ? t.raised : "transparent",
+                color: sort === s ? t.ink : t.muted,
+                boxShadow: sort === s ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {s}
+            </button>
+          ))}
         </div>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: t.ok, fontVariantNumeric: "tabular-nums" }}>
-          −{(((avgBefore - avgAfter) / (avgBefore || 1)) * 100).toFixed(0)}%
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10, display: "flex", alignItems: "baseline", gap: 6 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em" }}>{improved}</span>
+        <span style={{ fontSize: 12.5, color: t.ink2 }}>of {ROWS.length} improved since 2025</span>
+      </div>
+      <div style={{ position: "relative", display: "flex", gap: 12, marginTop: 6, fontSize: 10, color: t.muted }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+          <span style={{ width: 8, height: 8, borderRadius: 4, border: `1.5px solid ${t.ink2}` }} /> 2025
+        </span>
+        <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+          <span style={{ width: 8, height: 8, borderRadius: 4, background: t.accent }} /> 2026
         </span>
       </div>
 
-      <div style={{ display: "flex", gap: 14, marginTop: 14, fontSize: 10.5, color: t.muted }}>
-        <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 999, border: `2px solid ${t.muted}`, boxSizing: "border-box" }} />Before</span>
-        <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 999, background: t.accent }} />After</span>
-      </div>
-
-      <div style={{ marginTop: 8 }}>
-        {ROWS.map((r, i) => {
-          const better = r.after <= r.before;
-          const on = hover === i;
+      <div style={{ position: "relative", marginTop: 8 }} onMouseLeave={() => setHover(null)}>
+        {rows.map((r) => {
+          const d = rawDelta(r);
+          const good = goodDelta(r);
+          const hero = r.name === "Activation";
+          const on = hover === null || hover === r.name;
           return (
-            <div
-              key={r.label}
-              onMouseEnter={() => setHover(i)}
-              onMouseLeave={() => setHover(null)}
-              style={{ display: "flex", alignItems: "center", height: rowH, opacity: hover === null || on ? 1 : 0.4, transition: "opacity 0.15s ease" }}
-            >
-              <span style={{ width: labelW, fontSize: 11, color: on ? t.ink : t.ink2 }}>{r.label}</span>
-              <svg width={plotW} height={rowH} style={{ display: "block", overflow: "visible" }}>
-                <line x1="0" x2={plotW} y1={rowH / 2} y2={rowH / 2} stroke={t.line} strokeDasharray="2 3" />
-                <line x1={x(r.before)} x2={x(r.after)} y1={rowH / 2} y2={rowH / 2} stroke={better ? t.accent : t.bad} strokeWidth={on ? 3.5 : 2.5} strokeLinecap="round" opacity="0.45" style={{ transition: "stroke-width 0.15s ease" }} />
-                <circle cx={x(r.before)} cy={rowH / 2} r={on ? 5.5 : 4.5} fill={t.bg} stroke={t.muted} strokeWidth="2" />
-                <circle cx={x(r.after)} cy={rowH / 2} r={on ? 5.5 : 4.5} fill={better ? t.accent : t.bad} />
-              </svg>
-              <span style={{ width: valW, textAlign: "right", fontFamily: MONO, fontSize: 10.5, color: better ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
-                {better ? "−" : "+"}{Math.abs(r.before - r.after).toFixed(1)}s
-              </span>
+            <div key={r.name} onMouseEnter={() => setHover(r.name)} style={{ padding: "7px 0", opacity: on ? 1 : 0.4 }}>
+              <div style={{ display: "flex", alignItems: "baseline" }}>
+                <span style={{ fontSize: 12, fontWeight: 550 }}>{r.name}</span>
+                <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted }}>
+                  {r.a}% → {r.b}%
+                </span>
+                <span style={{ width: 36, textAlign: "right", fontFamily: MONO, fontSize: 11, color: good >= 0 ? t.ok : t.bad }}>
+                  {d >= 0 ? "+" : ""}
+                  {d}
+                </span>
+              </div>
+              <div style={{ position: "relative", height: 16, marginTop: 4 }}>
+                <div
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    left: 0,
+                    right: 52,
+                    top: 7,
+                    height: 4,
+                    backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 7px)`,
+                  }}
+                />
+                <div style={{ position: "absolute", left: 0, right: 52, top: 6, height: 6 }}>
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: `${Math.min(r.a, r.b)}%`,
+                      width: `${Math.abs(r.b - r.a)}%`,
+                      top: 2,
+                      height: 2,
+                      background: t.accent,
+                      opacity: 0.55,
+                    }}
+                  />
+                  <span
+                    style={{
+                      position: "absolute",
+                      left: `calc(${r.a}% - 5px)`,
+                      top: -2,
+                      width: 10,
+                      height: 10,
+                      borderRadius: 5,
+                      border: `1.5px solid ${t.ink2}`,
+                      background: t.bg,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                  <span
+                    style={{
+                      position: "absolute",
+                      left: `calc(${r.b}% - 5px)`,
+                      top: -2,
+                      width: 10,
+                      height: 10,
+                      borderRadius: 5,
+                      background: t.accent,
+                      boxShadow: hero ? t.accentGlow : "none",
+                    }}
+                  />
+                </div>
+              </div>
             </div>
           );
         })}
-        <div style={{ display: "flex", paddingLeft: labelW, width: plotW + labelW, justifyContent: "space-between", fontSize: 9, fontFamily: MONO, color: t.muted, marginTop: 2 }}>
-          <span>0s</span>
-          <span>3.5s</span>
-          <span>7s</span>
-        </div>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 8, color: t.muted, paddingRight: 52 }}>
+        {["0%", "25%", "50%", "75%", "100%"].map((l) => (
+          <span key={l}>{l}</span>
+        ))}
       </div>
     </div>
   );

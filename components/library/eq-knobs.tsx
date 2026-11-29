@@ -3,185 +3,328 @@
 // EQ Knobs — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/eq-knobs.tsx and render <EqKnobs />.
 
-import { useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const RANGE = 12; // ±12 dB
-const TRACK_H = 112;
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Band = { label: string; hz: string };
-const BANDS: Band[] = [
-  { label: "Bass", hz: "80 Hz" },
-  { label: "Low mid", hz: "400 Hz" },
-  { label: "High mid", hz: "2.5 kHz" },
-  { label: "Treble", hz: "10 kHz" },
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const BANDS = [
+  { hz: "80", freq: 80 },
+  { hz: "400", freq: 400 },
+  { hz: "1.5k", freq: 1500 },
+  { hz: "5k", freq: 5000 },
+  { hz: "12k", freq: 12000 },
 ];
 
 const PRESETS: { name: string; v: number[] }[] = [
-  { name: "Flat", v: [0, 0, 0, 0] },
-  { name: "Bass boost", v: [7, 3, -1, 0] },
-  { name: "Vocal", v: [-3, 2, 5, 2] },
-  { name: "Bright", v: [-2, 0, 4, 8] },
+  { name: "Flat", v: [0, 0, 0, 0, 0] },
+  { name: "Vocal", v: [-3, -1.5, 2, 4, 2.5] },
+  { name: "Bass", v: [4.5, 3, 0.5, -1, -1.5] },
+  { name: "Air", v: [-1, 0, 1.5, 3, 5] },
 ];
 
-export default function EqKnobs({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [gains, setGains] = useState<number[]>([4, 1.5, -2, 5]);
-  const trackRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const active = useRef<number | null>(null);
+function clamp(n: number, lo: number, hi: number) {
+  return Math.min(hi, Math.max(lo, n));
+}
+function fmtDb(n: number) {
+  const v = (Math.round(n * 10) / 10).toFixed(1);
+  return n > 0 ? `+${v}` : v;
+}
+function pt(cx: number, cy: number, r: number, degFromUp: number) {
+  const rad = ((degFromUp - 90) * Math.PI) / 180;
+  return [cx + Math.cos(rad) * r, cy + Math.sin(rad) * r];
+}
+function arc(cx: number, cy: number, r: number, a0: number, a1: number) {
+  const [x0, y0] = pt(cx, cy, r, a0);
+  const [x1, y1] = pt(cx, cy, r, a1);
+  const delta = a1 - a0;
+  const large = Math.abs(delta) > 180 ? 1 : 0;
+  const sweep = delta >= 0 ? 1 : 0;
+  return `M ${x0} ${y0} A ${r} ${r} 0 ${large} ${sweep} ${x1} ${y1}`;
+}
+function xOf(freq: number, w: number) {
+  const min = Math.log(40);
+  const max = Math.log(18000);
+  return ((Math.log(freq) - min) / (max - min || 1)) * w;
+}
+function smooth(pts: [number, number][]) {
+  if (pts.length < 2) return "";
+  let d = `M ${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    if (!p0 || !p1 || !p2 || !p3) continue;
+    const c1x = p1[0] + (p2[0] - p0[0]) / 6;
+    const c1y = p1[1] + (p2[1] - p0[1]) / 6;
+    const c2x = p2[0] - (p3[0] - p1[0]) / 6;
+    const c2y = p2[1] - (p3[1] - p1[1]) / 6;
+    d += ` C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2[0]} ${p2[1]}`;
+  }
+  return d;
+}
 
-  const setFromY = (i: number, clientY: number) => {
-    const el = trackRefs.current[i];
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const f = Math.max(0, Math.min(1, (clientY - r.top) / (r.height || 1)));
-    const db = Math.round((RANGE - f * RANGE * 2) * 2) / 2;
-    setGains((p) => p.map((g, k) => (k === i ? db : g)));
+export default function EqKnobs({
+  theme = "dark",
+  accent = { h: 146, s: 0.58, v: 0.84 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [gains, setGains] = useState<number[]>(PRESETS[1].v);
+  const [bypass, setBypass] = useState(false);
+  const drag = useRef<{ i: number; y: number; v: number } | null>(null);
+
+  const activePreset = PRESETS.find((p) => p.v.every((v, i) => Math.abs(v - (gains[i] ?? 0)) < 0.05))?.name ?? null;
+  const shown = bypass ? [0, 0, 0, 0, 0] : gains;
+
+  const setGain = (i: number, v: number) => {
+    setGains((prev) => prev.map((g, idx) => (idx === i ? Math.round(clamp(v, -6, 6) * 10) / 10 : g)));
   };
 
-  const cw = 270;
-  const ch = 54;
-  const xs = BANDS.map((_, i) => 20 + (i / (BANDS.length - 1)) * (cw - 40));
-  const ys = gains.map((g) => ch / 2 - (g / RANGE) * (ch / 2 - 6));
-  // Catmull-Rom → cubic bezier for a smooth response curve
-  const curve = xs
-    .map((x, i) => {
-      if (i === 0) return `M ${x} ${ys[i]}`;
-      const p0 = i > 1 ? i - 2 : 0;
-      const p3 = i < xs.length - 1 ? i + 1 : i;
-      const c1x = xs[i - 1] + (x - xs[p0]) / 6;
-      const c1y = ys[i - 1] + (ys[i] - ys[p0]) / 6;
-      const c2x = x - (xs[p3] - xs[i - 1]) / 6;
-      const c2y = ys[i] - (ys[p3] - ys[i - 1]) / 6;
-      return `C ${c1x.toFixed(1)} ${c1y.toFixed(1)} ${c2x.toFixed(1)} ${c2y.toFixed(1)} ${x} ${ys[i]}`;
-    })
-    .join(" ");
-  const fmt = (g: number) => `${g > 0 ? "+" : g < 0 ? "−" : ""}${Math.abs(g).toFixed(1)}`;
-  const activePreset = PRESETS.findIndex((p) => p.v.every((v, i) => v === gains[i]));
+  const W = 312;
+  const H = 78;
+  const yOf = (db: number) => H - ((db + 6) / 12) * H;
+  const pts: [number, number][] = [
+    [0, yOf(shown[0] ?? 0)],
+    ...BANDS.map((b, i) => [xOf(b.freq, W), yOf(shown[i] ?? 0)] as [number, number]),
+    [W, yOf(shown[4] ?? 0)],
+  ];
+
+  const onKnobDown = (e: PointerEvent<HTMLDivElement>, i: number) => {
+    if (bypass) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { i, y: e.clientY, v: gains[i] ?? 0 };
+  };
+  const onKnobMove = (e: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const sens = e.shiftKey ? 0.02 : 0.06;
+    setGain(d.i, d.v + (d.y - e.clientY) * sens);
+  };
+  const onKnobKey = (e: KeyboardEvent<HTMLDivElement>, i: number) => {
+    if (bypass) return;
+    const step = e.shiftKey ? 1 : 0.1;
+    if (e.key === "ArrowUp" || e.key === "ArrowRight") {
+      e.preventDefault();
+      setGain(i, (gains[i] ?? 0) + step);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      setGain(i, (gains[i] ?? 0) - step);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setGain(i, -6);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setGain(i, 6);
+    }
+  };
 
   return (
     <div
       style={{
-        width: 320,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Equalizer</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: MONO }}>4-band · ±{RANGE} dB</span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 110,
+          pointerEvents: "none",
+          background: `radial-gradient(80% 100% at 50% 120%, hsl(${accent.h} ${accent.s * 100}% 46% / 0.18), transparent 70%)`,
+        }}
+      />
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <rect x="3" y="10" width="3" height="8" rx="0.6" />
+          <rect x="8" y="6" width="3" height="12" rx="0.6" />
+          <rect x="13" y="8" width="3" height="10" rx="0.6" />
+          <rect x="18" y="4" width="3" height="14" rx="0.6" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Equalizer</span>
+        <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>BYPASS</span>
+          <button
+            type="button"
+            aria-pressed={bypass}
+            aria-label="Bypass equalizer"
+            onClick={() => setBypass((v) => !v)}
+            style={{
+              width: 34,
+              height: 18,
+              borderRadius: 9,
+              border: 0,
+              padding: 2,
+              cursor: "pointer",
+              background: bypass ? t.accent : t.raised,
+              boxShadow: `inset 0 0 0 1px ${t.line}`,
+            }}
+          >
+            <span
+              style={{
+                display: "block",
+                width: 14,
+                height: 14,
+                borderRadius: 7,
+                background: "#fff",
+                transform: bypass ? "translateX(16px)" : "translateX(0)",
+                transition: "transform .15s ease",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.35)",
+              }}
+            />
+          </button>
+        </span>
       </div>
 
-      <svg width={cw} height={ch} style={{ display: "block", marginTop: 12, background: t.panel, borderRadius: 8 }}>
-        <line x1="0" x2={cw} y1={ch / 2} y2={ch / 2} stroke={t.line} strokeDasharray="3 3" />
-        <path d={`${curve} L ${xs[xs.length - 1]} ${ch / 2} L ${xs[0]} ${ch / 2} Z`} fill={t.accent} opacity="0.12" />
-        <path d={curve} fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" />
-        {xs.map((x, i) => (
-          <circle key={i} cx={x} cy={ys[i]} r="3" fill={t.bg} stroke={t.accent} strokeWidth="1.8" />
-        ))}
-      </svg>
-
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12 }}>
-        {BANDS.map((b, i) => {
-          const pct = (RANGE - gains[i]) / (RANGE * 2);
-          const fillTop = Math.min(pct, 0.5) * TRACK_H;
-          const fillH = Math.abs(pct - 0.5) * TRACK_H;
+      <div
+        style={{
+          marginTop: 12,
+          display: "flex",
+          gap: 2,
+          padding: 2,
+          width: "fit-content",
+          borderRadius: 7,
+          background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+          border: `1px solid ${t.line}`,
+          position: "relative",
+        }}
+      >
+        {PRESETS.map((p) => {
+          const on = activePreset === p.name;
           return (
-            <div key={b.label} style={{ width: 62, display: "flex", flexDirection: "column", alignItems: "center" }}>
-              <div style={{ fontFamily: MONO, fontSize: 11, color: gains[i] === 0 ? t.muted : t.ink, fontVariantNumeric: "tabular-nums" }}>{fmt(gains[i])}</div>
-              <div
-                ref={(el) => {
-                  trackRefs.current[i] = el;
-                }}
-                role="slider"
-                aria-label={`${b.label} gain`}
-                aria-orientation="vertical"
-                aria-valuemin={-RANGE}
-                aria-valuemax={RANGE}
-                aria-valuenow={gains[i]}
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  const d = e.key === "ArrowUp" || e.key === "ArrowRight" ? 0.5 : e.key === "ArrowDown" || e.key === "ArrowLeft" ? -0.5 : 0;
-                  if (d) setGains((p) => p.map((g, k) => (k === i ? Math.max(-RANGE, Math.min(RANGE, g + d)) : g)));
-                }}
-                onPointerDown={(e) => {
-                  active.current = i;
-                  (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-                  setFromY(i, e.clientY);
-                }}
-                onPointerMove={(e) => active.current === i && setFromY(i, e.clientY)}
-                onPointerUp={() => (active.current = null)}
-                onPointerCancel={() => (active.current = null)}
-                style={{ position: "relative", width: 30, height: TRACK_H, marginTop: 8, cursor: "ns-resize", touchAction: "none", outline: "none" }}
-              >
-                <div style={{ position: "absolute", left: 13, width: 4, top: 0, bottom: 0, borderRadius: 999, background: t.panel, border: `1px solid ${t.line}`, boxSizing: "border-box" }} />
-                {[0, 0.25, 0.5, 0.75, 1].map((p) => (
-                  <div key={p} style={{ position: "absolute", left: p === 0.5 ? 5 : 8, width: p === 0.5 ? 20 : 14, top: p * TRACK_H - 0.5, borderTop: `1px solid ${p === 0.5 ? t.muted : t.line}`, pointerEvents: "none" }} />
-                ))}
-                <div style={{ position: "absolute", left: 13, width: 4, top: fillTop, height: fillH, background: t.accent, borderRadius: 999 }} />
-                <div
-                  style={{
-                    position: "absolute",
-                    left: 3,
-                    width: 24,
-                    height: 14,
-                    top: pct * TRACK_H - 7,
-                    borderRadius: 5,
-                    background: t.bg,
-                    border: `2px solid ${t.accent}`,
-                    boxSizing: "border-box",
-                    boxShadow: "0 1px 4px rgba(0,0,0,.22)",
-                    pointerEvents: "none",
-                  }}
-                />
-              </div>
-              <div style={{ fontSize: 11, fontWeight: 500, marginTop: 8 }}>{b.label}</div>
-              <div style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO }}>{b.hz}</div>
-            </div>
+            <button
+              key={p.name}
+              type="button"
+              disabled={bypass}
+              aria-pressed={on}
+              onClick={() => setGains(p.v)}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 9px",
+                font: "inherit",
+                fontSize: 10.5,
+                fontWeight: 600,
+                cursor: bypass ? "default" : "pointer",
+                background: on ? t.raised : "transparent",
+                color: on ? t.ink : t.muted,
+                boxShadow: on ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {p.name}
+            </button>
           );
         })}
       </div>
 
-      <div style={{ display: "flex", gap: 4, marginTop: 14 }}>
-        {PRESETS.map((p, i) => (
-          <button
-            key={p.name}
-            aria-label={`Apply ${p.name} preset`}
-            onClick={() => setGains(p.v)}
-            style={{
-              flex: 1,
-              padding: "5px 0",
-              fontSize: 10,
-              borderRadius: 6,
-              cursor: "pointer",
-              fontFamily: MONO,
-              border: `1px solid ${activePreset === i ? t.accent : t.line}`,
-              background: activePreset === i ? t.accent : "transparent",
-              color: activePreset === i ? "#fff" : t.muted,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {p.name}
-          </button>
-        ))}
+      <div style={{ marginTop: 12, position: "relative", opacity: bypass ? 0.45 : 1 }}>
+        <svg width="100%" viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label="Equalizer curve">
+          {[-6, 0, 6].map((db) => (
+            <g key={db}>
+              <line x1="18" y1={yOf(db)} x2={W} y2={yOf(db)} stroke={t.line} strokeDasharray={db === 0 ? "2 3" : "0"} />
+              <text x="0" y={yOf(db) + 3} fill={t.muted} fontSize="8" fontFamily={MONO}>
+                {db > 0 ? `+${db}` : db}
+              </text>
+            </g>
+          ))}
+          <path d={smooth(pts)} fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" />
+          {BANDS.map((b, i) => (
+            <circle key={b.hz} cx={xOf(b.freq, W)} cy={yOf(shown[i] ?? 0)} r="3.2" fill={t.bg} stroke={t.accent} strokeWidth="1.6" />
+          ))}
+          {[100, 1000, 10000].map((f) => (
+            <text key={f} x={xOf(f, W)} y={H + 13} textAnchor="middle" fill={t.muted} fontSize="8" fontFamily={MONO}>
+              {f >= 1000 ? `${f / 1000}k` : f}
+            </text>
+          ))}
+        </svg>
+      </div>
+
+      <div style={{ marginTop: 6, display: "grid", gridTemplateColumns: "repeat(5, 1fr)", position: "relative", opacity: bypass ? 0.45 : 1 }}>
+        {BANDS.map((b, i) => {
+          const value = gains[i] ?? 0;
+          const ang = (value / 6) * 135;
+          const [dx, dy] = pt(26, 26, 14, ang);
+          return (
+            <div key={b.hz} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+              <div
+                role="slider"
+                tabIndex={bypass ? -1 : 0}
+                aria-valuemin={-6}
+                aria-valuemax={6}
+                aria-valuenow={value}
+                aria-valuetext={`${fmtDb(value)} decibels at ${b.hz}`}
+                aria-label={`${b.hz} hertz`}
+                onPointerDown={(e) => onKnobDown(e, i)}
+                onPointerMove={onKnobMove}
+                onPointerUp={() => {
+                  drag.current = null;
+                }}
+                onKeyDown={(e) => onKnobKey(e, i)}
+                style={{ width: 52, height: 52, touchAction: "none", cursor: bypass ? "default" : "ns-resize", outline: "none" }}
+              >
+                <svg width="52" height="52" viewBox="0 0 52 52">
+                  <circle cx="26" cy="26" r="24" fill={t.sunken} stroke={t.line} />
+                  <path d={arc(26, 26, 20, -135, 135)} fill="none" stroke={t.lineStrong} strokeWidth="2" strokeLinecap="round" />
+                  {Math.abs(value) > 0.05 && (
+                    <path d={arc(26, 26, 20, Math.min(0, ang), Math.max(0, ang))} fill="none" stroke={t.accent} strokeWidth="2.4" strokeLinecap="round" />
+                  )}
+                  <circle cx="26" cy="26" r="15" fill={t.raised} stroke={t.line} />
+                  <circle cx={dx} cy={dy} r="2.4" fill={t.accent} style={{ filter: `drop-shadow(0 0 3px ${t.accent})` }} />
+                </svg>
+              </div>
+              <div style={{ marginTop: 4, fontFamily: MONO, fontSize: 11, fontWeight: 650, fontVariantNumeric: "tabular-nums", color: value === 0 ? t.ink2 : t.ink }}>
+                {fmtDb(value)}
+              </div>
+              <div style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>{b.hz}</div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

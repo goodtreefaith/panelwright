@@ -5,129 +5,227 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Feature = { name: string; adoption: number; trend: number; users: number; spark: number[] };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const FEATURES: Feature[] = [
-  { name: "Dashboards", adoption: 87, trend: 2.1, users: 35852, spark: [80, 81, 83, 84, 85, 86, 87] },
-  { name: "Saved views", adoption: 64, trend: 6.4, users: 26372, spark: [52, 54, 56, 58, 60, 62, 64] },
-  { name: "Slack alerts", adoption: 48, trend: 0.3, users: 19779, spark: [47, 48, 47, 48, 48, 47, 48] },
-  { name: "API keys", adoption: 36, trend: 4.8, users: 14834, spark: [28, 29, 31, 32, 33, 35, 36] },
-  { name: "SSO / SAML", adoption: 22, trend: -1.2, users: 9065, spark: [25, 25, 24, 24, 23, 23, 22] },
-  { name: "Custom reports", adoption: 17, trend: -3.5, users: 7005, spark: [23, 22, 21, 20, 19, 18, 17] },
+type Seg = "all" | "ent" | "smb" | "free";
+type Sort = "adoption" | "trend" | "name";
+
+const FEATURES: { name: string; all: number; ent: number; smb: number; free: number; trend: number }[] = [
+  { name: "Dashboards", all: 78, ent: 91, smb: 64, free: 41, trend: 5.8 },
+  { name: "Alerts", all: 52, ent: 70, smb: 48, free: 22, trend: 12.3 },
+  { name: "Exports", all: 44, ent: 66, smb: 38, free: 18, trend: 15.5 },
+  { name: "AI summaries", all: 36, ent: 58, smb: 31, free: 12, trend: 4.3 },
+  { name: "Integrations", all: 29, ent: 47, smb: 24, free: 8, trend: 5.5 },
+  { name: "Custom roles", all: 14, ent: 33, smb: 9, free: 2, trend: 9.7 },
 ];
 
-export default function FeatureAdoption({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sel, setSel] = useState<string>("Saved views");
-  const [asc, setAsc] = useState(false);
+const TARGET = 40;
+const SEGS: { id: Seg; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "ent", label: "Enterprise" },
+  { id: "smb", label: "SMB" },
+  { id: "free", label: "Free" },
+];
 
-  const rows = [...FEATURES].sort((a, b) => (asc ? a.adoption - b.adoption : b.adoption - a.adoption));
-  const current = FEATURES.find((f) => f.name === sel) ?? FEATURES[0];
-  const rising = FEATURES.filter((f) => f.trend > 0).length;
+export default function FeatureAdoption({
+  theme = "dark",
+  accent = { h: 222, s: 0.69, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [seg, setSeg] = useState<Seg>("all");
+  const [sort, setSort] = useState<Sort>("adoption");
 
-  const arrow = (d: number) => (d > 0.5 ? "↗" : d < -0.5 ? "↘" : "→");
-  const arrowColor = (d: number) => (d > 0.5 ? t.ok : d < -0.5 ? t.bad : t.muted);
+  const rows = FEATURES.map((f) => ({ name: f.name, value: f[seg], trend: f.trend }))
+    .sort((a, b) => {
+      if (sort === "name") return a.name.localeCompare(b.name);
+      if (sort === "trend") return b.trend - a.trend;
+      return b.value - a.value;
+    });
+  const hit = rows.filter((r) => r.value >= TARGET).length;
 
   return (
     <div
       style={{
-        width: 348,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Feature adoption</div>
-        <button
-          aria-label="Reverse sort order"
-          onClick={() => setAsc((v) => !v)}
-          style={{ marginLeft: "auto", border: 0, background: "transparent", cursor: "pointer", fontSize: 10, color: t.muted, fontFamily: MONO, padding: 0 }}
-        >
-          {asc ? "lowest first ↑" : "highest first ↓"}
-        </button>
-      </div>
-      <div style={{ fontSize: 10.5, color: t.muted, marginTop: 2 }}>
-        % of 41,206 monthly actives · <b style={{ color: t.ok, fontWeight: 600 }}>{rising}</b> of {FEATURES.length} trending up
-      </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 70% at 50% -20%, ${t.accent}14, transparent 55%), radial-gradient(80% 36% at 50% 120%, ${t.accent}16, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
-      <div style={{ display: "grid", gap: 3, marginTop: 12 }}>
-        {rows.map((f) => {
-          const isSel = sel === f.name;
-          return (
-            <button
-              key={f.name}
-              aria-label={`Select ${f.name}`}
-              onClick={() => setSel(f.name)}
-              style={{
-                all: "unset",
-                boxSizing: "border-box",
-                cursor: "pointer",
-                padding: "7px 8px",
-                borderRadius: 8,
-                background: isSel ? t.panel : "transparent",
-                transition: "background .12s ease",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "baseline", fontSize: 11.5 }}>
-                <span style={{ color: isSel ? t.ink : t.ink2, fontWeight: isSel ? 600 : 450 }}>{f.name}</span>
-                <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{f.adoption}%</span>
-                <span style={{ width: 52, textAlign: "right", fontFamily: MONO, fontSize: 10, color: arrowColor(f.trend), fontVariantNumeric: "tabular-nums" }}>
-                  {arrow(f.trend)} {f.trend >= 0 ? "+" : "−"}
-                  {Math.abs(f.trend).toFixed(1)}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+            <path d="M6 20V4h9l-2 3.2L15 10.5H6" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Feature adoption</span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+            TARGET {TARGET}%
+          </span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 10 }}>
+          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+            {hit} of {rows.length}
+          </span>
+          <span style={{ fontSize: 12, color: t.ink2 }}>features at target</span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 2 }}>
+            {SEGS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={seg === s.id}
+                onClick={() => setSeg(s.id)}
+                style={{
+                  border: `1px solid ${seg === s.id ? t.lineStrong : "transparent"}`,
+                  background: seg === s.id ? t.raised : "transparent",
+                  color: seg === s.id ? t.ink : t.muted,
+                  borderRadius: 8,
+                  padding: "3px 7px",
+                  font: "inherit",
+                  fontSize: 10,
+                  cursor: "pointer",
+                }}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <div
+            style={{
+              marginLeft: "auto",
+              display: "flex",
+              gap: 1,
+              padding: 2,
+              borderRadius: 7,
+              background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+              border: `1px solid ${t.line}`,
+            }}
+          >
+            {(["adoption", "trend", "name"] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={sort === key}
+                onClick={() => setSort(key)}
+                style={{
+                  border: 0,
+                  borderRadius: 5,
+                  padding: "3px 6px",
+                  font: "inherit",
+                  fontSize: 9.5,
+                  cursor: "pointer",
+                  background: sort === key ? t.raised : "transparent",
+                  color: sort === key ? t.ink : t.muted,
+                  boxShadow: sort === key ? `0 1px 0 ${t.lineStrong}` : "none",
+                  textTransform: "capitalize",
+                }}
+              >
+                {key}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+          {rows.map((row) => {
+            const met = row.value >= TARGET;
+            return (
+              <div key={row.name} style={{ display: "grid", gridTemplateColumns: "92px 1fr 36px 36px", gap: 6, alignItems: "center" }}>
+                <span style={{ fontSize: 11.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{row.name}</span>
+                <span style={{ position: "relative", height: 14 }}>
+                  <span
+                    style={{
+                      position: "absolute",
+                      left: 0,
+                      right: 0,
+                      top: 4,
+                      height: 6,
+                      borderRadius: 3,
+                      background: t.sunken,
+                      backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 4px)`,
+                    }}
+                  />
+                  <span
+                    style={{
+                      position: "absolute",
+                      left: 0,
+                      top: 4,
+                      height: 6,
+                      width: `${row.value}%`,
+                      borderRadius: 3,
+                      background: t.accent,
+                      opacity: met ? 1 : 0.55,
+                      boxShadow: met ? t.accentGlow : "none",
+                    }}
+                  />
+                  <span style={{ position: "absolute", left: `${TARGET}%`, top: 1, width: 1.5, height: 12, borderRadius: 1, background: t.ink, transform: "translateX(-1px)" }} />
+                </span>
+                <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 650, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{row.value}%</span>
+                <span style={{ fontFamily: MONO, fontSize: 10, color: t.ok, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                  ↑ {row.trend.toFixed(1)}
                 </span>
               </div>
-              <div style={{ height: 5, borderRadius: 999, background: t.line, marginTop: 6, overflow: "hidden" }}>
-                <div
-                  style={{
-                    width: `${f.adoption}%`,
-                    height: "100%",
-                    borderRadius: 999,
-                    background: isSel ? t.accent : t.ink2,
-                    opacity: isSel ? 1 : 0.4,
-                    transition: "width .3s ease, opacity .12s ease",
-                  }}
-                />
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, paddingTop: 11, borderTop: `1px solid ${t.line}` }}>
-        <div style={{ fontSize: 10.5, color: t.muted }}>
-          <b style={{ color: t.ink2, fontWeight: 550 }}>{current.name}</b>
-          <div style={{ fontFamily: MONO, fontSize: 10, marginTop: 2, fontVariantNumeric: "tabular-nums" }}>{current.users.toLocaleString()} users</div>
+            );
+          })}
         </div>
-        <svg width={120} height={26} viewBox="0 0 120 26" style={{ marginLeft: "auto" }} aria-hidden>
-          {(() => {
-            const min = Math.min(...current.spark);
-            const max = Math.max(...current.spark);
-            const pts = current.spark.map((v, i) => `${((i / (current.spark.length - 1)) * 120).toFixed(1)},${(23 - ((v - min) / (max - min || 1)) * 20).toFixed(1)}`);
-            const c = arrowColor(current.trend) === t.muted ? t.accent : arrowColor(current.trend);
-            return <polyline points={pts.join(" ")} fill="none" stroke={c} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" />;
-          })()}
-        </svg>
-        <span style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted }}>7 wks</span>
+
+        <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6, fontSize: 10, color: t.muted }}>
+          <span style={{ width: 2, height: 10, borderRadius: 1, background: t.ink }} />
+          Target {TARGET}% · trend is points gained in 4 weeks
+        </div>
       </div>
     </div>
   );

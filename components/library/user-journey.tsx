@@ -5,152 +5,431 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Touch = { label: string; short: string; count: number; gap: string };
+function tone(a: Accent, l: number, alpha?: number) {
+  return alpha === undefined
+    ? `hsl(${a.h} ${a.s * 100}% ${l}%)`
+    : `hsl(${a.h} ${a.s * 100}% ${l}% / ${alpha})`;
+}
 
-const TOUCHES: Touch[] = [
-  { label: "Ad click", short: "Ad", count: 12400, gap: "" },
-  { label: "Landing page", short: "Land", count: 8960, gap: "4s" },
-  { label: "Pricing view", short: "Price", count: 4130, gap: "1m 20s" },
-  { label: "Signup", short: "Sign", count: 1720, gap: "2d 3h" },
-  { label: "Onboarding", short: "Onbd", count: 1190, gap: "6m" },
-  { label: "First report", short: "Rpt", count: 640, gap: "1d" },
-  { label: "Paid", short: "Paid", count: 188, gap: "9d" },
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type NodeId =
+  | "search"
+  | "social"
+  | "direct"
+  | "home"
+  | "pricing"
+  | "blog"
+  | "signed"
+  | "left";
+
+type Col = "source" | "landing" | "outcome";
+
+type Flow = { from: NodeId; to: NodeId; value: number; lit: boolean };
+
+const FLOWS: Flow[] = [
+  { from: "search", to: "home", value: 2400, lit: true },
+  { from: "search", to: "pricing", value: 1100, lit: false },
+  { from: "search", to: "blog", value: 600, lit: false },
+  { from: "social", to: "home", value: 850, lit: true },
+  { from: "social", to: "pricing", value: 850, lit: false },
+  { from: "social", to: "blog", value: 500, lit: false },
+  { from: "direct", to: "home", value: 650, lit: true },
+  { from: "direct", to: "pricing", value: 550, lit: false },
+  { from: "direct", to: "blog", value: 600, lit: false },
+  { from: "home", to: "signed", value: 2100, lit: true },
+  { from: "home", to: "left", value: 1800, lit: false },
+  { from: "pricing", to: "signed", value: 130, lit: true },
+  { from: "pricing", to: "left", value: 2370, lit: false },
+  { from: "blog", to: "left", value: 1700, lit: false },
 ];
 
-export default function UserJourney({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sel, setSel] = useState<number>(3);
+const LABEL: Record<NodeId, string> = {
+  search: "Search",
+  social: "Social",
+  direct: "Direct",
+  home: "Home",
+  pricing: "Pricing",
+  blog: "Blog",
+  signed: "Signed up",
+  left: "Left",
+};
 
-  const top = TOUCHES[0].count;
-  const end = TOUCHES[TOUCHES.length - 1].count;
-  const prev = sel > 0 ? TOUCHES[sel - 1].count : TOUCHES[sel].count;
-  const drop = prev - TOUCHES[sel].count;
-  const dropPct = (drop / (prev || 1)) * 100;
+const ACCENT_NODE = new Set<NodeId>(["search", "social", "direct", "home", "signed"]);
 
-  const worst = TOUCHES.slice(1).reduce((acc, s, i) => {
-    const p = TOUCHES[i].count;
-    const d = (p - s.count) / (p || 1);
-    return d > acc.d ? { d, i: i + 1 } : acc;
-  }, { d: 0, i: 1 });
+function sumFrom(id: NodeId) {
+  return FLOWS.filter((f) => f.from === id).reduce((s, f) => s + f.value, 0);
+}
+function sumTo(id: NodeId) {
+  return FLOWS.filter((f) => f.to === id).reduce((s, f) => s + f.value, 0);
+}
 
-  const H = 84;
+const TOTAL = sumFrom("search") + sumFrom("social") + sumFrom("direct");
+const SIGNED = sumTo("signed");
+
+const GAP = 6;
+const TOP = 2;
+const BAND = 142;
+const SCALE = (BAND - GAP * 2) / (TOTAL || 1);
+
+const BAR: Record<Col, number> = { source: 64, landing: 158, outcome: 246 };
+const BAR_W = 6;
+const VB_W = 326;
+const VB_H = TOP + BAND + 4;
+
+type Laid = { id: NodeId; label: string; value: number; col: Col; y: number; h: number };
+type Ribbon = Flow & { x0: number; x1: number; y0: number; h0: number; y1: number; h1: number };
+
+function stack(ids: NodeId[], col: Col, valueOf: (id: NodeId) => number): Laid[] {
+  const heights = ids.map((id) => valueOf(id) * SCALE);
+  const used = heights.reduce((s, h) => s + h, 0) + GAP * Math.max(0, ids.length - 1);
+  let y = TOP + (BAND - used) / 2;
+  return ids.map((id, i) => {
+    const h = heights[i];
+    const node = { id, label: LABEL[id], value: valueOf(id), col, y, h };
+    y += h + GAP;
+    return node;
+  });
+}
+
+function build() {
+  const nodes = [
+    ...stack(["search", "social", "direct"], "source", sumFrom),
+    ...stack(["home", "pricing", "blog"], "landing", sumTo),
+    ...stack(["signed", "left"], "outcome", sumTo),
+  ];
+  const byId: Record<string, Laid> = {};
+  const outY: Record<string, number> = {};
+  const inY: Record<string, number> = {};
+  nodes.forEach((n) => {
+    byId[n.id] = n;
+    outY[n.id] = n.y;
+    inY[n.id] = n.y;
+  });
+  const ribbons: Ribbon[] = FLOWS.map((f) => {
+    const a = byId[f.from];
+    const b = byId[f.to];
+    const h0 = (f.value / (a.value || 1)) * a.h;
+    const h1 = (f.value / (b.value || 1)) * b.h;
+    const y0 = outY[f.from];
+    const y1 = inY[f.to];
+    outY[f.from] += h0;
+    inY[f.to] += h1;
+    return {
+      ...f,
+      x0: BAR[a.col] + BAR_W,
+      x1: BAR[b.col],
+      y0,
+      h0,
+      y1,
+      h1,
+    };
+  });
+  return { nodes, ribbons };
+}
+
+const LAYOUT = build();
+
+function commas(n: number) {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+function ribbonPath(r: Ribbon) {
+  const c = (r.x0 + r.x1) / 2;
+  const y0b = r.y0 + r.h0;
+  const y1b = r.y1 + r.h1;
+  return `M ${r.x0} ${r.y0} C ${c} ${r.y0}, ${c} ${r.y1}, ${r.x1} ${r.y1} L ${r.x1} ${y1b} C ${c} ${y1b}, ${c} ${y0b}, ${r.x0} ${y0b} Z`;
+}
+
+function flowKey(f: Flow) {
+  return `${f.from}>${f.to}`;
+}
+
+function nodeRelated(hover: string | null, id: string) {
+  if (!hover) return true;
+  if (hover === id) return true;
+  return FLOWS.some((f) => {
+    if (hover === flowKey(f)) return f.from === id || f.to === id;
+    return (f.from === hover && f.to === id) || (f.to === hover && f.from === id);
+  });
+}
+
+function ribbonRelated(hover: string | null, f: Flow) {
+  if (!hover) return true;
+  if (hover === flowKey(f)) return true;
+  return hover === f.from || hover === f.to;
+}
+
+export default function UserJourney({
+  theme = "dark",
+  accent = { h: 341, s: 0.73, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [hover, setHover] = useState<string | null>(null);
+
+  const pct = ((SIGNED / (TOTAL || 1)) * 100).toFixed(1);
+  const caption = describe(hover);
+
+  const paint = [...LAYOUT.ribbons].sort((a, b) => rank(a) - rank(b));
 
   return (
     <div
       style={{
-        width: 372,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Paid-acquisition journey</div>
-        <div style={{ marginLeft: "auto", display: "flex", alignItems: "baseline", gap: 5 }}>
-          <span style={{ fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em", color: t.accent, fontVariantNumeric: "tabular-nums" }}>
-            {((end / (top || 1)) * 100).toFixed(2)}%
-          </span>
-          <span style={{ fontSize: 10, color: t.muted }}>click → paid</span>
-        </div>
-      </div>
-      <div style={{ fontSize: 10.5, color: t.muted, marginTop: 2 }}>median time between touchpoints shown under each step</div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 80% at 50% -20%, ${tone(accent, 66, 0.08)}, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 0, marginTop: 16 }}>
-        {TOUCHES.map((s, i) => {
-          const h = Math.max((s.count / top) * H, 8);
-          const isSel = sel === i;
-          return (
-            <div key={s.label} style={{ display: "flex", alignItems: "flex-end", flex: 1, minWidth: 0 }}>
-              <button
-                aria-label={`${s.label}: ${s.count.toLocaleString()} users`}
-                onClick={() => setSel(i)}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx="6" cy="7" r="2.2" />
+            <circle cx="6" cy="17" r="2.2" />
+            <circle cx="18" cy="12" r="2.2" />
+            <path d="M8.2 7H12a4 4 0 0 1 4 3.2" />
+            <path d="M8.2 17H12a4 4 0 0 0 4-3.2" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>User journey</span>
+          <span
+            style={{
+              marginLeft: "auto",
+              fontFamily: MONO,
+              fontSize: 9,
+              letterSpacing: "0.12em",
+              color: t.muted,
+              textTransform: "uppercase",
+            }}
+          >
+            Last 30 days
+          </span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
+          <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+            {pct}%
+          </span>
+          <span style={{ fontSize: 12.5, color: t.ink2 }}>reached signed up</span>
+        </div>
+        <div style={{ marginTop: 2, minHeight: 16, fontSize: 11.5, color: hover ? t.ink2 : t.muted }}>
+          {caption}
+        </div>
+
+        <svg
+          width="100%"
+          viewBox={`0 0 ${VB_W} ${VB_H}`}
+          role="img"
+          aria-label={`User journey, ${pct} percent signed up`}
+          style={{ display: "block", marginTop: 8, overflow: "visible" }}
+          onMouseLeave={() => setHover(null)}
+        >
+          {paint.map((r) => {
+            const related = ribbonRelated(hover, r);
+            const hero = r.from === "home" && r.to === "signed";
+            const litOpacity = Math.min(0.94, 0.4 + (r.value / 2400) * 0.5);
+            const opacity = related ? (r.lit ? litOpacity : 1) : 0.06;
+            return (
+              <path
+                key={flowKey(r)}
+                d={ribbonPath(r)}
+                fill={r.lit ? t.accent : t.dark ? "rgba(255,255,255,0.22)" : "rgba(0,0,0,0.16)"}
+                opacity={opacity}
+                onMouseEnter={() => setHover(flowKey(r))}
                 style={{
-                  all: "unset",
-                  boxSizing: "border-box",
                   cursor: "pointer",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  width: "100%",
-                  height: H + 34,
-                  gap: 4,
+                  transition: "opacity .15s ease",
+                  filter: hero && related ? `drop-shadow(0 0 7px ${tone(accent, 62, 0.7)})` : undefined,
                 }}
-              >
-                <span style={{ fontFamily: MONO, fontSize: 9, color: isSel ? t.ink : t.muted, fontVariantNumeric: "tabular-nums" }}>
-                  {s.count >= 1000 ? `${(s.count / 1000).toFixed(1)}k` : s.count}
-                </span>
-                <span
+              />
+            );
+          })}
+
+          {LAYOUT.nodes.map((n) => {
+            const related = nodeRelated(hover, n.id);
+            const accented = ACCENT_NODE.has(n.id);
+            const hero = n.id === "home" || n.id === "signed";
+            const fade = n.id === "social" ? 0.72 : n.id === "direct" ? 0.55 : 1;
+            return (
+              <g key={n.id} onMouseEnter={() => setHover(n.id)} style={{ cursor: "pointer" }}>
+                <rect x={BAR[n.col] - 7} y={n.y} width={BAR_W + 14} height={n.h} fill="transparent" />
+                <rect
+                  x={BAR[n.col]}
+                  y={n.y}
+                  width={BAR_W}
+                  height={Math.max(n.h, 1)}
+                  rx={2}
+                  fill={accented ? t.accent : t.muted}
+                  opacity={related ? (accented ? fade : 0.9) : 0.18}
                   style={{
-                    width: "78%",
-                    height: h,
-                    borderRadius: "4px 4px 2px 2px",
-                    background: t.accent,
-                    opacity: isSel ? 1 : 0.28 + (1 - i / TOUCHES.length) * 0.4,
-                    transition: "opacity .15s ease",
+                    filter: hero && related ? `drop-shadow(0 0 5px ${tone(accent, 62, 0.8)})` : undefined,
                   }}
                 />
-              </button>
-            </div>
-          );
-        })}
-      </div>
+              </g>
+            );
+          })}
 
-      <div style={{ display: "flex", marginTop: 6 }}>
-        {TOUCHES.map((s, i) => (
-          <div key={s.label} style={{ flex: 1, minWidth: 0, textAlign: "center" }}>
-            <div style={{ fontSize: 9, fontFamily: MONO, color: sel === i ? t.ink : t.muted, fontWeight: sel === i ? 600 : 400 }}>{s.short}</div>
-            <div style={{ fontSize: 8.5, fontFamily: MONO, color: t.muted, marginTop: 2, opacity: 0.85, height: 11 }}>
-              {s.gap ? `+${s.gap}` : ""}
-            </div>
-          </div>
-        ))}
-      </div>
+          {LAYOUT.nodes.filter((n) => n.col === "source").map((n) => {
+            const mid = n.y + n.h / 2;
+            const related = nodeRelated(hover, n.id);
+            return (
+              <g key={`l-${n.id}`} opacity={related ? 1 : 0.3} onMouseEnter={() => setHover(n.id)} style={{ cursor: "pointer" }}>
+                <text x={BAR.source - 8} y={mid - 1} textAnchor="end" fill={t.ink} fontFamily={SANS} fontSize={11} fontWeight={600}>
+                  {n.label}
+                </text>
+                <text
+                  x={BAR.source - 8}
+                  y={mid + 12}
+                  textAnchor="end"
+                  fill={t.muted}
+                  fontFamily={MONO}
+                  fontSize={9}
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {commas(n.value)}
+                </text>
+              </g>
+            );
+          })}
 
-      <div style={{ marginTop: 12, paddingTop: 11, borderTop: `1px solid ${t.line}` }}>
-        <div style={{ display: "flex", alignItems: "baseline", fontSize: 11.5 }}>
-          <span style={{ color: t.ink, fontWeight: 600 }}>{TOUCHES[sel].label}</span>
-          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
-            {TOUCHES[sel].count.toLocaleString()} users
-          </span>
-        </div>
-        <div style={{ display: "flex", alignItems: "baseline", fontSize: 10.5, color: t.muted, marginTop: 4 }}>
-          {sel === 0 ? (
-            <span>Entry point · {top.toLocaleString()} ad clicks</span>
-          ) : (
-            <>
-              <span>
-                lost <b style={{ color: dropPct > 50 ? t.bad : t.warn, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{drop.toLocaleString()}</b> from {TOUCHES[sel - 1].label.toLowerCase()}
-              </span>
-              <span style={{ marginLeft: "auto", fontFamily: MONO, color: dropPct > 50 ? t.bad : t.warn, fontVariantNumeric: "tabular-nums" }}>
-                −{dropPct.toFixed(1)}%
-              </span>
-            </>
-          )}
-        </div>
-        <div style={{ fontSize: 10.5, color: t.muted, marginTop: 6 }}>
-          Biggest leak: <b style={{ color: t.ink2, fontWeight: 550 }}>{TOUCHES[worst.i - 1].short} → {TOUCHES[worst.i].short}</b> at −{(worst.d * 100).toFixed(1)}%
+          {LAYOUT.nodes.filter((n) => n.col === "landing").map((n) => {
+            const related = nodeRelated(hover, n.id);
+            return (
+              <text
+                key={`l-${n.id}`}
+                x={BAR.landing + BAR_W + 6}
+                y={n.y + n.h / 2}
+                dominantBaseline="middle"
+                fill={n.id === "home" ? t.ink : t.ink2}
+                fontFamily={SANS}
+                fontSize={10.5}
+                fontWeight={n.id === "home" ? 650 : 500}
+                stroke={t.bg}
+                strokeWidth={4}
+                paintOrder="stroke"
+                opacity={related ? 1 : 0.3}
+                onMouseEnter={() => setHover(n.id)}
+                style={{ cursor: "pointer" }}
+              >
+                {n.label}
+              </text>
+            );
+          })}
+
+          {LAYOUT.nodes.filter((n) => n.col === "outcome").map((n) => {
+            const mid = n.y + n.h / 2;
+            const related = nodeRelated(hover, n.id);
+            const hot = n.id === "signed";
+            return (
+              <g key={`l-${n.id}`} opacity={related ? 1 : 0.3} onMouseEnter={() => setHover(n.id)} style={{ cursor: "pointer" }}>
+                <text
+                  x={BAR.outcome + BAR_W + 8}
+                  y={mid - 1}
+                  fill={hot ? t.accent : t.ink}
+                  fontFamily={SANS}
+                  fontSize={11}
+                  fontWeight={600}
+                >
+                  {n.label}
+                </text>
+                <text
+                  x={BAR.outcome + BAR_W + 8}
+                  y={mid + 12}
+                  fill={hot ? t.accent : t.muted}
+                  fontFamily={MONO}
+                  fontSize={9}
+                  opacity={hot ? 0.85 : 1}
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {commas(n.value)}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+
+        <div
+          style={{
+            display: "flex",
+            marginTop: 2,
+            fontFamily: MONO,
+            fontSize: 9,
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+            color: t.muted,
+          }}
+        >
+          <span style={{ width: "32%" }}>Source</span>
+          <span style={{ width: "36%", textAlign: "center" }}>Landing</span>
+          <span style={{ width: "32%", textAlign: "right", color: t.accent }}>Outcome</span>
         </div>
       </div>
     </div>
   );
+}
+
+function rank(r: Flow) {
+  if (r.from === "home" && r.to === "signed") return 2;
+  return r.lit ? 1 : 0;
+}
+
+function describe(hover: string | null) {
+  if (!hover) return `${commas(TOTAL)} visits in this period`;
+  if (hover.includes(">")) {
+    const [a, b] = hover.split(">") as [NodeId, NodeId];
+    const f = FLOWS.find((x) => x.from === a && x.to === b);
+    return `${LABEL[a]} → ${LABEL[b]} · ${commas(f?.value ?? 0)} visits`;
+  }
+  const id = hover as NodeId;
+  const node = LAYOUT.nodes.find((n) => n.id === id);
+  return `${LABEL[id]} · ${commas(node?.value ?? 0)} visits`;
 }

@@ -3,151 +3,229 @@
 // Group Availability — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/group-availability.tsx and render <GroupAvailability />.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const DAYS: string[] = ["Mon", "Tue", "Wed", "Thu", "Fri"];
-const DATES: string[] = ["2", "3", "4", "5", "6"];
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-// 1 = free, 0 = busy
-const PEOPLE: { name: string; hue: number; free: number[] }[] = [
-  { name: "Ava", hue: 328, free: [1, 0, 1, 1, 0] },
-  { name: "Ben", hue: 212, free: [1, 1, 1, 0, 0] },
-  { name: "Chloe", hue: 150, free: [0, 1, 1, 1, 1] },
-  { name: "Dmitri", hue: 36, free: [1, 1, 1, 0, 1] },
-  { name: "Esi", hue: 268, free: [1, 0, 1, 1, 1] },
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+const HOURS = ["9a", "10a", "11a", "12p", "1p", "2p", "3p", "4p", "5p"];
+const FACES = ["AS", "BC", "CW", "DV"];
+
+// Others already free, out of 4. You is the fifth.
+const BASE: number[][] = [
+  [1, 1, 2, 1, 2],
+  [1, 2, 1, 2, 1],
+  [2, 1, 2, 2, 1],
+  [1, 2, 1, 1, 2],
+  [2, 1, 2, 1, 1],
+  [1, 2, 4, 1, 2],
+  [1, 2, 4, 2, 1],
+  [2, 1, 2, 1, 2],
+  [1, 2, 1, 2, 1],
 ];
 
-export default function GroupAvailability({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [grid, setGrid] = useState<number[][]>(PEOPLE.map((p) => p.free));
-  const [picked, setPicked] = useState<number | null>(null);
+const YOU0: boolean[][] = [
+  [false, false, false, false, false],
+  [false, false, false, true, false],
+  [false, false, false, true, false],
+  [false, false, false, false, false],
+  [false, false, false, false, false],
+  [false, false, true, false, false],
+  [false, true, true, false, false],
+  [false, false, false, false, false],
+  [false, false, false, false, false],
+];
 
-  const counts = DAYS.map((_, d) => grid.reduce((n, row) => n + row[d], 0));
-  const best = Math.max(...counts);
-  const bestDays = counts.map((c, i) => (c === best ? i : -1)).filter((i) => i >= 0);
+export default function GroupAvailability({
+  theme = "dark",
+  accent = { h: 41, s: 0.85, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100, alpha?: number) =>
+    alpha === undefined ? `hsl(${accent.h} ${s}% ${l}%)` : `hsl(${accent.h} ${s}% ${l}% / ${alpha})`;
+  const onAccent = t.dark ? "#0a0a0a" : "#ffffff";
+  const [you, setYou] = useState(YOU0);
+  const [proposed, setProposed] = useState(false);
+  const paint = useRef<"on" | "off" | null>(null);
 
-  const toggle = (r: number, d: number) =>
-    setGrid((g) => g.map((row, ri) => (ri === r ? row.map((v, di) => (di === d ? (v ? 0 : 1) : v)) : row)));
+  function setCell(r: number, c: number, value: boolean) {
+    setYou((grid) => grid.map((row, ri) => (ri === r ? row.map((cell, ci) => (ci === c ? value : cell)) : row)));
+    setProposed(false);
+  }
 
-  const cols = "46px repeat(5, 1fr)";
+  let bestR = 0;
+  let bestC = 2;
+  let bestN = 0;
+  you.forEach((row, r) => {
+    row.forEach((cell, c) => {
+      const n = (BASE[r]?.[c] ?? 0) + (cell ? 1 : 0);
+      if (n > bestN) {
+        bestN = n;
+        bestR = r;
+        bestC = c;
+      }
+    });
+  });
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Pick a day for retro</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted }}>Dec 2 – 6</span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(80% 40% at 50% 110%, ${A(62, accent.s * 100, 0.12)}, transparent 70%)` }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Team dinner</span>
+        <div style={{ marginLeft: "auto", display: "flex" }}>
+          {FACES.map((f, i) => (
+            <span key={f} style={{ width: 22, height: 22, borderRadius: "50%", marginLeft: i === 0 ? 0 : -6, background: A(t.dark ? 64 - i * 4 : 50), color: onAccent, border: `2px solid ${t.bg}`, boxSizing: "border-box", display: "grid", placeItems: "center", fontSize: 7.5, fontWeight: 750 }}>{f}</span>
+          ))}
+        </div>
       </div>
+      <div style={{ position: "relative", marginTop: 4, fontSize: 11, color: t.muted }}>Drag across the grid to mark when you’re free</div>
 
-      <div style={{ display: "grid", gridTemplateColumns: cols, gap: 4, marginTop: 12, alignItems: "center" }}>
-        <span />
-        {DAYS.map((d, i) => (
-          <div key={d} style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: picked === i ? t.accent : t.muted }}>{d}</div>
-            <div style={{ fontSize: 11, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ink2 }}>{DATES[i]}</div>
-          </div>
-        ))}
-
-        {PEOPLE.map((p, r) => (
-          <div key={p.name} style={{ display: "contents" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-              <span style={{ width: 16, height: 16, borderRadius: 999, background: `hsl(${p.hue} 48% 52%)`, color: "#fff", fontSize: 8, fontWeight: 700, display: "grid", placeItems: "center", flexShrink: 0 }}>{p.name[0]}</span>
-              <span style={{ fontSize: 10.5, color: t.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
+      <div
+        style={{ position: "relative", marginTop: 10, userSelect: "none", touchAction: "none" }}
+        onPointerLeave={() => { paint.current = null; }}
+        onPointerUp={() => { paint.current = null; }}
+      >
+        <div style={{ display: "grid", gridTemplateColumns: "28px repeat(5, 1fr)", gap: 4, alignItems: "center" }}>
+          <span />
+          {DAYS.map((d) => <span key={d} style={{ textAlign: "center", fontSize: 10, color: t.muted }}>{d}</span>)}
+          {HOURS.map((hour, r) => (
+            <div key={hour} style={{ display: "contents" }}>
+              <span style={{ fontSize: 9.5, color: t.muted }}>{hour}</span>
+              {DAYS.map((day, c) => {
+                const mine = you[r]?.[c] ?? false;
+                const n = (BASE[r]?.[c] ?? 0) + (mine ? 1 : 0);
+                const full = n >= 5;
+                const hot = r === bestR && c === bestC;
+                return (
+                  <button
+                    key={day + hour}
+                    type="button"
+                    aria-label={`${day} ${hour}, ${n} of 5 free${mine ? ", including you" : ""}`}
+                    aria-pressed={mine}
+                    onPointerDown={() => {
+                      paint.current = mine ? "off" : "on";
+                      setCell(r, c, paint.current === "on");
+                    }}
+                    onPointerEnter={() => {
+                      if (paint.current) setCell(r, c, paint.current === "on");
+                    }}
+                    style={{
+                      height: 16,
+                      borderRadius: 4,
+                      border: mine && !full ? `1px solid ${t.lineStrong}` : "1px solid transparent",
+                      background: full ? t.accent : n >= 3 ? A(t.dark ? 36 : 80, 40) : t.raised,
+                      boxShadow: full && hot ? `0 0 10px ${A(62, accent.s * 100, 0.55)}` : "none",
+                      cursor: "pointer",
+                      padding: 0,
+                      position: "relative",
+                    }}
+                  >
+                    {hot && (
+                      <svg width="9" height="9" viewBox="0 0 24 24" aria-hidden style={{ position: "absolute", left: "50%", top: -8, transform: "translateX(-50%)" }}>
+                        <path d="m4 16 2.2-7L12 12l5.8-3L20 16H4Z" fill={t.accent} />
+                      </svg>
+                    )}
+                  </button>
+                );
+              })}
             </div>
-            {DAYS.map((d, di) => {
-              const free = grid[r][di] === 1;
-              return (
-                <button
-                  key={d}
-                  role="switch"
-                  aria-checked={free}
-                  aria-label={`${p.name} is ${free ? "free" : "busy"} on ${d}`}
-                  onClick={() => toggle(r, di)}
-                  style={{
-                    height: 24,
-                    borderRadius: 5,
-                    border: `1px solid ${free ? `${t.ok}55` : t.line}`,
-                    background: free ? `${t.ok}26` : t.panel,
-                    color: free ? t.ok : t.muted,
-                    fontSize: 10,
-                    cursor: "pointer",
-                    padding: 0,
-                    outline: picked === di ? `1.5px solid ${t.accent}55` : "none",
-                    transition: "background .12s ease",
-                  }}
-                >
-                  {free ? "✓" : ""}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-
-        <span style={{ fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted, paddingTop: 4 }}>free</span>
-        {counts.map((c, i) => {
-          const top = c === best;
-          return (
-            <button
-              key={DAYS[i]}
-              aria-label={`Pick ${DAYS[i]}`}
-              onClick={() => setPicked(i)}
-              style={{
-                marginTop: 4,
-                height: 24,
-                borderRadius: 5,
-                border: `1px solid ${picked === i ? t.accent : top ? t.ink : t.line}`,
-                background: picked === i ? `${t.accent}14` : top ? t.ink : "transparent",
-                color: picked === i ? t.accent : top ? t.bg : t.ink2,
-                fontSize: 10.5,
-                fontWeight: 600,
-                fontFamily: MONO,
-                fontVariantNumeric: "tabular-nums",
-                cursor: "pointer",
-                padding: 0,
-              }}
-            >
-              {c}/{PEOPLE.length}
-            </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
 
-      <div style={{ marginTop: 13, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 11, color: t.ink2, lineHeight: 1.5 }}>
-        {picked !== null ? (
-          <>
-            <b style={{ color: t.ink }}>{DAYS[picked]} Dec {DATES[picked]}</b> selected · {counts[picked]} of {PEOPLE.length} can make it.
-          </>
-        ) : (
-          <>
-            Best: <b style={{ color: t.ink }}>{bestDays.map((i) => DAYS[i]).join(" or ")}</b> with {best} of {PEOPLE.length} free.
-          </>
-        )}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 10, color: t.muted }}>
+        <span>Fewer</span>
+        {[0.25, 0.4, 0.6, 0.8, 1].map((o) => (
+          <span key={o} style={{ width: 14, height: 6, borderRadius: 2, background: t.accent, opacity: o }} />
+        ))}
+        <span>All 5</span>
+        <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <span style={{ width: 12, height: 8, borderRadius: 2, border: `1px solid ${t.lineStrong}` }} />
+          You
+        </span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10, display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 12, background: `linear-gradient(90deg, ${A(t.dark ? 22 : 94)}, transparent)`, border: `1px solid ${t.line}` }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 650 }}>
+            <svg width="11" height="11" viewBox="0 0 24 24" aria-hidden><path d="m4 16 2.2-7L12 12l5.8-3L20 16H4Z" fill={t.accent} /></svg>
+            {proposed ? "Proposed" : "Best"}: {DAYS[bestC]} {HOURS[bestR].replace("a", "am").replace("p", "pm")}
+          </div>
+          <div style={{ fontSize: 10.5, color: t.ink2, marginTop: 2 }}>{bestN} of 5 free{bestN === 5 ? ", everyone" : ""}</div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setProposed(true)}
+          style={{
+            marginLeft: "auto",
+            height: 30,
+            padding: "0 12px",
+            borderRadius: 999,
+            border: 0,
+            background: t.accent,
+            color: onAccent,
+            font: "inherit",
+            fontSize: 11.5,
+            fontWeight: 700,
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            boxShadow: `0 0 12px ${A(62, accent.s * 100, 0.4)}`,
+            flex: "0 0 auto",
+          }}
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="m5 12 14-7-4 16-3.2-6.2L5 12Z" /></svg>
+          {proposed ? "Sent" : "Propose best"}
+        </button>
       </div>
     </div>
   );

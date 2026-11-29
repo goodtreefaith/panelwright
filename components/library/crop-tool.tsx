@@ -3,178 +3,384 @@
 // Crop Tool — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/crop-tool.tsx and render <CropTool />.
 
-import { useRef, useState } from "react";
-import type { PointerEvent } from "react";
+import { useId, useRef, useState, type PointerEvent } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-type Box = { x: number; y: number; w: number; h: number };
-type Mode = "move" | "nw" | "ne" | "sw" | "se";
-
-const W = 310;
-const H = 200;
-const MIN = 40;
-const SRC_W = 4032; // source image resolution
-const SRC_H = 2688;
-
-export default function CropTool({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [box, setBox] = useState<Box>({ x: 46, y: 30, w: 206, h: 138 });
-  const drag = useRef<{ mode: Mode; sx: number; sy: number; o: Box } | null>(null);
-
-  const clampBox = (b: Box): Box => {
-    const w = Math.min(Math.max(b.w, MIN), W);
-    const h = Math.min(Math.max(b.h, MIN), H);
-    return { x: Math.min(Math.max(b.x, 0), W - w), y: Math.min(Math.max(b.y, 0), H - h), w, h };
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
+}
 
-  const onMove = (e: PointerEvent<HTMLElement | SVGElement>) => {
-    const d = drag.current;
-    if (!d) return;
-    const dx = e.clientX - d.sx;
-    const dy = e.clientY - d.sy;
-    const o = d.o;
-    let n: Box = o;
-    if (d.mode === "move") n = { ...o, x: o.x + dx, y: o.y + dy };
-    if (d.mode === "se") n = { ...o, w: o.w + dx, h: o.h + dy };
-    if (d.mode === "ne") n = { x: o.x, y: o.y + dy, w: o.w + dx, h: o.h - dy };
-    if (d.mode === "sw") n = { x: o.x + dx, y: o.y, w: o.w - dx, h: o.h + dy };
-    if (d.mode === "nw") n = { x: o.x + dx, y: o.y + dy, w: o.w - dx, h: o.h - dy };
-    if (n.w < MIN) n = { ...n, x: d.mode === "sw" || d.mode === "nw" ? o.x + o.w - MIN : n.x, w: MIN };
-    if (n.h < MIN) n = { ...n, y: d.mode === "ne" || d.mode === "nw" ? o.y + o.h - MIN : n.y, h: MIN };
-    setBox(clampBox(n));
-  };
-  const start = (e: PointerEvent<HTMLElement>, mode: Mode) => {
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const IMG_W = 2419;
+const IMG_H = 2117;
+type Rect = { x: number; y: number; w: number; h: number };
+const INITIAL: Rect = { x: 605, y: 363, w: 1450, h: 1480 };
+type Aspect = "Free" | "1:1" | "4:5" | "16:9";
+type Handle = "move" | "n" | "s" | "e" | "w" | "nw" | "ne" | "sw" | "se";
+const ASPECTS: Aspect[] = ["Free", "1:1", "4:5", "16:9"];
+
+function clamp(n: number, lo: number, hi: number) {
+  return Math.min(hi, Math.max(lo, n));
+}
+function ratioOf(a: Aspect) {
+  if (a === "1:1") return 1;
+  if (a === "4:5") return 4 / 5;
+  if (a === "16:9") return 16 / 9;
+  return null;
+}
+
+function fit(rect: Rect, ratio: number | null): Rect {
+  if (!ratio) return rect;
+  const cx = rect.x + rect.w / 2;
+  const cy = rect.y + rect.h / 2;
+  let w = rect.w;
+  let h = w / (ratio || 1);
+  if (h > IMG_H) {
+    h = IMG_H;
+    w = h * ratio;
+  }
+  if (w > IMG_W) {
+    w = IMG_W;
+    h = w / (ratio || 1);
+  }
+  const x = clamp(cx - w / 2, 0, IMG_W - w);
+  const y = clamp(cy - h / 2, 0, IMG_H - h);
+  return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+}
+
+function resize(rect: Rect, handle: Handle, dx: number, dy: number, ratio: number | null): Rect {
+  const min = 160;
+  if (handle === "move") {
+    return {
+      x: Math.round(clamp(rect.x + dx, 0, IMG_W - rect.w)),
+      y: Math.round(clamp(rect.y + dy, 0, IMG_H - rect.h)),
+      w: rect.w,
+      h: rect.h,
+    };
+  }
+  let { x, y, w, h } = rect;
+  const left = handle === "w" || handle === "nw" || handle === "sw";
+  const right = handle === "e" || handle === "ne" || handle === "se";
+  const up = handle === "n" || handle === "nw" || handle === "ne";
+  const down = handle === "s" || handle === "sw" || handle === "se";
+  if (right) w += dx;
+  if (left) {
+    x += dx;
+    w -= dx;
+  }
+  if (down) h += dy;
+  if (up) {
+    y += dy;
+    h -= dy;
+  }
+  if (ratio) {
+    if (left || right) {
+      const nh = w / (ratio || 1);
+      if (up && !down) y -= nh - h;
+      h = nh;
+    } else {
+      const nw = h * ratio;
+      if (left && !right) x -= nw - w;
+      w = nw;
+    }
+  }
+  if (w < min) {
+    if (left) x -= min - w;
+    w = min;
+  }
+  if (h < min) {
+    if (up) y -= min - h;
+    h = min;
+  }
+  if (x < 0) {
+    w += x;
+    x = 0;
+  }
+  if (y < 0) {
+    h += y;
+    y = 0;
+  }
+  if (x + w > IMG_W) w = IMG_W - x;
+  if (y + h > IMG_H) h = IMG_H - y;
+  w = clamp(w, min, IMG_W);
+  h = clamp(h, min, IMG_H);
+  x = clamp(x, 0, IMG_W - w);
+  y = clamp(y, 0, IMG_H - h);
+  return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+}
+
+const HANDLES: { id: Handle; x: string; y: string; w: number; h: number; cursor: string }[] = [
+  { id: "nw", x: "0%", y: "0%", w: 10, h: 10, cursor: "nwse-resize" },
+  { id: "ne", x: "100%", y: "0%", w: 10, h: 10, cursor: "nesw-resize" },
+  { id: "sw", x: "0%", y: "100%", w: 10, h: 10, cursor: "nesw-resize" },
+  { id: "se", x: "100%", y: "100%", w: 10, h: 10, cursor: "nwse-resize" },
+  { id: "n", x: "50%", y: "0%", w: 18, h: 8, cursor: "ns-resize" },
+  { id: "s", x: "50%", y: "100%", w: 18, h: 8, cursor: "ns-resize" },
+  { id: "w", x: "0%", y: "50%", w: 8, h: 18, cursor: "ew-resize" },
+  { id: "e", x: "100%", y: "50%", w: 8, h: 18, cursor: "ew-resize" },
+];
+
+export default function CropTool({
+  theme = "dark",
+  accent = { h: 339, s: 0.65, v: 0.9 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const uid = useId().replace(/:/g, "");
+  const frame = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ handle: Handle; x: number; y: number; rect: Rect } | null>(null);
+  const [crop, setCrop] = useState<Rect>(INITIAL);
+  const [aspect, setAspect] = useState<Aspect>("Free");
+
+  const pct = Math.round((crop.w * crop.h * 100) / (IMG_W * IMG_H || 1));
+
+  const begin = (e: PointerEvent<HTMLElement>, handle: Handle) => {
     e.stopPropagation();
+    e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { mode, sx: e.clientX, sy: e.clientY, o: box };
+    drag.current = { handle, x: e.clientX, y: e.clientY, rect: crop };
   };
-  const stop = () => {
+
+  const move = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    const box = frame.current?.getBoundingClientRect();
+    if (!d || !box || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const dx = ((e.clientX - d.x) / (box.width || 1)) * IMG_W;
+    const dy = ((e.clientY - d.y) / (box.height || 1)) * IMG_H;
+    setCrop(resize(d.rect, d.handle, dx, dy, ratioOf(aspect)));
+  };
+
+  const end = () => {
     drag.current = null;
   };
 
-  const outW = Math.round((box.w / W) * SRC_W);
-  const outH = Math.round((box.h / H) * SRC_H);
-  const ratio = box.w / (box.h || 1);
+  const choose = (next: Aspect) => {
+    setAspect(next);
+    setCrop((r) => fit(r, ratioOf(next)));
+  };
 
-  const corner = (mode: Exclude<Mode, "move">, left: number, top: number, cursor: string) => (
-    <div
-      key={mode}
-      onPointerDown={(e) => start(e, mode)}
-      onPointerMove={onMove}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-      role="slider"
-      aria-label={`Crop handle ${mode}`}
-      aria-valuenow={Math.round(box.w)}
-      style={{ position: "absolute", left: left - 14, top: top - 14, width: 28, height: 28, cursor, touchAction: "none" }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          left: 14 - (mode.includes("w") ? 2 : 14),
-          top: 14 - (mode.includes("n") ? 2 : 14),
-          width: 16,
-          height: 16,
-          borderTop: mode.includes("n") ? `3px solid #ffffff` : "none",
-          borderBottom: mode.includes("s") ? `3px solid #ffffff` : "none",
-          borderLeft: mode.includes("w") ? `3px solid #ffffff` : "none",
-          borderRight: mode.includes("e") ? `3px solid #ffffff` : "none",
-          filter: "drop-shadow(0 0 1px rgba(0,0,0,.6))",
-        }}
-      />
-    </div>
-  );
+  const nudge = (key: string, alt: boolean, shift: boolean) => {
+    const step = shift ? 48 : 12;
+    const map: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const d = map[key];
+    if (!d) return false;
+    setCrop((r) => {
+      if (alt) return resize(r, "se", d[0], d[1], ratioOf(aspect));
+      return resize(r, "move", d[0], d[1], null);
+    });
+    return true;
+  };
 
   return (
     <div
       style={{
-        width: 344,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Crop photo</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          harbor-dawn.jpg
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M6 3v3H3M18 3v3h3M6 21v-3H3M18 21v-3h3" />
+          <path d="M8 8h8v8H8z" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Crop</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+          {IMG_W.toLocaleString()} × {IMG_H.toLocaleString()}
         </span>
       </div>
 
-      <div style={{ position: "relative", width: W, height: H, marginTop: 12, borderRadius: 8, overflow: "hidden", userSelect: "none", background: "#1d2236" }}>
-        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0, display: "block" }}>
+      <div
+        ref={frame}
+        tabIndex={0}
+        role="application"
+        aria-label="Crop rectangle. Arrow keys move it. Alt and arrow keys resize it."
+        onKeyDown={(e) => {
+          if (nudge(e.key, e.altKey, e.shiftKey)) e.preventDefault();
+        }}
+        style={{
+          position: "relative",
+          marginTop: 12,
+          borderRadius: 12,
+          overflow: "hidden",
+          aspectRatio: `${IMG_W} / ${IMG_H}`,
+          background: "#120c18",
+          outline: "none",
+          touchAction: "none",
+        }}
+      >
+        <svg viewBox={`0 0 ${IMG_W} ${IMG_H}`} width="100%" height="100%" aria-hidden>
           <defs>
-            <linearGradient id="crop-sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#3a4a8c" />
-              <stop offset="0.55" stopColor="#e58f7a" />
-              <stop offset="1" stopColor="#f6cf9a" />
+            <linearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#24143f" />
+              <stop offset="0.38" stopColor="#c4547a" />
+              <stop offset="0.58" stopColor="#ffb07a" />
+              <stop offset="0.78" stopColor="#5a3270" />
+              <stop offset="1" stopColor="#140e22" />
             </linearGradient>
           </defs>
-          <rect width={W} height={H} fill="url(#crop-sky)" />
-          <circle cx="206" cy="118" r="22" fill="#fff0c8" opacity="0.95" />
-          <rect y="124" width={W} height="76" fill="#27355f" />
-          <rect x="176" y="126" width="60" height="3" rx="1.5" fill="#fff0c8" opacity="0.5" />
-          <rect x="188" y="134" width="40" height="2.5" rx="1.2" fill="#fff0c8" opacity="0.35" />
-          <path d="M0 124 L28 106 L60 120 L92 98 L130 122 L160 112 L190 124 Z" fill="#1a2144" />
-          <path d="M60 150 L96 150 L88 160 L68 160 Z M70 150 V126 M70 128 L88 148 H70" fill="#10162e" stroke="#10162e" strokeWidth="1.5" />
+          <rect width={IMG_W} height={IMG_H} fill={`url(#${uid}-sky)`} />
+          <circle cx="1500" cy="780" r="220" fill="#ffe1b0" opacity="0.9" />
+          <circle cx="1500" cy="780" r="340" fill="#ffb07a" opacity="0.25" />
+          <path d="M0 1500 L520 980 L980 1420 L1500 860 L2100 1380 L2419 1040 L2419 2117 L0 2117 Z" fill="#2a1848" />
+          <path d="M0 1760 L420 1320 L900 1700 L1320 1240 L1900 1760 L2419 1400 L2419 2117 L0 2117 Z" fill="#140c22" />
         </svg>
 
-        {/* dim outside crop */}
-        <div style={{ position: "absolute", left: 0, top: 0, width: W, height: box.y, background: "rgba(8,8,14,.55)" }} />
-        <div style={{ position: "absolute", left: 0, top: box.y + box.h, width: W, height: H - box.y - box.h, background: "rgba(8,8,14,.55)" }} />
-        <div style={{ position: "absolute", left: 0, top: box.y, width: box.x, height: box.h, background: "rgba(8,8,14,.55)" }} />
-        <div style={{ position: "absolute", left: box.x + box.w, top: box.y, width: W - box.x - box.w, height: box.h, background: "rgba(8,8,14,.55)" }} />
-
-        {/* crop box */}
         <div
-          onPointerDown={(e) => start(e, "move")}
-          onPointerMove={onMove}
-          onPointerUp={stop}
-          onPointerCancel={stop}
-          style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, border: "1.5px solid #ffffff", boxSizing: "border-box", cursor: "move", touchAction: "none" }}
+          onPointerDown={(e) => begin(e, "move")}
+          onPointerMove={move}
+          onPointerUp={end}
+          style={{
+            position: "absolute",
+            left: `${(crop.x / IMG_W) * 100}%`,
+            top: `${(crop.y / IMG_H) * 100}%`,
+            width: `${(crop.w / IMG_W) * 100}%`,
+            height: `${(crop.h / IMG_H) * 100}%`,
+            border: "1.5px solid rgba(255,255,255,0.92)",
+            boxShadow: "0 0 0 999px rgba(0,0,0,0.55)",
+            cursor: "move",
+            boxSizing: "border-box",
+          }}
         >
-          {[1 / 3, 2 / 3].map((f) => (
-            <div key={`v${f}`} style={{ position: "absolute", left: `${f * 100}%`, top: 0, bottom: 0, width: 1, background: "rgba(255,255,255,.55)" }} />
-          ))}
-          {[1 / 3, 2 / 3].map((f) => (
-            <div key={`h${f}`} style={{ position: "absolute", top: `${f * 100}%`, left: 0, right: 0, height: 1, background: "rgba(255,255,255,.55)" }} />
+          {HANDLES.map((h) => (
+            <span
+              key={h.id}
+              onPointerDown={(e) => begin(e, h.id)}
+              onPointerMove={move}
+              onPointerUp={end}
+              style={{
+                position: "absolute",
+                left: h.x,
+                top: h.y,
+                width: h.w,
+                height: h.h,
+                transform: "translate(-50%, -50%)",
+                borderRadius: 2,
+                background: t.accent,
+                boxShadow: t.accentGlow,
+                cursor: h.cursor,
+                touchAction: "none",
+              }}
+            />
           ))}
         </div>
-        {corner("nw", box.x, box.y, "nwse-resize")}
-        {corner("ne", box.x + box.w, box.y, "nesw-resize")}
-        {corner("sw", box.x, box.y + box.h, "nesw-resize")}
-        {corner("se", box.x + box.w, box.y + box.h, "nwse-resize")}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", marginTop: 12, fontFamily: "ui-monospace, monospace", fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-        <span>
-          <b style={{ color: t.ink, fontWeight: 550 }}>
-            {outW} × {outH}
-          </b>{" "}
-          px
-        </span>
-        <span style={{ marginLeft: 12 }}>{ratio.toFixed(2)}:1</span>
+      <div
+        style={{
+          marginTop: 12,
+          display: "flex",
+          justifyContent: "center",
+          gap: 2,
+          padding: 2,
+          borderRadius: 8,
+          background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+          border: `1px solid ${t.line}`,
+          position: "relative",
+        }}
+      >
+        {ASPECTS.map((a) => (
+          <button
+            key={a}
+            type="button"
+            aria-pressed={aspect === a}
+            onClick={() => choose(a)}
+            style={{
+              flex: 1,
+              border: 0,
+              borderRadius: 6,
+              padding: "5px 0",
+              font: "inherit",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+              background: aspect === a ? t.raised : "transparent",
+              color: aspect === a ? t.ink : t.muted,
+              boxShadow: aspect === a ? `0 1px 0 ${t.lineStrong}` : "none",
+            }}
+          >
+            {a}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ marginTop: 12, display: "flex", alignItems: "flex-end", gap: 10, position: "relative" }}>
+        <div>
+          <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
+            {pct}%
+          </div>
+          <div style={{ marginTop: 3, fontSize: 10.5, color: t.muted }}>
+            of the image · starts at {crop.x.toLocaleString()}, {crop.y.toLocaleString()}
+          </div>
+        </div>
         <button
-          aria-label="Reset crop"
-          onClick={() => setBox({ x: 46, y: 30, w: 206, h: 138 })}
-          style={{ marginLeft: "auto", height: 26, padding: "0 10px", borderRadius: 7, border: `1px solid ${t.line}`, background: t.panel, color: t.ink2, fontSize: 11, cursor: "pointer", fontFamily: "inherit" }}
+          type="button"
+          onClick={() => {
+            setCrop(INITIAL);
+            setAspect("Free");
+          }}
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            alignItems: "center",
+            gap: 6,
+            borderRadius: 8,
+            border: `1px solid ${t.line}`,
+            background: t.raised,
+            color: t.ink,
+            font: "inherit",
+            fontSize: 11.5,
+            fontWeight: 600,
+            padding: "6px 10px",
+            cursor: "pointer",
+          }}
         >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M3 12a9 9 0 1 0 3-6.7" />
+            <path d="M3 4v5h5" />
+          </svg>
           Reset
         </button>
       </div>

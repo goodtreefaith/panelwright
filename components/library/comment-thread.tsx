@@ -5,133 +5,181 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Comment = {
+  id: string;
+  initials: string;
+  name: string;
+  time: string;
+  body: string;
+  likes: number;
+  reply?: boolean;
 };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
-
-type Comment = { id: number; who: string; hue: number; time: string; text: string; likes: number; liked: boolean; replies?: Comment[] };
-
-const INITIAL: Comment[] = [
-  {
-    id: 1, who: "Ken Okafor", hue: 152, time: "1h", likes: 5, liked: false,
-    text: "The new pricing table reads so much clearer. Can we A/B the annual toggle default?",
-    replies: [
-      { id: 2, who: "Mara Reyes", hue: 226, time: "48m", likes: 2, liked: true, text: "Yes — I’ll set up the experiment tomorrow. 50/50 split." },
-      { id: 3, who: "Ada Lim", hue: 38, time: "22m", likes: 0, liked: false, text: "Tracking the event as pricing_toggle_default so we can segment later." },
-    ],
-  },
-  { id: 4, who: "Priya Nair", hue: 268, time: "35m", likes: 1, liked: false, text: "Copy on the Enterprise card could be shorter. Happy to draft a few options." },
+const HIDDEN: Comment[] = [
+  { id: "h1", initials: "M", name: "Maya", time: "1h", body: "Light mode washes the top edge out.", likes: 2, reply: true },
+  { id: "h2", initials: "L", name: "Leo", time: "48m", body: "I can soften the highlight stop.", likes: 1, reply: true },
 ];
 
-const initials = (n: string) => n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+const ROOT: Comment[] = [
+  { id: "c1", initials: "M", name: "Maya", time: "2h", body: "The tilted podium is great. Can we try a softer glow in light mode?", likes: 8 },
+  { id: "c2", initials: "S", name: "Sam", time: "20m", body: "Pushed a fix for both.", likes: 5, reply: true },
+  { id: "c3", initials: "S", name: "Sam", time: "35m", body: "Should the “you” row stay pinned when you’re already in the top three?", likes: 1 },
+];
 
-export default function CommentThread({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [comments, setComments] = useState<Comment[]>(INITIAL);
+export default function CommentThread({
+  theme = "dark",
+  accent = { h: 191, s: 0.79, v: 0.93 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const onAccent = t.dark ? "#0a0a0a" : "#ffffff";
+  const [open, setOpen] = useState(false);
+  const [likes, setLikes] = useState<Record<string, number>>({});
+  const [on, setOn] = useState<Record<string, boolean>>({});
+  const [extra, setExtra] = useState<Comment[]>([]);
   const [draft, setDraft] = useState("");
-  const [nextId, setNextId] = useState(10);
+  const [replyTo, setReplyTo] = useState<string | null>(null);
 
-  const like = (id: number) => {
-    const upd = (c: Comment): Comment => ({
-      ...c,
-      likes: c.id === id ? c.likes + (c.liked ? -1 : 1) : c.likes,
-      liked: c.id === id ? !c.liked : c.liked,
-      replies: c.replies?.map(upd),
+  const total = ROOT.length + HIDDEN.length + extra.length;
+
+  function toggleLike(id: string, base: number) {
+    setOn((m) => {
+      const next = !m[id];
+      setLikes((ls) => ({ ...ls, [id]: base + (next ? 1 : 0) }));
+      return { ...m, [id]: next };
     });
-    setComments((p) => p.map(upd));
-  };
+  }
 
-  const post = () => {
+  function post() {
     const text = draft.trim();
     if (!text) return;
-    setComments((p) => [...p, { id: nextId, who: "You", hue: 190, time: "now", likes: 0, liked: false, text }]);
-    setNextId((n) => n + 1);
+    setExtra((list) => [
+      ...list,
+      { id: `e${list.length}`, initials: "Y", name: "You", time: "now", body: text, likes: 0, reply: replyTo !== null },
+    ]);
     setDraft("");
-  };
+    setReplyTo(null);
+    if (replyTo) setOpen(true);
+  }
 
-  const row = (c: Comment, nested: boolean) => (
-    <div key={c.id} style={{ display: "flex", gap: 9, marginTop: nested ? 10 : 14 }}>
-      <span style={{ width: nested ? 22 : 28, height: nested ? 22 : 28, borderRadius: 999, background: `hsl(${c.hue} 52% 52%)`, color: "#fff", display: "grid", placeItems: "center", fontSize: nested ? 8 : 10, fontWeight: 700, flexShrink: 0 }}>
-        {initials(c.who)}
-      </span>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ fontSize: 11.5, fontWeight: 600 }}>
-          {c.who} <span style={{ fontWeight: 400, color: t.muted, fontSize: 10, fontFamily: MONO }}>· {c.time}</span>
+  function Row({ c }: { c: Comment }) {
+    const count = likes[c.id] ?? c.likes;
+    return (
+      <div style={{ display: "grid", gridTemplateColumns: "28px 1fr", gap: 8, padding: "8px 0" }}>
+        <span style={{ width: 28, height: 28, borderRadius: "50%", background: t.accent, color: onAccent, display: "grid", placeItems: "center", fontSize: 11, fontWeight: 750 }}>{c.initials}</span>
+        <div>
+          <div style={{ fontSize: 12 }}>
+            <b style={{ fontWeight: 650 }}>{c.name}</b>
+            <span style={{ color: t.muted, fontFamily: MONO, fontSize: 10 }}> · {c.time}</span>
+          </div>
+          <div style={{ fontSize: 12, color: t.ink2, lineHeight: 1.45, marginTop: 2 }}>{c.body}</div>
+          <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
+            <button type="button" onClick={() => toggleLike(c.id, c.likes)} aria-pressed={!!on[c.id]} style={{ border: 0, background: "transparent", color: on[c.id] ? t.accent : t.muted, font: "inherit", fontSize: 10.5, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, padding: 0 }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill={on[c.id] ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 19s-6-3.6-6-8a3.4 3.4 0 0 1 6-2 3.4 3.4 0 0 1 6 2c0 4.4-6 8-6 8Z" /></svg>
+              {count}
+            </button>
+            <button type="button" onClick={() => setReplyTo(c.id)} style={{ border: 0, background: "transparent", color: replyTo === c.id ? t.accent : t.muted, font: "inherit", fontSize: 10.5, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, padding: 0 }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M9 14 4 9l5-5" /><path d="M4 9h9a7 7 0 0 1 7 7v3" /></svg>
+              Reply
+            </button>
+          </div>
         </div>
-        <div style={{ fontSize: 11.5, color: t.ink2, marginTop: 2, lineHeight: 1.5 }}>{c.text}</div>
-        <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
-          <button
-            onClick={() => like(c.id)}
-            aria-label={`Like comment by ${c.who}`}
-            aria-pressed={c.liked}
-            style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", fontSize: 10.5, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: c.liked ? t.bad : t.muted }}
-          >
-            {c.liked ? "♥" : "♡"} {c.likes}
-          </button>
-          <button aria-label={`Reply to ${c.who}`} style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", fontSize: 10.5, fontFamily: MONO, color: t.muted }}>
-            reply
-          </button>
-        </div>
-        {c.replies && (
-          <div style={{ borderLeft: `2px solid ${t.line}`, paddingLeft: 10, marginTop: 4 }}>{c.replies.map((r) => row(r, true))}</div>
-        )}
       </div>
-    </div>
-  );
-
-  const total = comments.reduce((s, c) => s + 1 + (c.replies?.length ?? 0), 0);
+    );
+  }
 
   return (
     <div
       style={{
-        width: 352,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Comments</div>
-        <span style={{ marginLeft: 7, fontSize: 11, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{total}</span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(100% 50% at 50% 110%, ${`hsl(${accent.h} ${accent.s * 100}% 66% / 0.1)`}, transparent 70%)` }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden><path d="M6 17 4 20V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8Z" /></svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Discussion</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>{total} COMMENTS</span>
       </div>
 
-      {comments.map((c) => row(c, false))}
+      <div style={{ position: "relative" }}>
+        <Row c={ROOT[0]} />
+        <div style={{ marginLeft: 13, paddingLeft: 14, borderLeft: `1px dashed ${t.lineStrong}` }}>
+          <button type="button" onClick={() => setOpen((v) => !v)} style={{ border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 11, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, padding: "2px 0 6px" }}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" style={{ transform: open ? "rotate(180deg)" : "none" }} aria-hidden><path d="m6 9 6 6 6-6" /></svg>
+            {open ? "Hide replies" : "View 2 more replies"}
+          </button>
+          {open && HIDDEN.map((c) => <Row key={c.id} c={c} />)}
+          <Row c={ROOT[1]} />
+          {extra.filter((c) => c.reply).map((c) => <Row key={c.id} c={c} />)}
+        </div>
+        <Row c={ROOT[2]} />
+        {extra.filter((c) => !c.reply).map((c) => <Row key={c.id} c={c} />)}
+      </div>
 
-      <div style={{ display: "flex", gap: 8, marginTop: 16, paddingTop: 13, borderTop: `1px solid ${t.line}`, alignItems: "center" }}>
-        <span style={{ width: 26, height: 26, borderRadius: 999, background: "hsl(190 52% 48%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 9, fontWeight: 700, flexShrink: 0 }}>YO</span>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          post();
+        }}
+        style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, marginTop: 6, padding: "4px 4px 4px 12px", borderRadius: 12, border: `1px solid ${t.line}`, background: t.sunken }}
+      >
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && post()}
-          aria-label="Write a comment"
-          placeholder="Add a comment…"
-          style={{ flex: 1, minWidth: 0, height: 30, borderRadius: 8, border: `1px solid ${t.line}`, background: t.panel, color: t.ink, padding: "0 10px", fontSize: 11.5, fontFamily: "inherit", outline: "none" }}
+          placeholder={replyTo ? "Write a reply..." : "Add a comment..."}
+          aria-label={replyTo ? "Write a reply" : "Add a comment"}
+          style={{ flex: 1, height: 32, border: 0, background: "transparent", color: t.ink, font: "inherit", fontSize: 12, outline: "none" }}
         />
-        <button
-          onClick={post}
-          disabled={!draft.trim()}
-          aria-label="Post comment"
-          style={{ height: 30, padding: "0 11px", borderRadius: 8, border: 0, background: t.ink, color: t.bg, fontSize: 11, fontWeight: 550, fontFamily: "inherit", cursor: draft.trim() ? "pointer" : "not-allowed", opacity: draft.trim() ? 1 : 0.4 }}
-        >
+        <button type="submit" style={{ border: 0, background: "transparent", color: draft.trim() ? t.accent : t.muted, font: "inherit", fontSize: 12, fontWeight: 650, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 4, padding: "0 8px" }}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="m5 12 14-7-4 16-3.2-6.2L5 12Z" /></svg>
           Post
         </button>
-      </div>
+      </form>
     </div>
   );
 }

@@ -3,162 +3,475 @@
 // Format Toolbar — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/format-toolbar.tsx and render <FormatToolbar />.
 
-import { useState } from "react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-type Fmt = "bold" | "italic" | "underline" | "ul" | "ol" | "link";
-type Align = "left" | "center" | "right";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const stroke = (d: string): ReactNode => (
-  <svg width="14" height="14" viewBox="0 0 14 14">
-    <path d={d} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const ICONS: Record<Fmt | Align, ReactNode> = {
-  bold: stroke("M4 2.5 H7.5 A2.2 2.2 0 0 1 7.5 7 H4 Z M4 7 H8.2 A2.2 2.2 0 0 1 8.2 11.5 H4 Z"),
-  italic: stroke("M9 2.5 H6 M8 11.5 H5 M8.4 2.5 L5.6 11.5"),
-  underline: stroke("M4 2.5 V6.5 A3 3 0 0 0 10 6.5 V2.5 M3 12 H11"),
-  ul: stroke("M5.5 4 H12 M5.5 7 H12 M5.5 10 H12 M2.5 4 H2.6 M2.5 7 H2.6 M2.5 10 H2.6"),
-  ol: stroke("M6 4 H12 M6 7 H12 M6 10 H12 M2 3.2 L3 2.7 V5.3 M2 8.2 H3.6 L2 10.2 H3.7"),
-  link: stroke("M6 8 L8 6 M5.2 6.6 L4 7.8 A2 2 0 0 0 6.8 10.6 L8 9.4 M8.8 7.4 L10 6.2 A2 2 0 0 0 7.2 3.4 L6 4.6"),
-  left: stroke("M2.5 3.5 H11.5 M2.5 6 H8 M2.5 8.5 H11.5 M2.5 11 H8"),
-  center: stroke("M2.5 3.5 H11.5 M4.3 6 H9.7 M2.5 8.5 H11.5 M4.3 11 H9.7"),
-  right: stroke("M2.5 3.5 H11.5 M6 6 H11.5 M2.5 8.5 H11.5 M6 11 H11.5"),
-};
+const INITIAL_HTML = "<h3>Launch notes</h3><p>We shipped faster dashboards and a calmer dark mode. Select any text to see the bubble.</p><ul><li>Charts load twice as fast</li><li>New keyboard shortcuts</li></ul>";
 
-const FORMATS: { id: Fmt; label: string }[] = [
-  { id: "bold", label: "Bold" },
-  { id: "italic", label: "Italic" },
-  { id: "underline", label: "Underline" },
-];
-const LISTS: { id: Fmt; label: string }[] = [
-  { id: "ul", label: "Bulleted list" },
-  { id: "ol", label: "Numbered list" },
-  { id: "link", label: "Link" },
-];
-const ALIGNS: { id: Align; label: string }[] = [
-  { id: "left", label: "Align left" },
-  { id: "center", label: "Align center" },
-  { id: "right", label: "Align right" },
-];
+type Marks = { bold: boolean; italic: boolean; under: boolean; strike: boolean; bullets: boolean; nums: boolean; block: string };
+type Bubble = { x: number; y: number; below: boolean };
 
-export default function FormatToolbar({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [on, setOn] = useState<Set<Fmt>>(new Set<Fmt>(["bold"]));
-  const [align, setAlign] = useState<Align>("left");
+function countWords(s: string) {
+  const m = s.match(/[A-Za-z0-9'’+-]+/g);
+  return m ? m.length : 0;
+}
+function blockLabel(v: string) {
+  const s = v.toLowerCase();
+  if (s.includes("h")) return "Heading";
+  if (s.includes("quote")) return "Quote";
+  return "Paragraph";
+}
 
-  const toggle = (f: Fmt) =>
-    setOn((p) => {
-      const n = new Set(p);
-      if (f === "ul") n.delete("ol");
-      if (f === "ol") n.delete("ul");
-      if (n.has(f)) n.delete(f);
-      else n.add(f);
-      return n;
+const EMPTY: Marks = { bold: false, italic: false, under: false, strike: false, bullets: false, nums: false, block: "" };
+
+export default function FormatToolbar({
+  theme = "dark",
+  accent = { h: 37, s: 0.63, v: 0.97 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const card = useRef<HTMLDivElement>(null);
+  const editor = useRef<HTMLDivElement>(null);
+  const saved = useRef<Range | null>(null);
+  const [words, setWords] = useState(26);
+  const [marks, setMarks] = useState<Marks>(EMPTY);
+  const [bubble, setBubble] = useState<Bubble | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [url, setUrl] = useState("https://");
+  const [note, setNote] = useState("");
+
+  const sync = () => {
+    const el = editor.current;
+    if (!el || el.dataset.ready !== "1") return;
+    const n = countWords(el.innerText || "");
+    setWords((w) => (w === n ? w : n));
+    const sel = window.getSelection();
+    const inside = !!sel && !!sel.anchorNode && el.contains(sel.anchorNode);
+    if (!inside || !sel) {
+      setBubble(null);
+      return;
+    }
+    setMarks({
+      bold: document.queryCommandState("bold"),
+      italic: document.queryCommandState("italic"),
+      under: document.queryCommandState("underline"),
+      strike: document.queryCommandState("strikeThrough"),
+      bullets: document.queryCommandState("insertUnorderedList"),
+      nums: document.queryCommandState("insertOrderedList"),
+      block: String(document.queryCommandValue("formatBlock") || ""),
     });
+    if (sel.isCollapsed || sel.rangeCount === 0) {
+      setBubble(null);
+      return;
+    }
+    const rect = sel.getRangeAt(0).getBoundingClientRect();
+    const host = card.current?.getBoundingClientRect();
+    if (!host || (rect.width === 0 && rect.height === 0)) {
+      setBubble(null);
+      return;
+    }
+    const below = rect.top - host.top < 70;
+    const next = {
+      x: rect.left - host.left + rect.width / 2,
+      y: below ? rect.bottom - host.top + 8 : rect.top - host.top - 8,
+      below,
+    };
+    setBubble((prev) => {
+      if (prev && Math.abs(prev.x - next.x) < 2 && Math.abs(prev.y - next.y) < 2 && prev.below === next.below) return prev;
+      return next;
+    });
+  };
 
-  const btn = (active: boolean) => ({
-    width: 28,
-    height: 28,
-    borderRadius: 7,
-    border: "none",
-    background: active ? `${t.accent}22` : "transparent",
-    color: active ? t.accent : t.ink2,
-    display: "grid",
-    placeItems: "center",
-    cursor: "pointer",
-    padding: 0,
-    transition: "background 0.12s ease, color 0.12s ease",
-  });
-  const sep = <div style={{ width: 1, height: 16, background: t.line, margin: "0 3px" }} />;
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
 
-  const words = ["Welcome", "to", "the", "Q4", "planning", "doc."];
-  const isList = on.has("ul") || on.has("ol");
+  useEffect(() => {
+    const el = editor.current;
+    if (!el) return;
+    el.innerHTML = INITIAL_HTML;
+    el.dataset.ready = "1";
+    setWords(countWords(el.innerText || ""));
+  }, []);
+
+  useEffect(() => {
+    const onSel = () => syncRef.current();
+    document.addEventListener("selectionchange", onSel);
+    return () => document.removeEventListener("selectionchange", onSel);
+  }, []);
+
+  const focusEditor = () => editor.current?.focus();
+
+  const cmd = (command: string, value?: string) => {
+    focusEditor();
+    document.execCommand(command, false, value);
+    setMenu(false);
+    sync();
+  };
+
+  const openLink = () => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) {
+      setNote("Select text first");
+      return;
+    }
+    saved.current = sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+    setLinkOpen(true);
+    setNote("");
+  };
+
+  const applyLink = () => {
+    const sel = window.getSelection();
+    const range = saved.current;
+    if (range && sel) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+    focusEditor();
+    document.execCommand("createLink", false, url.trim() || "https://");
+    setLinkOpen(false);
+    setNote("Link added");
+    sync();
+  };
+
+  const onEditorKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const meta = e.metaKey || e.ctrlKey;
+    if (!meta) return;
+    const k = e.key.toLowerCase();
+    if (k === "b") {
+      e.preventDefault();
+      cmd("bold");
+    } else if (k === "i") {
+      e.preventDefault();
+      cmd("italic");
+    } else if (k === "u") {
+      e.preventDefault();
+      cmd("underline");
+    } else if (k === "z") {
+      e.preventDefault();
+      cmd(e.shiftKey ? "redo" : "undo");
+    }
+  };
+
+  const blockName = blockLabel(marks.block);
 
   return (
     <div
+      ref={card}
       style={{
-        width: 344,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Editor toolbar</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          {on.size} active
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
+          <path d="m13.5 6.5 3 3" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Launch notes</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+          {words} {words === 1 ? "WORD" : "WORDS"}
         </span>
       </div>
 
       <div
-        role="toolbar"
-        aria-label="Text formatting"
-        style={{ display: "flex", alignItems: "center", gap: 1, marginTop: 12, padding: 4, borderRadius: 10, background: t.panel, border: `1px solid ${t.line}` }}
+        style={{
+          marginTop: 10,
+          display: "flex",
+          alignItems: "center",
+          gap: 2,
+          padding: 3,
+          borderRadius: 8,
+          border: `1px solid ${t.line}`,
+          background: t.sunken,
+          position: "relative",
+          overflow: "visible",
+        }}
       >
-        {FORMATS.map((f) => (
-          <button key={f.id} aria-label={f.label} aria-pressed={on.has(f.id)} onClick={() => toggle(f.id)} style={btn(on.has(f.id))}>
-            {ICONS[f.id]}
+        <div style={{ position: "relative" }}>
+          <button
+            type="button"
+            aria-expanded={menu}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setMenu((v) => !v)}
+            style={toolBtn(t, menu)}
+          >
+            {blockName}
+            <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden><path d="M1.5 3 L4 5.5 L6.5 3" fill="none" stroke="currentColor" strokeWidth="1.2" /></svg>
           </button>
-        ))}
-        {sep}
-        {LISTS.map((f) => (
-          <button key={f.id} aria-label={f.label} aria-pressed={on.has(f.id)} onClick={() => toggle(f.id)} style={btn(on.has(f.id))}>
-            {ICONS[f.id]}
-          </button>
-        ))}
-        {sep}
-        {ALIGNS.map((a) => (
-          <button key={a.id} aria-label={a.label} aria-pressed={align === a.id} onClick={() => setAlign(a.id)} style={btn(align === a.id)}>
-            {ICONS[a.id]}
-          </button>
-        ))}
-      </div>
-
-      <div style={{ marginTop: 12, minHeight: 92, padding: 14, borderRadius: 10, border: `1px solid ${t.line}`, textAlign: align }}>
-        <div
-          style={{
-            fontSize: 14,
-            lineHeight: 1.55,
-            color: t.ink,
-            fontWeight: on.has("bold") ? 700 : 400,
-            fontStyle: on.has("italic") ? "italic" : "normal",
-            textDecoration: on.has("underline") ? "underline" : "none",
-          }}
-        >
-          {isList ? (
-            <ul style={{ margin: 0, padding: align === "left" ? "0 0 0 18px" : 0, listStylePosition: "inside", listStyleType: on.has("ol") ? "decimal" : "disc" }}>
-              {["Review roadmap", "Confirm budgets", "Assign owners"].map((l) => (
-                <li key={l}>{l}</li>
+          {menu && (
+            <div
+              style={{
+                position: "absolute",
+                top: 28,
+                left: 0,
+                zIndex: 5,
+                minWidth: 120,
+                padding: 4,
+                borderRadius: 8,
+                background: t.bg,
+                border: `1px solid ${t.lineStrong}`,
+                boxShadow: "0 12px 28px -16px rgba(0,0,0,0.7)",
+              }}
+            >
+              {([
+                ["Paragraph", "<p>"],
+                ["Heading", "<h3>"],
+                ["Quote", "<blockquote>"],
+              ] as const).map(([label, tag]) => (
+                <button
+                  key={tag}
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => cmd("formatBlock", tag)}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    textAlign: "left",
+                    border: 0,
+                    borderRadius: 6,
+                    background: blockName === label ? t.accentSoft : "transparent",
+                    color: blockName === label ? t.accent : t.ink,
+                    font: "inherit",
+                    fontSize: 12,
+                    padding: "6px 8px",
+                    cursor: "pointer",
+                  }}
+                >
+                  {label}
+                </button>
               ))}
-            </ul>
-          ) : (
-            words.map((w, i) => (
-              <span key={i} style={{ color: on.has("link") && i >= 3 ? t.accent : t.ink, textDecoration: on.has("link") && i >= 3 ? "underline" : undefined }}>
-                {w}{" "}
-              </span>
-            ))
+            </div>
           )}
         </div>
+        <Bar t={t} />
+        <Mark t={t} on={marks.bold} label="Bold" onPress={() => cmd("bold")}>B</Mark>
+        <Mark t={t} on={marks.italic} label="Italic" onPress={() => cmd("italic")}><span style={{ fontStyle: "italic" }}>I</span></Mark>
+        <Mark t={t} on={marks.under} label="Underline" onPress={() => cmd("underline")}><span style={{ textDecoration: "underline" }}>U</span></Mark>
+        <Mark t={t} on={marks.strike} label="Strikethrough" onPress={() => cmd("strikeThrough")}><span style={{ textDecoration: "line-through" }}>S</span></Mark>
+        <Bar t={t} />
+        <Mark t={t} on={marks.bullets} label="Bulleted list" onPress={() => cmd("insertUnorderedList")}>
+          <ListIcon ordered={false} />
+        </Mark>
+        <Mark t={t} on={marks.nums} label="Numbered list" onPress={() => cmd("insertOrderedList")}>
+          <ListIcon ordered />
+        </Mark>
+        <Bar t={t} />
+        <Mark t={t} on={linkOpen} label="Link" onPress={openLink}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1" />
+            <path d="M14 11a5 5 0 0 0-7.1-.1l-2 2a5 5 0 0 0 7.1 7.1l1.1-1.1" />
+          </svg>
+        </Mark>
+        <Bar t={t} />
+        <Mark t={t} on={false} label="Undo" onPress={() => cmd("undo")}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M9 14 4 9l5-5" /><path d="M4 9h10a6 6 0 1 1 0 12h-3" /></svg>
+        </Mark>
+        <Mark t={t} on={false} label="Redo" onPress={() => cmd("redo")}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="m15 14 5-5-5-5" /><path d="M20 9H10a6 6 0 1 0 0 12h3" /></svg>
+        </Mark>
+      </div>
+
+      {linkOpen && (
+        <div style={{ marginTop: 8, display: "flex", gap: 6, position: "relative" }}>
+          <input
+            autoFocus
+            value={url}
+            aria-label="Link URL"
+            onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") applyLink();
+              if (e.key === "Escape") setLinkOpen(false);
+            }}
+            style={{
+              flex: 1,
+              borderRadius: 7,
+              border: `1px solid ${t.line}`,
+              background: t.sunken,
+              color: t.ink,
+              font: "inherit",
+              fontSize: 12,
+              padding: "6px 8px",
+              outline: "none",
+            }}
+          />
+          <button type="button" onClick={applyLink} style={{ border: 0, borderRadius: 7, background: t.accent, color: t.dark ? "#141414" : "#fff", font: "inherit", fontSize: 12, fontWeight: 700, padding: "0 10px", cursor: "pointer" }}>
+            Add
+          </button>
+        </div>
+      )}
+
+      <div
+        ref={editor}
+        contentEditable
+        role="textbox"
+        aria-multiline="true"
+        aria-label="Launch notes"
+        suppressContentEditableWarning
+        onInput={sync}
+        onKeyUp={sync}
+        onMouseUp={sync}
+        onKeyDown={onEditorKey}
+        onMouseDown={() => setMenu(false)}
+        style={{
+          marginTop: 10,
+          minHeight: 132,
+          maxHeight: 180,
+          overflow: "auto",
+          borderRadius: 12,
+          border: `1px solid ${t.line}`,
+          background: t.sunken,
+          padding: "10px 12px",
+          fontSize: 12.5,
+          lineHeight: 1.45,
+          color: t.ink2,
+          outline: "none",
+          caretColor: t.accent,
+          position: "relative",
+        }}
+      />
+
+      {bubble && (
+        <div
+          style={{
+            position: "absolute",
+            left: bubble.x,
+            top: bubble.y,
+            transform: bubble.below ? "translate(-50%, 0)" : "translate(-50%, -100%)",
+            display: "flex",
+            gap: 2,
+            padding: 3,
+            borderRadius: 8,
+            background: t.bg,
+            border: `1px solid ${t.lineStrong}`,
+            boxShadow: t.dark ? "0 10px 24px -14px rgba(0,0,0,0.9)" : "0 8px 18px -12px rgba(0,0,0,0.4)",
+            zIndex: 6,
+          }}
+        >
+          <Mark t={t} on={marks.bold} label="Bold" onPress={() => cmd("bold")}>B</Mark>
+          <Mark t={t} on={marks.italic} label="Italic" onPress={() => cmd("italic")}><span style={{ fontStyle: "italic" }}>I</span></Mark>
+          <Mark t={t} on={marks.under} label="Underline" onPress={() => cmd("underline")}><span style={{ textDecoration: "underline" }}>U</span></Mark>
+        </div>
+      )}
+
+      <div style={{ marginTop: 8, fontFamily: MONO, fontSize: 10, color: note ? t.ink2 : t.muted, position: "relative" }}>
+        {note || "⌘B, ⌘I, ⌘U · select text for quick formatting"}
       </div>
     </div>
+  );
+}
+
+function toolBtn(t: ReturnType<typeof kit>, on: boolean) {
+  return {
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 4,
+    border: 0,
+    borderRadius: 6,
+    padding: "4px 7px",
+    font: "inherit",
+    fontSize: 11,
+    fontWeight: 600,
+    cursor: "pointer",
+    background: on ? t.raised : "transparent",
+    color: t.ink,
+  } as const;
+}
+
+function Bar({ t }: { t: ReturnType<typeof kit> }) {
+  return <span style={{ width: 1, height: 14, background: t.line, margin: "0 2px", flex: "0 0 auto" }} />;
+}
+
+function Mark({
+  t,
+  on,
+  label,
+  onPress,
+  children,
+}: {
+  t: ReturnType<typeof kit>;
+  on: boolean;
+  label: string;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={on}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onPress}
+      style={{
+        width: 24,
+        height: 24,
+        border: 0,
+        borderRadius: 5,
+        padding: 0,
+        display: "grid",
+        placeItems: "center",
+        cursor: "pointer",
+        font: "inherit",
+        fontSize: 12,
+        fontWeight: 700,
+        background: on ? t.accentSoft : "transparent",
+        color: on ? t.accent : t.ink2,
+        flex: "0 0 auto",
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ListIcon({ ordered }: { ordered: boolean }) {
+  return (
+    <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden>
+      {ordered ? <path d="M2 3h1.2M2.2 3v3M2 6h1.4M2 8.2h1.6L2 11h2" /> : <path d="M3 3h.1M3 7h.1M3 11h.1" strokeLinecap="round" />}
+      <path d="M6 3h6M6 7h6M6 11h6" strokeLinecap="round" />
+    </svg>
   );
 }

@@ -3,219 +3,209 @@
 // Shortcut Recorder — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/shortcut-recorder.tsx and render <ShortcutRecorder />.
 
-import { useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useEffect, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const TAKEN: Record<string, string> = {
-  "⌘ P": "Quick open",
-  "⌘ ⇧ P": "Command palette",
-  "⌘ S": "Save",
-  "⌘ ⇧ F": "Search in project",
-};
-
-const KEY_LABEL: Record<string, string> = {
-  " ": "Space",
-  ArrowUp: "↑",
-  ArrowDown: "↓",
-  ArrowLeft: "←",
-  ArrowRight: "→",
-  Enter: "↵",
-  Backspace: "⌫",
-  Tab: "⇥",
-};
-
-const IS_MOD = (k: string) => k === "Meta" || k === "Control" || k === "Alt" || k === "Shift";
-
-export default function ShortcutRecorder({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [keys, setKeys] = useState<string[]>(["⌘", "K"]);
-  const [recording, setRecording] = useState(false);
-  const [held, setHeld] = useState<string[]>([]);
-
-  const mods = (e: KeyboardEvent<HTMLDivElement>): string[] => {
-    const m: string[] = [];
-    if (e.ctrlKey) m.push("⌃");
-    if (e.altKey) m.push("⌥");
-    if (e.shiftKey) m.push("⇧");
-    if (e.metaKey) m.push("⌘");
-    return m;
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
+}
 
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!recording) {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        setRecording(true);
-        setHeld([]);
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Row = { id: string; label: string; keys: string[] | null };
+
+const DEFAULTS: Row[] = [
+  { id: "palette", label: "Command palette", keys: ["⌘", "K"] },
+  { id: "new", label: "New document", keys: ["⌘", "N"] },
+  { id: "sidebar", label: "Toggle sidebar", keys: ["⌘", "\\"] },
+  { id: "search", label: "Search files", keys: ["⌘", "⇧", "F"] },
+  { id: "focus", label: "Focus mode", keys: null },
+];
+
+const MODS = new Set(["Meta", "Control", "Alt", "Shift"]);
+
+function chord(e: KeyboardEvent) {
+  const parts: string[] = [];
+  if (e.metaKey) parts.push("⌘");
+  if (e.ctrlKey) parts.push("⌃");
+  if (e.altKey) parts.push("⌥");
+  if (e.shiftKey) parts.push("⇧");
+  if (MODS.has(e.key)) return null;
+  const key = e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  parts.push(key);
+  return parts;
+}
+
+export default function ShortcutRecorder({
+  theme = "dark",
+  accent = { h: 223, s: 0.69, v: 0.65 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [rows, setRows] = useState<Row[]>(DEFAULTS);
+  const [recording, setRecording] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!recording) return;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      if (e.key === "Escape") {
+        setRecording(null);
+        return;
       }
-      return;
-    }
-    e.preventDefault();
-    if (e.key === "Escape") {
-      setRecording(false);
-      setHeld([]);
-      return;
-    }
-    const m = mods(e);
-    if (IS_MOD(e.key)) {
-      setHeld(m);
-      return;
-    }
-    const k = KEY_LABEL[e.key] ?? (e.key.length === 1 ? e.key.toUpperCase() : e.key);
-    setKeys([...m, k]);
-    setRecording(false);
-    setHeld([]);
-  };
+      if (e.key === "Backspace" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        setRows((prev) => prev.map((r) => (r.id === recording ? { ...r, keys: null } : r)));
+        setRecording(null);
+        return;
+      }
+      const keys = chord(e);
+      if (!keys) return;
+      setRows((prev) => prev.map((r) => (r.id === recording ? { ...r, keys } : r)));
+      setRecording(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [recording]);
 
-  const combo = keys.join(" ");
-  const conflict = TAKEN[combo];
-  const shown = recording ? held : keys;
-
-  const chip = (k: string, i: number, ghost = false) => (
-    <kbd
-      key={`${k}-${i}`}
-      style={{
-        minWidth: 28,
-        height: 28,
-        padding: "0 8px",
-        borderRadius: 7,
-        background: ghost ? "transparent" : t.bg,
-        border: `1px solid ${t.line}`,
-        borderBottomWidth: ghost ? 1 : 2,
-        color: ghost ? t.muted : t.ink,
-        fontFamily: "ui-monospace, monospace",
-        fontSize: 13,
-        fontWeight: 600,
-        display: "inline-grid",
-        placeItems: "center",
-        boxSizing: "border-box",
-      }}
-    >
-      {k}
-    </kbd>
-  );
+  const dirty = rows.some((r, i) => JSON.stringify(r.keys) !== JSON.stringify(DEFAULTS[i]?.keys ?? null));
 
   return (
     <div
       style={{
-        width: 344,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        position: "relative",
+        overflow: "hidden",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <style>{`@keyframes sr-pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }`}</style>
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Keyboard shortcut</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          Toggle sidebar
-        </span>
-      </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 70% at 50% 120%, ${t.accent}22, transparent 60%)`, pointerEvents: "none" }} />
+      )}
 
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label={recording ? "Recording shortcut. Press a key combination, or Escape to cancel" : "Record a new shortcut"}
-        onClick={() => {
-          setRecording(true);
-          setHeld([]);
-        }}
-        onKeyDown={onKeyDown}
-        onBlur={() => {
-          setRecording(false);
-          setHeld([]);
-        }}
-        style={{
-          marginTop: 12,
-          minHeight: 56,
-          padding: "0 12px",
-          borderRadius: 10,
-          background: t.panel,
-          border: `1px ${recording ? "solid" : "solid"} ${recording ? t.accent : conflict ? t.warn : t.line}`,
-          boxShadow: recording ? `0 0 0 3px ${t.accent}22` : "none",
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          cursor: "pointer",
-          outline: "none",
-          transition: "border-color 0.15s ease, box-shadow 0.15s ease",
-        }}
-      >
-        {shown.map((k, i) => (
-          <span key={`${k}-${i}`} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            {i > 0 && <span style={{ color: t.muted, fontSize: 11 }}>+</span>}
-            {chip(k, i)}
-          </span>
-        ))}
-        {recording && (
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, animation: "sr-pulse 1.2s ease-in-out infinite" }}>
-            {held.length > 0 && <span style={{ color: t.muted, fontSize: 11 }}>+</span>}
-            {chip("?", 99, true)}
-            <span style={{ fontSize: 11.5, color: t.accent, marginLeft: 4 }}>Press keys…</span>
-          </span>
-        )}
-        {!recording && shown.length === 0 && <span style={{ fontSize: 12, color: t.muted }}>Click to record</span>}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinejoin="round" aria-hidden>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="M7 9h.01M12 9h.01M17 9h.01M8 13h8" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Shortcuts</span>
         <button
-          aria-label="Clear shortcut"
-          onClick={(e) => {
-            e.stopPropagation();
-            setKeys([]);
-            setRecording(false);
+          type="button"
+          aria-label="Reset shortcuts"
+          onClick={() => {
+            setRows(DEFAULTS.map((r) => ({ ...r, keys: r.keys ? [...r.keys] : null })));
+            setRecording(null);
           }}
           style={{
             marginLeft: "auto",
-            width: 24,
-            height: 24,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            border: `1px solid ${t.line}`,
             borderRadius: 999,
-            border: "none",
+            padding: "3px 8px",
             background: "transparent",
-            color: t.muted,
+            color: dirty ? t.ink : t.muted,
+            font: "inherit",
+            fontSize: 10,
             cursor: "pointer",
-            display: "grid",
-            placeItems: "center",
-            padding: 0,
           }}
         >
-          <svg width="10" height="10" viewBox="0 0 10 10">
-            <path d="M1.5 1.5 L8.5 8.5 M8.5 1.5 L1.5 8.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M3 12a9 9 0 1 0 3-6.7" />
+            <path d="M3 4v5h5" />
           </svg>
+          Reset
         </button>
       </div>
 
-      <div style={{ marginTop: 8, minHeight: 16, fontSize: 11, color: conflict ? t.warn : recording ? t.ink2 : t.muted }}>
-        {conflict
-          ? `Conflicts with “${conflict}”. It will be reassigned.`
-          : recording
-            ? "Hold modifiers, then press a key. Esc to cancel."
-            : keys.length
-              ? "No conflicts."
-              : "No shortcut assigned."}
+      <div style={{ position: "relative", marginTop: 8 }}>
+        {rows.map((row) => {
+          const live = recording === row.id;
+          return (
+            <div key={row.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderTop: `1px solid ${t.line}` }}>
+              <span style={{ flex: 1, fontSize: 12.5 }}>{row.label}</span>
+              <button
+                type="button"
+                aria-label={live ? `Listening for ${row.label}` : row.keys ? `Change shortcut for ${row.label}` : `Set shortcut for ${row.label}`}
+                onClick={() => setRecording(live ? null : row.id)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  border: `1px solid ${live ? t.accent : t.line}`,
+                  borderRadius: 8,
+                  padding: row.keys && !live ? "3px 4px" : "4px 10px",
+                  background: live ? t.accentSoft : "transparent",
+                  color: live ? t.accent : t.ink2,
+                  font: "inherit",
+                  fontSize: 11,
+                  cursor: "pointer",
+                  boxShadow: live ? t.accentGlow : "none",
+                }}
+              >
+                {live ? (
+                  "Press keys"
+                ) : row.keys ? (
+                  row.keys.map((k) => (
+                    <span
+                      key={k}
+                      style={{
+                        minWidth: 16,
+                        textAlign: "center",
+                        padding: "2px 5px",
+                        borderRadius: 5,
+                        border: `1px solid ${t.lineStrong}`,
+                        background: t.raised,
+                        color: t.ink,
+                        fontFamily: MONO,
+                        fontSize: 11,
+                      }}
+                    >
+                      {k}
+                    </span>
+                  ))
+                ) : (
+                  "Set shortcut"
+                )}
+              </button>
+            </div>
+          );
+        })}
       </div>
 
-      <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: t.muted }}>In use</span>
-        {Object.keys(TAKEN).map((k) => (
-          <span key={k} style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, padding: "2px 6px", borderRadius: 5, border: `1px solid ${t.line}` }}>
-            {k}
-          </span>
-        ))}
+      <div style={{ position: "relative", marginTop: 8, fontSize: 11, color: t.muted }}>
+        {recording ? "Press a key combination · Esc to cancel · Backspace clears" : "Click a shortcut to change it"}
       </div>
     </div>
   );

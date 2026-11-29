@@ -1,148 +1,228 @@
 "use client";
 
-// Changelog Generator — single file, no dependencies besides React 18+.
+// Changelog — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/changelog-gen.tsx and render <ChangelogGen />.
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Kind = "Added" | "Fixed" | "Changed";
-type Commit = { hash: string; msg: string; kind: Kind };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Kind = "feat" | "fix" | "perf" | "chore";
+type Commit = { id: string; kind: Kind; hash: string; title: string; note: string; group: string };
 
 const COMMITS: Commit[] = [
-  { hash: "a3f19c2", kind: "Added", msg: "Retry with exponential backoff for webhook delivery" },
-  { hash: "9be07d4", kind: "Added", msg: "Bulk export endpoint for audit logs" },
-  { hash: "c3d82a9", kind: "Fixed", msg: "Duplicate invoice emails on plan upgrade" },
-  { hash: "7f10e6b", kind: "Fixed", msg: "Timezone drift in scheduled reports" },
-  { hash: "e2a49d0", kind: "Changed", msg: "Default API page size from 20 to 50" },
-  { hash: "18c5fb6", kind: "Changed", msg: "Rate limit headers now follow IETF draft" },
+  { id: "a", kind: "feat", hash: "a91f2c", title: "add streaming responses to chat widget", note: "Replies now appear word by word as they are written", group: "Features" },
+  { id: "b", kind: "feat", hash: "7c03be", title: "dark mode for embeds", note: "Embedded charts now match your dark theme", group: "Features" },
+  { id: "c", kind: "fix", hash: "4e88d1", title: "csv export drops last row", note: "CSV exports no longer miss the final row", group: "Fixes" },
+  { id: "d", kind: "perf", hash: "b2f7a0", title: "memoize dashboard queries", note: "Dashboards load noticeably faster", group: "Performance" },
+  { id: "e", kind: "fix", hash: "19dd4e", title: "safari date picker overflow", note: "The date picker fits on screen in Safari", group: "Fixes" },
+  { id: "f", kind: "chore", hash: "e0c6f3", title: "bump eslint to v9", note: "Tooling: eslint 9", group: "Chores" },
 ];
 
-const ORDER: Kind[] = ["Added", "Fixed", "Changed"];
+const MODES = ["Friendly", "Technical"] as const;
 
-export default function ChangelogGen({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
+export default function ChangelogGen({
+  theme = "dark",
+  accent = { h: 258, s: 0.62, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [mode, setMode] = useState<(typeof MODES)[number]>("Friendly");
+  const [on, setOn] = useState<Record<string, boolean>>({ a: true, b: true, c: true, d: true, e: true, f: false });
   const [copied, setCopied] = useState(false);
-  const [off, setOff] = useState<Record<string, boolean>>({});
-
-  const kColor = (k: Kind) => (k === "Added" ? t.ok : k === "Fixed" ? t.warn : t.accent);
-  const list = COMMITS.filter((c) => !off[c.hash]);
+  const [published, setPublished] = useState(false);
+  const picked = COMMITS.filter((c) => on[c.id]);
+  const groups = ["Features", "Fixes", "Performance", "Chores"].filter((g) => picked.some((c) => c.group === g));
 
   const markdown = [
-    "## v2.14.0 — Nov 29, 2026",
-    ...ORDER.flatMap((k) => {
-      const items = list.filter((c) => c.kind === k);
-      return items.length ? ["", `### ${k}`, ...items.map((c) => `- ${c.msg} (${c.hash})`)] : [];
-    }),
+    "## v4.3.0",
+    "",
+    ...groups.flatMap((g) => [
+      `### ${g}`,
+      ...picked.filter((c) => c.group === g).map((c) => (mode === "Friendly" ? `- ${c.note}` : `- ${c.kind}: ${c.title} (${c.hash})`)),
+      "",
+    ]),
   ].join("\n");
-
-  const copy = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(markdown).catch(() => undefined);
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1400);
-  };
 
   return (
     <div
       style={{
-        width: 380,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
         fontFamily: SANS,
-        fontSize: 12,
-        overflow: "hidden",
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 10px 16px", background: t.panel, borderBottom: `1px solid ${t.line}` }}>
-        <span style={{ fontWeight: 600, fontSize: 13 }}>Changelog</span>
-        <span style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, border: `1px solid ${t.line}`, borderRadius: 4, padding: "1px 5px" }}>
-          v2.13.2 → v2.14.0
-        </span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <rect x="4" y="5" width="16" height="15" rx="2" />
+          <path d="M8 3v4M16 3v4M4 10h16" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Release notes</span>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 1, padding: 2, borderRadius: 7, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}` }}>
+          {MODES.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMode(m)}
+              aria-pressed={mode === m}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 7px",
+                font: "inherit",
+                fontSize: 9.5,
+                cursor: "pointer",
+                background: mode === m ? t.raised : "transparent",
+                color: mode === m ? t.ink : t.muted,
+                boxShadow: mode === m ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 26, fontWeight: 640, letterSpacing: "-0.03em" }}>v4.3.0</span>
+        <span style={{ fontSize: 11, color: t.ink2 }}>minor · new features from v4.2.1</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 8, fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+        {picked.length} OF {COMMITS.length} COMMITS
+      </div>
+
+      <div style={{ position: "relative", marginTop: 6, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+        <div>
+          {COMMITS.map((c) => (
+            <label key={c.id} style={{ display: "grid", gridTemplateColumns: "14px 1fr", gap: 6, padding: "5px 0", borderTop: `1px solid ${t.line}`, cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={!!on[c.id]}
+                onChange={() => setOn((s) => ({ ...s, [c.id]: !s[c.id] }))}
+                style={{ accentColor: t.accent, marginTop: 2 }}
+              />
+              <span>
+                <span style={{ fontFamily: MONO, fontSize: 10, color: on[c.id] ? t.accent : t.muted }}>
+                  {c.kind} {c.hash}
+                </span>
+                <span style={{ display: "block", fontSize: 11, color: on[c.id] ? t.ink : t.muted, lineHeight: 1.3 }}>{c.title}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <div style={{ background: t.sunken, border: `1px solid ${t.line}`, borderRadius: 12, padding: 10 }}>
+          <div style={{ fontSize: 12, fontWeight: 650 }}>v4.3.0</div>
+          {groups.length === 0 && <div style={{ marginTop: 8, fontSize: 11, color: t.muted }}>Nothing selected.</div>}
+          {groups.map((g) => (
+            <div key={g} style={{ marginTop: 8 }}>
+              <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>{g.toUpperCase()}</div>
+              {picked
+                .filter((c) => c.group === g)
+                .map((c) => (
+                  <div key={c.id} style={{ display: "flex", gap: 6, marginTop: 4, fontSize: 11, lineHeight: 1.35, color: t.ink2 }}>
+                    <span style={{ color: t.accent }}>•</span>
+                    <span>{mode === "Friendly" ? c.note : `${c.kind}(${c.hash}) ${c.title}`}</span>
+                  </div>
+                ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 12, display: "flex", gap: 6 }}>
         <button
-          aria-label="Copy changelog as markdown"
-          onClick={copy}
+          type="button"
+          onClick={() => {
+            setOn({ a: true, b: true, c: true, d: true, e: true, f: false });
+            setPublished(false);
+            setCopied(false);
+          }}
           style={{
-            marginLeft: "auto",
-            border: `1px solid ${t.line}`,
-            background: "transparent",
-            color: copied ? t.ok : t.ink2,
-            borderRadius: 5,
-            fontFamily: MONO,
-            fontSize: 9.5,
-            padding: "3px 8px",
+            flex: 1.3,
+            height: 34,
+            border: 0,
+            borderRadius: 10,
+            background: t.accent,
+            color: t.dark ? "#140c22" : "#fff",
+            font: "inherit",
+            fontSize: 12,
+            fontWeight: 640,
             cursor: "pointer",
+            boxShadow: t.accentGlow,
           }}
         >
-          {copied ? "copied" : "copy md"}
+          ↺ Regenerate
         </button>
-      </div>
-
-      <div style={{ padding: "6px 16px 14px" }}>
-        {ORDER.map((k) => {
-          const items = COMMITS.filter((c) => c.kind === k);
-          return (
-            <div key={k} style={{ marginTop: 10 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span style={{ width: 6, height: 6, borderRadius: 2, background: kColor(k) }} />
-                <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: kColor(k) }}>{k}</span>
-                <span style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted }}>{items.filter((c) => !off[c.hash]).length}</span>
-              </div>
-              {items.map((c) => {
-                const skipped = off[c.hash];
-                return (
-                  <button
-                    key={c.hash}
-                    aria-label={`${skipped ? "Include" : "Exclude"} commit ${c.hash}`}
-                    onClick={() => setOff((s) => ({ ...s, [c.hash]: !s[c.hash] }))}
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "50px 1fr",
-                      gap: 8,
-                      width: "100%",
-                      textAlign: "left",
-                      border: "none",
-                      background: "transparent",
-                      color: "inherit",
-                      font: "inherit",
-                      padding: "5px 0",
-                      cursor: "pointer",
-                      opacity: skipped ? 0.4 : 1,
-                      textDecoration: skipped ? "line-through" : "none",
-                    }}
-                  >
-                    <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted }}>{c.hash}</span>
-                    <span style={{ fontSize: 11.5, color: t.ink2, lineHeight: 1.4 }}>{c.msg}</span>
-                  </button>
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-
-      <div style={{ padding: "8px 16px", borderTop: `1px solid ${t.line}`, background: t.panel, fontFamily: MONO, fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-        {list.length} of {COMMITS.length} commits included · tap a line to exclude
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(markdown);
+            setCopied(true);
+          }}
+          style={quiet(t)}
+        >
+          {copied ? "Copied" : "Copy Markdown"}
+        </button>
+        <button type="button" onClick={() => setPublished(true)} style={quiet(t)}>
+          {published ? "Published" : "Publish"}
+        </button>
       </div>
     </div>
   );
+}
+
+function quiet(t: ReturnType<typeof kit>): CSSProperties {
+  return {
+    flex: 1,
+    height: 34,
+    borderRadius: 10,
+    border: `1px solid ${t.lineStrong}`,
+    background: t.dark ? "rgba(255,255,255,0.03)" : t.raised,
+    color: t.ink,
+    font: "inherit",
+    fontSize: 11,
+    cursor: "pointer",
+  };
 }

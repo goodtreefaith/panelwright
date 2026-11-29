@@ -5,152 +5,243 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-
-const LIMIT = 200000;
-const WARN_AT = 0.8;
-
-type Seg = { key: string; label: string; tokens: number };
-
-const SEGS: Seg[] = [
-  { key: "system", label: "System", tokens: 4200 },
-  { key: "prompt", label: "Prompt", tokens: 38600 },
-  { key: "history", label: "History", tokens: 96400 },
-  { key: "completion", label: "Completion", tokens: 22800 },
-];
-
-export default function ContextWindow({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<string | null>(null);
-
-  const colors: Record<string, string> = {
-    system: t.ink2,
-    prompt: t.accent,
-    history: t.warn,
-    completion: t.ok,
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
+}
 
-  const used = SEGS.reduce((a, s) => a + s.tokens, 0);
-  const pct = (used / (LIMIT || 1)) * 100;
-  const over = used / (LIMIT || 1) >= WARN_AT;
-  const fmt = (n: number) => n.toLocaleString("en-US");
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const LIMITS = [8000, 32000, 128000] as const;
+
+function k(n: number) {
+  if (n >= 10000) return `${Math.round(n / 1000)}k`;
+  if (n >= 1000) return `${(Math.round(n / 100) / 10).toFixed(1)}k`;
+  return String(n);
+}
+
+export default function ContextWindow({
+  theme = "dark",
+  accent = { h: 194, s: 0.77, v: 0.95 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [limit, setLimit] = useState<(typeof LIMITS)[number]>(32000);
+  const [chunks, setChunks] = useState(8);
+  const [turns, setTurns] = useState(18);
+  const [summarise, setSummarise] = useState(false);
+  const [schemas, setSchemas] = useState(true);
+  const [reserve, setReserve] = useState(4000);
+
+  const system = 1100;
+  const tools = schemas ? 2300 : 400;
+  const docs = chunks * 1500;
+  const history = Math.round(turns * 600 * (summarise ? 0.4 : 1));
+  const output = reserve;
+  const parts = [
+    { name: "System", n: system, o: 1 },
+    { name: "Tools", n: tools, o: 0.72 },
+    { name: "Docs", n: docs, o: 0.5 },
+    { name: "History", n: history, o: 0.34 },
+    { name: "Output", n: output, o: 0.9 },
+  ];
+  const used = parts.reduce((a, p) => a + p.n, 0);
+  const free = Math.max(0, limit - used);
+  const over = Math.max(0, used - limit);
+  const pct = Math.round((Math.min(used, limit) / (limit || 1)) * 100);
 
   return (
     <div
       style={{
-        width: 380,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
         fontFamily: SANS,
-        fontSize: 12,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontWeight: 600, fontSize: 13 }}>Context window</span>
-        <span style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, border: `1px solid ${t.line}`, borderRadius: 4, padding: "1px 5px" }}>
-          200K
-        </span>
-      </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 70% at 50% 110%, ${t.accent}18, transparent 55%)`, pointerEvents: "none" }} />
+      )}
 
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 14 }}>
-        <span style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums", color: over ? t.warn : t.ink }}>
-          {pct.toFixed(1)}%
-        </span>
-        <span style={{ fontFamily: MONO, fontSize: 11, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-          {fmt(used)} / {fmt(LIMIT)} tokens
-        </span>
-      </div>
-
-      <div style={{ position: "relative", marginTop: 14 }}>
-        <div style={{ display: "flex", height: 18, borderRadius: 6, overflow: "hidden", background: t.panel, border: `1px solid ${t.line}`, gap: 1 }}>
-          {SEGS.map((s) => (
-            <div
-              key={s.key}
-              onMouseEnter={() => setHover(s.key)}
-              onMouseLeave={() => setHover(null)}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinejoin="round" aria-hidden>
+          <path d="M12 3 4 7.5 12 12l8-4.5L12 3Z" />
+          <path d="m4 12 8 4.5L20 12M4 16.5 12 21l8-4.5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Context window</span>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 1, padding: 2, borderRadius: 7, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}` }}>
+          {LIMITS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setLimit(n)}
+              aria-pressed={limit === n}
               style={{
-                width: `${(s.tokens / (LIMIT || 1)) * 100}%`,
-                background: colors[s.key],
-                opacity: hover && hover !== s.key ? 0.35 : 0.9,
-                transition: "opacity .12s",
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 7px",
+                font: "inherit",
+                fontSize: 9.5,
+                cursor: "pointer",
+                background: limit === n ? t.raised : "transparent",
+                color: limit === n ? t.ink : t.muted,
+                boxShadow: limit === n ? `0 1px 0 ${t.lineStrong}` : "none",
               }}
-            />
+            >
+              {k(n)}
+            </button>
           ))}
         </div>
-        <div style={{ position: "absolute", left: `${WARN_AT * 100}%`, top: -5, bottom: -5, width: 0, borderLeft: `1.5px dashed ${t.bad}` }} />
-        <div
-          style={{
-            position: "absolute",
-            left: `${WARN_AT * 100}%`,
-            top: 28,
-            transform: "translateX(-50%)",
-            fontFamily: MONO,
-            fontSize: 9,
-            color: t.bad,
-            whiteSpace: "nowrap",
-          }}
-        >
-          80% warn
+      </div>
+
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 6 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{Math.round(used / 1000)}k</span>
+        <span style={{ fontSize: 12, color: t.ink2 }}>of {k(limit)} tokens</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 8, height: 14, borderRadius: 4, background: t.raised, display: "flex", overflow: "hidden" }}>
+        {parts.map((p) => (
+          <div
+            key={p.name}
+            style={{
+              width: `${(p.n / (limit || 1)) * 100}%`,
+              background: t.accent,
+              opacity: p.o,
+              boxShadow: p.name === "Output" ? t.accentGlow : "none",
+            }}
+          />
+        ))}
+        {free > 0 && (
+          <div
+            style={{
+              flex: 1,
+              backgroundImage: `repeating-linear-gradient(135deg, ${t.lineStrong} 0 1px, transparent 1px 4px)`,
+            }}
+          />
+        )}
+      </div>
+      <div style={{ position: "relative", marginTop: 4, display: "flex", justifyContent: "space-between", fontSize: 10.5, color: over ? t.bad : t.muted }}>
+        <span>{over ? "over the window" : `${pct}% used`}</span>
+        <span>{over ? `${k(over)} over` : `${k(free)} free`}</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 8, display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 12px" }}>
+        {parts.map((p) => (
+          <span key={p.name} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: t.ink2 }}>
+            <i style={{ width: 7, height: 7, borderRadius: 2, background: t.accent, opacity: p.o }} />
+            {p.name} <b style={{ color: t.ink, fontWeight: 620, fontFamily: MONO }}>{k(p.n)}</b>
+          </span>
+        ))}
+      </div>
+
+      <div style={{ position: "relative", marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+        <Stepper t={t} label="Retrieved chunks" value={chunks} set={(n) => setChunks(Math.max(0, Math.min(16, n)))} />
+        <Stepper t={t} label="Chat turns" value={turns} set={(n) => setTurns(Math.max(0, Math.min(40, n)))} />
+        <Toggle t={t} label="Summarise old turns" on={summarise} set={setSummarise} />
+        <Toggle t={t} label="Tool schemas" on={schemas} set={setSchemas} />
+        <div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}>
+            <span>Output reserve</span>
+            <span style={{ fontFamily: MONO, color: t.ink2 }}>{k(reserve)}</span>
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={8000}
+            step={200}
+            value={reserve}
+            onChange={(e) => setReserve(Number(e.target.value))}
+            aria-label="Output reserve"
+            style={{ width: "100%", marginTop: 6, accentColor: t.accent }}
+          />
+          <div aria-hidden style={{ height: 6, marginTop: -14, borderRadius: 3, pointerEvents: "none", backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 6px)`, opacity: 0.7 }} />
         </div>
       </div>
 
-      <div style={{ display: "grid", gap: 0, marginTop: 36 }}>
-        {SEGS.map((s) => (
-          <div
-            key={s.key}
-            onMouseEnter={() => setHover(s.key)}
-            onMouseLeave={() => setHover(null)}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "10px 1fr auto 44px",
-              alignItems: "center",
-              gap: 8,
-              padding: "7px 0",
-              borderTop: `1px solid ${t.line}`,
-              opacity: hover && hover !== s.key ? 0.5 : 1,
-            }}
-          >
-            <span style={{ width: 8, height: 8, borderRadius: 2, background: colors[s.key] }} />
-            <span style={{ fontSize: 11.5 }}>{s.label}</span>
-            <span style={{ fontFamily: MONO, fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>{fmt(s.tokens)}</span>
-            <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
-              {((s.tokens / (LIMIT || 1)) * 100).toFixed(1)}%
-            </span>
-          </div>
-        ))}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            padding: "8px 0 0",
-            borderTop: `1px solid ${t.line}`,
-            fontFamily: MONO,
-            fontSize: 10.5,
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          <span style={{ color: t.muted }}>remaining</span>
-          <span style={{ color: over ? t.warn : t.ok }}>{fmt(LIMIT - used)}</span>
-        </div>
+      <div style={{ position: "relative", marginTop: 8, textAlign: "center", fontSize: 11.5, color: over ? t.bad : t.ok }}>
+        {over ? `Trim ${k(over)} to fit` : "Everything fits"}
       </div>
+    </div>
+  );
+}
+
+function Stepper({ t, label, value, set }: { t: ReturnType<typeof kit>; label: string; value: number; set: (n: number) => void }) {
+  const btn = {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    border: `1px solid ${t.line}`,
+    background: t.raised,
+    color: t.ink,
+    font: "inherit",
+    cursor: "pointer",
+  } as const;
+  return (
+    <div style={{ display: "flex", alignItems: "center" }}>
+      <span style={{ fontSize: 12.5 }}>{label}</span>
+      <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+        <button type="button" aria-label={`Less ${label}`} onClick={() => set(value - 1)} style={btn}>–</button>
+        <span style={{ fontFamily: MONO, fontSize: 12, width: 18, textAlign: "center", fontVariantNumeric: "tabular-nums" }}>{value}</span>
+        <button type="button" aria-label={`More ${label}`} onClick={() => set(value + 1)} style={btn}>+</button>
+      </span>
+    </div>
+  );
+}
+
+function Toggle({ t, label, on, set }: { t: ReturnType<typeof kit>; label: string; on: boolean; set: (v: boolean) => void }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center" }}>
+      <span style={{ fontSize: 12.5 }}>{label}</span>
+      <button
+        type="button"
+        aria-pressed={on}
+        onClick={() => set(!on)}
+        style={{
+          marginLeft: "auto",
+          width: 34,
+          height: 18,
+          borderRadius: 99,
+          border: 0,
+          background: on ? t.accent : t.raised,
+          position: "relative",
+          cursor: "pointer",
+          boxShadow: on ? t.accentGlow : "none",
+        }}
+      >
+        <span style={{ position: "absolute", top: 2, left: on ? 16 : 2, width: 14, height: 14, borderRadius: 99, background: "#fff" }} />
+      </button>
     </div>
   );
 }

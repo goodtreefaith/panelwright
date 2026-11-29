@@ -3,170 +3,143 @@
 // Incoming Call — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/incoming-call.tsx and render <IncomingCall />.
 
-import { useEffect, useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type CallState = "ringing" | "connected" | "declined";
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-
-function PhoneIcon({ rotate = 0 }: { rotate?: number }) {
+function Ico({ c, size = 14, children }: { c: string; size?: number; children: ReactNode }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${rotate}deg)` }}>
-      <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
     </svg>
   );
 }
 
-export default function IncomingCall({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [state, setState] = useState<CallState>("ringing");
-  const [secs, setSecs] = useState(0);
+type Phase = "ring" | "talk" | "declined" | "note";
 
-  useEffect(() => {
-    if (state !== "connected") return;
-    const id = setInterval(() => setSecs((s) => s + 1), 1000);
-    return () => clearInterval(id);
-  }, [state]);
+export default function IncomingCall({
+  theme = "dark",
+  accent = { h: 345, s: 0.64, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [phase, setPhase] = useState<Phase>("ring");
+  const [draft, setDraft] = useState("");
+  const [sent, setSent] = useState("");
+  const wash = `hsl(${accent.h} ${accent.s * 100}% 55% / 0.28)`;
 
-  const reset = () => {
-    setSecs(0);
-    setState("ringing");
-  };
-
-  const circle = (bg: string): React.CSSProperties => ({
-    width: 52,
-    height: 52,
-    borderRadius: 999,
-    border: 0,
-    background: bg,
-    display: "grid",
-    placeItems: "center",
-    cursor: "pointer",
-    boxShadow: `0 8px 18px -8px ${bg}`,
-  });
+  const reset = () => { setPhase("ring"); setDraft(""); setSent(""); };
 
   return (
     <div
       style={{
-        width: 300,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
-        textAlign: "center",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-        {state === "ringing" ? "Incoming video call" : state === "connected" ? "Connected" : "Call ended"}
-      </div>
-
-      <div style={{ position: "relative", width: 84, height: 84, margin: "18px auto 0" }}>
-        {state === "ringing" &&
-          [0, 1].map((i) => (
-            <span
-              key={i}
-              style={{
-                position: "absolute",
-                inset: 0,
-                borderRadius: 999,
-                border: `2px solid ${t.ok}`,
-                animation: `icring 1.8s ease-out ${i * 0.9}s infinite`,
-              }}
-            />
-          ))}
-        <div
-          style={{
-            position: "absolute",
-            inset: 6,
-            borderRadius: 999,
-            background: "hsl(18 62% 54%)",
-            color: "#fff",
-            display: "grid",
-            placeItems: "center",
-            fontSize: 22,
-            fontWeight: 700,
-            boxShadow: `0 0 0 3px ${t.bg}, 0 0 0 4px ${t.line}`,
-          }}
-        >
-          NO
-        </div>
-      </div>
-
-      <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 14 }}>Nadia Okafor</div>
-      <div style={{ fontSize: 11, color: t.muted, marginTop: 2 }}>Product Design · Lagos</div>
-
-      {state === "ringing" && (
-        <div style={{ display: "flex", justifyContent: "center", gap: 44, marginTop: 20 }}>
-          <div>
-            <button aria-label="Decline call" onClick={() => setState("declined")} style={circle(t.bad)}>
-              <PhoneIcon rotate={135} />
-            </button>
-            <div style={{ fontSize: 10, color: t.muted, marginTop: 6 }}>Decline</div>
-          </div>
-          <div>
-            <button aria-label="Accept call" onClick={() => setState("connected")} style={{ ...circle(t.ok), animation: "icshake 1.6s ease-in-out infinite" }}>
-              <PhoneIcon />
-            </button>
-            <div style={{ fontSize: 10, color: t.muted, marginTop: 6 }}>Accept</div>
+      <style>{`@keyframes ic-pulse { 0% { transform: scale(0.86); opacity: .55; } 100% { transform: scale(1.18); opacity: 0; } }`}</style>
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(70% 45% at 50% 108%, ${wash}, transparent 70%)` }} />}
+      <div style={{ position: "relative", textAlign: "center" }}>
+        <div style={{ position: "relative", width: 92, height: 92, margin: "8px auto 0" }}>
+          {phase === "ring" && (
+            <span aria-hidden style={{ position: "absolute", inset: 6, borderRadius: 99, border: `1px solid ${t.accent}`, animation: "ic-pulse 1.6s ease-out infinite" }} />
+          )}
+          <svg width="92" height="92" viewBox="0 0 92 92" aria-hidden style={{ position: "absolute", inset: 0 }}>
+            {Array.from({ length: 28 }, (_, i) => {
+              const a = (i / 28) * Math.PI * 2;
+              return <circle key={i} cx={46 + Math.cos(a) * 40} cy={46 + Math.sin(a) * 40} r="1.15" fill={t.accent} opacity={0.45 + (i % 3) * 0.15} />;
+            })}
+          </svg>
+          <div style={{ position: "absolute", inset: 18, borderRadius: 99, background: `linear-gradient(180deg, ${t.accent}, hsl(${accent.h} ${accent.s * 100}% 42%))`, color: "#fff", display: "grid", placeItems: "center", fontSize: 26, fontWeight: 680, boxShadow: t.accentGlow }}>
+            M
           </div>
         </div>
-      )}
-
-      {state === "connected" && (
-        <div style={{ marginTop: 18 }}>
-          <div style={{ fontSize: 26, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ok }}>{fmt(secs)}</div>
-          <button
-            aria-label="End call"
-            onClick={() => setState("declined")}
-            style={{ ...circle(t.bad), margin: "12px auto 0", width: 44, height: 44 }}
-          >
-            <PhoneIcon rotate={135} />
-          </button>
+        <div style={{ marginTop: 8, fontSize: 16, fontWeight: 720, letterSpacing: "-0.02em" }}>Maya Chen</div>
+        <div style={{ marginTop: 2, fontSize: 12.5, color: t.ink2 }}>
+          {phase === "ring" && "Incoming video call"}
+          {phase === "talk" && "Connected"}
+          {phase === "declined" && "Call declined"}
+          {phase === "note" && (sent ? "Message sent" : "Reply with a message")}
         </div>
-      )}
 
-      {state === "declined" && (
-        <div style={{ marginTop: 18 }}>
-          <div style={{ fontSize: 11.5, color: t.ink2 }}>{secs > 0 ? `Call lasted ${fmt(secs)}` : "You declined the call"}</div>
-          <button
-            onClick={reset}
-            style={{
-              marginTop: 12,
-              border: `1px solid ${t.line}`,
-              background: "transparent",
-              color: t.ink2,
-              borderRadius: 7,
-              padding: "6px 12px",
-              fontSize: 10.5,
-              fontFamily: MONO,
-              cursor: "pointer",
-            }}
-          >
-            ring again
+        {phase === "note" ? (
+          <div style={{ marginTop: 14, textAlign: "left" }}>
+            {sent ? (
+              <div style={{ fontSize: 13, color: t.ink2, textAlign: "center" }}>&ldquo;{sent}&rdquo;</div>
+            ) : (
+              <>
+                <div style={{ position: "relative" }}>
+                  {draft === "" && <span style={{ position: "absolute", left: 12, top: 11, color: t.muted, fontSize: 13, pointerEvents: "none" }}>I&apos;ll call you back</span>}
+                  <input value={draft} onChange={(e) => setDraft(e.target.value.slice(0, 120))} aria-label="Reply" style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${t.line}`, background: t.sunken, color: t.ink, borderRadius: 12, padding: "10px 12px", font: "inherit", fontSize: 13, outline: "none" }} />
+                </div>
+                <button disabled={draft.trim() === ""} onClick={() => setSent(draft.trim())} style={{ marginTop: 8, width: "100%", height: 38, border: 0, borderRadius: 12, background: t.accent, color: "#fff", font: "inherit", fontWeight: 650, cursor: "pointer", opacity: draft.trim() ? 1 : 0.45 }}>
+                  Send
+                </button>
+              </>
+            )}
+            <button onClick={reset} style={{ marginTop: 8, width: "100%", border: 0, background: "transparent", color: t.muted, font: "inherit", fontSize: 12, cursor: "pointer" }}>Back to call</button>
+          </div>
+        ) : phase === "ring" ? (
+          <>
+            <div style={{ marginTop: 16, display: "flex", alignItems: "center", height: 52, borderRadius: 999, border: `1px solid ${t.line}`, background: `linear-gradient(90deg, ${t.bad}24, transparent 42%, transparent 58%, ${t.ok}24)`, padding: "0 8px" }}>
+              <button onClick={() => setPhase("declined")} style={{ flex: 1, border: 0, background: "transparent", color: t.bad, font: "inherit", fontSize: 13, fontWeight: 650, cursor: "pointer" }}>
+                ‹ Decline
+              </button>
+              <button aria-label="Answer" onClick={() => setPhase("talk")} style={{ width: 48, height: 48, borderRadius: 99, border: 0, background: "#f5f5f4", color: "#141414", cursor: "pointer", display: "grid", placeItems: "center", boxShadow: "0 8px 16px rgba(0,0,0,0.35)" }}>
+                <Ico c="#141414" size={18}><path d="M8 3.5h3l1.4 3.6-2 1.4a12 12 0 0 0 5.1 5.1l1.4-2L20.5 13v3a2 2 0 0 1-2.2 2A15 15 0 0 1 5 5.7 2 2 0 0 1 7 3.5z" /></Ico>
+              </button>
+              <button onClick={() => setPhase("talk")} style={{ flex: 1, border: 0, background: "transparent", color: t.ok, font: "inherit", fontSize: 13, fontWeight: 650, cursor: "pointer" }}>
+                Answer ›
+              </button>
+            </div>
+            <button onClick={() => setPhase("note")} style={{ marginTop: 12, border: 0, background: "transparent", color: t.ink2, font: "inherit", fontSize: 12.5, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <span style={{ width: 6, height: 6, borderRadius: 99, background: t.accent }} />
+              Reply with a message
+            </button>
+          </>
+        ) : (
+          <button onClick={reset} style={{ marginTop: 16, height: 40, padding: "0 16px", borderRadius: 999, border: `1px solid ${t.line}`, background: t.raised, color: t.ink, font: "inherit", fontSize: 13, fontWeight: 650, cursor: "pointer" }}>
+            {phase === "talk" ? "Hang up" : "Call back"}
           </button>
-        </div>
-      )}
-
-      <style>{`@keyframes icring{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.5);opacity:0}}@keyframes icshake{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(-10deg)}20%,40%{transform:rotate(10deg)}}`}</style>
+        )}
+      </div>
     </div>
   );
 }

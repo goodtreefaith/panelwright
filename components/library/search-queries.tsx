@@ -5,178 +5,258 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Query = { q: string; volume: number; ctr: number; zero: boolean };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const QUERIES: Query[] = [
-  { q: "export to csv", volume: 1842, ctr: 71.4, zero: false },
-  { q: "invite teammate", volume: 1316, ctr: 64.9, zero: false },
-  { q: "sso okta setup", volume: 904, ctr: 58.2, zero: false },
-  { q: "dark mode", volume: 688, ctr: 0, zero: true },
-  { q: "api rate limits", volume: 612, ctr: 49.6, zero: false },
-  { q: "invoice pdf", volume: 547, ctr: 12.3, zero: false },
-  { q: "slack integration", volume: 431, ctr: 66.0, zero: false },
-  { q: "bulk delete", volume: 376, ctr: 0, zero: true },
+const QUERIES = [
+  { q: "react dashboard widgets", clicks: 1840, ctr: 8.6, pos: 3.1, move: 1.3 },
+  { q: "saas analytics components", clicks: 1120, ctr: 5.9, pos: 4.8, move: -0.2 },
+  { q: "oversight widgets", clicks: 980, ctr: 75.4, pos: 1.0, move: 0 },
+  { q: "tailwind kpi card", clicks: 410, ctr: 1.8, pos: 7.9, move: 1.4 },
+  { q: "react gauge chart", clicks: 360, ctr: 5.6, pos: 5.2, move: -0.8 },
+  { q: "notification toast ui", clicks: 210, ctr: 1.4, pos: 11.4, move: -1.3 },
 ];
 
-export default function SearchQueries({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [onlyZero, setOnlyZero] = useState(false);
-  const [hover, setHover] = useState<string | null>(null);
+function compact(n: number) {
+  if (n >= 1000) {
+    const v = n / 1000;
+    return `${v.toFixed(v >= 10 ? 0 : 1)}k`;
+  }
+  return n.toLocaleString();
+}
 
-  const rows = QUERIES.filter((r) => !onlyZero || r.zero);
-  const totalVol = QUERIES.reduce((a, r) => a + r.volume, 0);
-  const zeroVol = QUERIES.filter((r) => r.zero).reduce((a, r) => a + r.volume, 0);
-  const max = Math.max(...QUERIES.map((r) => r.volume), 1);
-  const zeroRate = (zeroVol / (totalVol || 1)) * 100;
+function impressions(clicks: number, ctr: number) {
+  return Math.round(clicks / ((ctr || 1) / 100));
+}
+
+export default function SearchQueries({
+  theme = "dark",
+  accent = { h: 192, s: 0.67, v: 0.91 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [mode, setMode] = useState<"Clicks" | "Impressions">("Clicks");
+  const [q, setQ] = useState("");
+  const [onlyOpp, setOnlyOpp] = useState(false);
+
+  const rows = QUERIES.map((row) => ({
+    ...row,
+    impressions: impressions(row.clicks, row.ctr),
+    opp: row.ctr < 3 && row.pos > 5,
+  })).filter((row) => {
+    const matches = row.q.includes(q.trim().toLowerCase());
+    return matches && (!onlyOpp || row.opp);
+  });
+
+  const total = rows.reduce((a, row) => a + (mode === "Clicks" ? row.clicks : row.impressions), 0);
+  const room = rows.filter((row) => row.opp).length;
 
   return (
     <div
       style={{
-        width: 356,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            In-app search · 7 days
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
-            <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{totalVol.toLocaleString()}</span>
-            <span style={{ fontSize: 11.5, color: t.muted }}>searches</span>
-          </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="11" cy="11" r="6" />
+          <path d="M16 16l4 4" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Search queries</span>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            gap: 1,
+            padding: 2,
+            borderRadius: 7,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {(["Clicks", "Impressions"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => setMode(m)}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 7px",
+                font: "inherit",
+                fontSize: 9.5,
+                cursor: "pointer",
+                background: mode === m ? t.raised : "transparent",
+                color: mode === m ? t.ink : t.muted,
+                boxShadow: mode === m ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {m}
+            </button>
+          ))}
         </div>
-        <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Zero results</div>
-          <div style={{ fontSize: 15, fontWeight: 600, marginTop: 3, color: zeroRate > 10 ? t.bad : t.warn, fontVariantNumeric: "tabular-nums" }}>
-            {zeroRate.toFixed(1)}%
-          </div>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", alignItems: "baseline", gap: 6, marginTop: 12 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          {total.toLocaleString()}
+        </span>
+        <span style={{ fontSize: 12.5, color: t.ink2 }}>{mode === "Clicks" ? "clicks" : "impressions"}</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 2, fontSize: 11.5, color: t.muted }}>
+        From {rows.length} {rows.length === 1 ? "query" : "queries"} · {room} with room to grow
+      </div>
+
+      <div style={{ position: "relative", display: "flex", gap: 8, marginTop: 12 }}>
+        <div style={{ position: "relative", flex: 1 }}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={t.muted} strokeWidth="2" style={{ position: "absolute", left: 8, top: 8 }} aria-hidden>
+            <circle cx="11" cy="11" r="6" />
+            <path d="M16 16l4 4" />
+          </svg>
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Filter queries"
+            aria-label="Filter queries"
+            style={{
+              width: "100%",
+              boxSizing: "border-box",
+              background: t.sunken,
+              border: `1px solid ${t.line}`,
+              borderRadius: 8,
+              padding: "7px 8px 7px 26px",
+              color: t.ink,
+              font: "inherit",
+              fontSize: 11.5,
+              outline: "none",
+            }}
+          />
         </div>
+        <button
+          type="button"
+          aria-pressed={onlyOpp}
+          onClick={() => setOnlyOpp((v) => !v)}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            borderRadius: 8,
+            border: `1px solid ${onlyOpp ? t.accent : t.line}`,
+            background: onlyOpp ? t.accentSoft : "transparent",
+            color: onlyOpp ? t.accent : t.ink2,
+            font: "inherit",
+            fontSize: 11,
+            padding: "0 8px",
+            cursor: "pointer",
+          }}
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+            <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
+          </svg>
+          Opportunities
+        </button>
       </div>
 
-      <div style={{ display: "flex", gap: 2, background: t.panel, padding: 2, borderRadius: 7, marginTop: 12, width: "fit-content" }}>
-        {([false, true] as const).map((z) => (
-          <button
-            key={String(z)}
-            aria-label={z ? "Show only zero-result queries" : "Show all queries"}
-            onClick={() => setOnlyZero(z)}
-            style={{
-              border: 0,
-              borderRadius: 5,
-              padding: "3px 9px",
-              fontSize: 10,
-              fontFamily: MONO,
-              cursor: "pointer",
-              background: onlyZero === z ? t.bg : "transparent",
-              color: onlyZero === z ? t.ink : t.muted,
-              boxShadow: onlyZero === z ? "0 1px 2px rgba(0,0,0,.08)" : "none",
-            }}
-          >
-            {z ? "zero-result" : "all"}
-          </button>
-        ))}
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          marginTop: 12,
-          paddingBottom: 6,
-          borderBottom: `1px solid ${t.line}`,
-          fontSize: 9.5,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          fontFamily: MONO,
-          color: t.muted,
-        }}
-      >
-        <span style={{ flex: 1 }}>Query</span>
-        <span style={{ width: 52, textAlign: "right" }}>Volume</span>
-        <span style={{ width: 48, textAlign: "right" }}>CTR</span>
-      </div>
-
-      {rows.map((r) => {
-        const active = hover === r.q;
-        return (
-          <div
-            key={r.q}
-            onMouseEnter={() => setHover(r.q)}
-            onMouseLeave={() => setHover(null)}
-            style={{
-              padding: "7px 6px 6px",
-              margin: "0 -6px",
-              borderBottom: `1px solid ${t.line}`,
-              background: active ? t.panel : "transparent",
-              transition: "background .12s ease",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ fontFamily: MONO, fontSize: 11, color: t.ink, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {r.q}
-              </span>
-              {r.zero && (
-                <span
-                  style={{
-                    fontFamily: MONO,
-                    fontSize: 8.5,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
-                    color: t.bad,
-                    background: `${t.bad}14`,
-                    border: `1px solid ${t.bad}40`,
-                    padding: "0 4px",
-                    borderRadius: 4,
-                  }}
-                >
-                  0 results
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 6, marginTop: 10 }}>
+        {rows.length === 0 && (
+          <div style={{ padding: "16px 8px", textAlign: "center", color: t.muted, fontSize: 12 }}>No queries match.</div>
+        )}
+        {rows.map((row) => {
+          const metric = mode === "Clicks" ? row.clicks : row.impressions;
+          const improved = row.move > 0;
+          return (
+            <div
+              key={row.q}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "1fr auto",
+                gap: 8,
+                padding: "8px 10px",
+                borderRadius: 10,
+                background: row.opp ? t.accentSoft : t.sunken,
+                border: `1px solid ${t.line}`,
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 12.5, fontWeight: 600 }}>{row.q}</div>
+                <div style={{ marginTop: 2, fontSize: 10.5, color: t.muted, fontFamily: MONO }}>
+                  CTR {row.ctr.toFixed(1)}%
+                  <span style={{ marginLeft: 8 }}>
+                    Position {row.pos.toFixed(1)}
+                    {row.move !== 0 && (
+                      <span style={{ color: improved ? t.ok : t.bad }}>
+                        {" "}
+                        {improved ? "↑" : "↓"} {Math.abs(row.move).toFixed(1)}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                {row.opp && (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill={t.accent} aria-label="Opportunity">
+                    <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
+                  </svg>
+                )}
+                <span style={{ fontFamily: MONO, fontSize: 13, fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>
+                  {compact(metric)}
                 </span>
-              )}
-              <span style={{ width: 52, textAlign: "right", fontFamily: MONO, fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
-                {r.volume.toLocaleString()}
-              </span>
-              <span
-                style={{
-                  width: 48,
-                  textAlign: "right",
-                  fontFamily: MONO,
-                  fontSize: 10.5,
-                  color: r.zero ? t.muted : r.ctr < 20 ? t.warn : t.ink2,
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                {r.zero ? "—" : `${r.ctr.toFixed(1)}%`}
-              </span>
+              </div>
             </div>
-            <div style={{ height: 3, borderRadius: 999, background: t.line, marginTop: 6, overflow: "hidden" }}>
-              <div style={{ width: `${(r.volume / max) * 100}%`, height: "100%", background: r.zero ? t.bad : t.accent, opacity: active ? 1 : 0.6, borderRadius: 999 }} />
-            </div>
-          </div>
-        );
-      })}
-
-      <div style={{ marginTop: 11, fontSize: 10.5, color: t.muted }}>
-        <b style={{ color: t.bad, fontWeight: 600 }}>{zeroVol.toLocaleString()}</b> searches found nothing. Top gap: <span style={{ fontFamily: MONO, color: t.ink2 }}>dark mode</span>
+          );
+        })}
       </div>
     </div>
   );

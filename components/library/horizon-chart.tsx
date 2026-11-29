@@ -3,132 +3,238 @@
 // Horizon Chart — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/horizon-chart.tsx and render <HorizonChart />.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-type Row = { label: string; data: number[] };
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const N = 36;
-const BANDS = 3;
-const BAND_SIZE = 12; // °C anomaly per band → ±36 range
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-// Deterministic monthly temperature anomaly series (°C × 10-ish scale).
-const make = (phase: number, amp: number, drift: number): number[] =>
-  Array.from({ length: N }, (_, i) =>
-    Math.round(Math.sin(i / 3.1 + phase) * amp + Math.cos(i / 1.7 + phase * 2) * (amp / 3) + (i - N / 2) * drift),
-  );
+const N = 48;
+const SCALE = 81;
+const REGIONS = ["us-east", "us-west", "eu-central", "ap-south", "sa-east", "af-south"];
 
-const ROWS: Row[] = [
-  { label: "Manila", data: make(0.4, 15, 0.35) },
-  { label: "Seoul", data: make(1.9, 24, 0.12) },
-  { label: "Nairobi", data: make(3.1, 11, -0.2) },
-  { label: "Oslo", data: make(5.0, 28, 0.25) },
-];
+function build(seed: number, amp: number, phase: number, spikeAt?: number, spike = 0, dipAt?: number, dip = 0) {
+  return Array.from({ length: N }, (_, i) => {
+    const t = i / (N - 1);
+    let v =
+      Math.sin(t * Math.PI * 2 * 1.3 + phase) * amp * 0.55 +
+      Math.sin(t * Math.PI * 4.2 + phase * 1.4 + seed) * amp * 0.28 +
+      Math.exp(-((t - 0.58) ** 2) / 0.028) * amp * 0.4;
+    if (spikeAt !== undefined) v += spike * Math.exp(-((i - spikeAt) ** 2) / 7);
+    if (dipAt !== undefined) v -= dip * Math.exp(-((i - dipAt) ** 2) / 14);
+    return v;
+  });
+}
 
-export default function HorizonChart({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
+function clock(i: number) {
+  const mins = Math.round((i / (N - 1)) * (23 * 60 + 45));
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+export default function HorizonChart({
+  theme = "dark",
+  accent = { h: 17, s: 0.84, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100) => `hsl(${accent.h} ${s}% ${l}%)`;
+  const [bands, setBands] = useState(3);
   const [hover, setHover] = useState<number | null>(null);
 
-  const W = 310;
-  const left = 54;
-  const rowH = 28;
-  const gap = 6;
-  const iw = W - left;
-  const H = ROWS.length * (rowH + gap) + 14;
-  const x = (i: number) => left + (i / (N - 1)) * iw;
-  const POS = "#4b5bd6";
-  const NEG = "#c0453a";
+  const series = useMemo(() => {
+    const raw = [
+      build(1, 18, 0.2),
+      build(2, 16, 1.1),
+      build(3, 22, 2.2),
+      build(4, 14, 0.4, 33, 70),
+      build(5, 15, 1.6),
+      build(6, 10, 2.8, undefined, 0, 24, 36),
+    ];
+    const south = raw[3] ?? [];
+    const peak = Math.max(...south.map((v) => Math.abs(v)), 1);
+    raw[3] = south.map((v) => (v / peak) * 80);
+    raw[3][33] = 80;
+    return raw.map((row) => row.map((v) => Math.max(-SCALE, Math.min(SCALE, v))));
+  }, []);
 
-  const bandPath = (data: number[], band: number, sign: 1 | -1, base: number): string => {
-    const pts = data.map((v, i) => {
-      const m = sign * v;
-      const f = Math.min(Math.max(m - band * BAND_SIZE, 0), BAND_SIZE) / BAND_SIZE;
-      return `${x(i).toFixed(1)},${(base - f * rowH).toFixed(1)}`;
+  let worst = { region: "ap-south", i: 33, v: 80 };
+  series.forEach((row, r) => {
+    row.forEach((v, i) => {
+      if (v > worst.v) worst = { region: REGIONS[r] ?? "", i, v };
     });
-    return `M ${x(0)},${base} L ${pts.join(" L ")} L ${x(N - 1)},${base} Z`;
-  };
+  });
 
-  const active = hover !== null ? ROWS[hover] : null;
-  const peak = active ? Math.max(...active.data) : 0;
-  const trough = active ? Math.min(...active.data) : 0;
+  const hi = hover === null ? worst : { region: "", i: hover, v: 0 };
+  const hoverRegion = hover === null ? worst.region : REGIONS[
+    series.reduce((best, row, r) => (Math.abs(row[hover] ?? 0) > Math.abs(series[best]?.[hover] ?? 0) ? r : best), 0)
+  ];
+  const hoverVal = hover === null ? worst.v : Math.max(...series.map((row) => row[hover] ?? 0));
+  const headlineV = hover === null ? worst.v : hoverVal;
+  const headlineWhere = hover === null ? `${worst.region} at ${clock(worst.i)}` : `${hoverRegion} at ${clock(hi.i)}`;
+
+  const plotW = 250;
+  const rowH = 26;
+  const step = SCALE / (bands || 1);
+
+  const area = (row: number[], band: number, positive: boolean) => {
+    const pts = row.map((v, i) => {
+      const x = (i / (row.length - 1 || 1)) * plotW;
+      const mag = positive ? Math.max(0, v) : Math.max(0, -v);
+      const h = Math.max(0, Math.min(1, (mag - band * step) / (step || 1))) * (rowH - 3);
+      return [x, rowH - 2 - h] as const;
+    });
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    return `${line} L${plotW},${rowH} L0,${rowH} Z`;
+  };
 
   return (
     <div
       style={{
-        width: 344,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Temperature anomaly</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          36 months
-        </span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 40% at 50% 110%, ${t.accent}18, transparent 70%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M3 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>p95 latency vs normal</span>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            gap: 1,
+            padding: 2,
+            borderRadius: 8,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {[1, 2, 3, 4].map((b) => (
+            <button
+              key={b}
+              onClick={() => setBands(b)}
+              aria-pressed={bands === b}
+              style={{
+                width: 18,
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 0",
+                font: "inherit",
+                fontSize: 10,
+                cursor: "pointer",
+                background: bands === b ? t.raised : "transparent",
+                color: bands === b ? t.ink : t.muted,
+                boxShadow: bands === b ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {b}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <svg width={W} height={H} style={{ display: "block", marginTop: 10 }}>
-        {ROWS.map((r, ri) => {
-          const base = 4 + ri * (rowH + gap) + rowH;
-          const dim = hover !== null && hover !== ri;
-          return (
-            <g
-              key={r.label}
-              onMouseEnter={() => setHover(ri)}
-              onMouseLeave={() => setHover(null)}
-              opacity={dim ? 0.35 : 1}
-              style={{ transition: "opacity 0.15s ease", cursor: "default" }}
-            >
-              <rect x={left} y={base - rowH} width={iw} height={rowH} fill={t.panel} rx="3" />
-              {Array.from({ length: BANDS }, (_, b) => (
-                <path key={`p${b}`} d={bandPath(r.data, b, 1, base)} fill={POS} opacity={0.28 + b * 0.26} />
-              ))}
-              {Array.from({ length: BANDS }, (_, b) => (
-                <path key={`n${b}`} d={bandPath(r.data, b, -1, base)} fill={NEG} opacity={0.28 + b * 0.26} />
-              ))}
-              <text x={left - 8} y={base - rowH / 2 + 3} textAnchor="end" fontSize="10" fill={t.ink2} fontFamily="ui-monospace, monospace">
-                {r.label}
-              </text>
-            </g>
-          );
-        })}
-        {["Jan '24", "Jan '25", "Jan '26"].map((m, i) => (
-          <text key={m} x={x(i * 12)} y={H - 1} textAnchor={i === 0 ? "start" : "middle"} fontSize="8.5" fill={t.muted} fontFamily="ui-monospace, monospace">
-            {m}
-          </text>
-        ))}
-      </svg>
+      <div style={{ position: "relative", marginTop: 10, display: "flex", alignItems: "baseline", gap: 6 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em" }}>
+          {headlineV >= 0 ? "+" : ""}
+          {Math.round(headlineV)}
+        </span>
+        <span style={{ fontSize: 12, color: t.ink2 }}>ms {hover === null ? "worst" : "at the crosshair"} · {headlineWhere}</span>
+      </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, fontSize: 10.5, color: t.ink2 }}>
-        <span style={{ display: "flex", gap: 1 }}>
-          {[0, 1, 2].map((b) => (
-            <span key={b} style={{ width: 10, height: 8, background: NEG, opacity: 0.28 + (2 - b) * 0.26 }} />
-          ))}
-          {[0, 1, 2].map((b) => (
-            <span key={b} style={{ width: 10, height: 8, background: POS, opacity: 0.28 + b * 0.26 }} />
-          ))}
-        </span>
-        <span style={{ color: t.muted, fontFamily: "ui-monospace, monospace", fontSize: 10 }}>±{BAND_SIZE} per band</span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-          {active ? `${active.label} ${trough} … +${peak}` : "hover a row"}
-        </span>
+      <div
+        style={{ position: "relative", marginTop: 8 }}
+        onMouseLeave={() => setHover(null)}
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const x = e.clientX - rect.left - 72;
+          if (x < 0) return;
+          setHover(Math.max(0, Math.min(N - 1, Math.round((x / plotW) * (N - 1)))));
+        }}
+      >
+        {series.map((row, r) => (
+          <div key={REGIONS[r]} style={{ display: "grid", gridTemplateColumns: "72px 1fr", alignItems: "center", height: rowH + 2 }}>
+            <span style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>{REGIONS[r]}</span>
+            <svg width={plotW} height={rowH} style={{ display: "block", background: t.sunken, borderRadius: 3 }}>
+              {Array.from({ length: bands }, (_, b) => (
+                <path key={`n${b}`} d={area(row, b, false)} fill={t.dark ? `hsl(220 6% ${26 + b * 10}%)` : `hsl(220 6% ${78 - b * 8}%)`} />
+              ))}
+              {Array.from({ length: bands }, (_, b) => {
+                const peakBand = b === bands - 1 && REGIONS[r] === worst.region;
+                return (
+                  <path
+                    key={`p${b}`}
+                    d={area(row, b, true)}
+                    fill={A(t.dark ? 34 + b * 10 : 62 - b * 8)}
+                    opacity={0.55 + b * 0.15}
+                    style={{ filter: peakBand ? `drop-shadow(0 0 6px ${t.accent})` : "none" }}
+                  />
+                );
+              })}
+              {hover !== null && (
+                <line x1={(hover / (N - 1)) * plotW} x2={(hover / (N - 1)) * plotW} y1={0} y2={rowH} stroke={t.ink} strokeWidth="1" opacity={0.7} />
+              )}
+            </svg>
+          </div>
+        ))}
+        <div style={{ display: "flex", justifyContent: "space-between", marginLeft: 72, fontFamily: MONO, fontSize: 8, color: t.muted }}>
+          <span>00:00</span>
+          <span>06:00</span>
+          <span>12:00</span>
+          <span>18:00</span>
+          <span>23:45</span>
+        </div>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", marginTop: 10, fontSize: 10, color: t.muted }}>
+        <span>Slower</span>
+        <span style={{ width: 18, height: 6, marginLeft: 6, borderRadius: 2, background: `linear-gradient(90deg, ${A(36)}, ${t.accent})` }} />
+        <span style={{ marginLeft: 10 }}>Faster</span>
+        <span style={{ width: 18, height: 6, marginLeft: 6, borderRadius: 2, background: t.dark ? "linear-gradient(90deg, #3a3a3a, #6a6a6a)" : "linear-gradient(90deg, #d4d4d2, #9a9a98)" }} />
+        <span style={{ marginLeft: "auto" }}>Full scale ±{SCALE} ms</span>
       </div>
     </div>
   );

@@ -1,224 +1,250 @@
 "use client";
 
-// Env Vars — single file, no dependencies besides React 18+.
+// Environment Variables — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/env-vars.tsx and render <EnvVars />.
 
-import { useState } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Env = "Production" | "Preview" | "Development";
+type Row = { id: string; key: string; value: string; secret: boolean };
+
+const SEED: Record<Env, Row[]> = {
+  Production: [
+    { id: "db", key: "DATABASE_URL", value: "postgres://prod.db.internal:5432/app", secret: true },
+    { id: "llm", key: "LLM_API_KEY", value: "sk-live-9f3a2c", secret: true },
+    { id: "log", key: "LOG_LEVEL", value: "info", secret: false },
+    { id: "region", key: "NEXT_PUBLIC_REGION", value: "eu-west-1", secret: false },
+  ],
+  Preview: [
+    { id: "db", key: "DATABASE_URL", value: "postgres://preview.db.internal:5432/app", secret: true },
+    { id: "llm", key: "LLM_API_KEY", value: "sk-preview-11ab", secret: true },
+    { id: "log", key: "LOG_LEVEL", value: "debug", secret: false },
+    { id: "region", key: "NEXT_PUBLIC_REGION", value: "us-east-1", secret: false },
+  ],
+  Development: [
+    { id: "db", key: "DATABASE_URL", value: "postgres://localhost:5432/app", secret: true },
+    { id: "llm", key: "LLM_API_KEY", value: "sk-dev-local", secret: true },
+    { id: "log", key: "LOG_LEVEL", value: "debug", secret: false },
+    { id: "region", key: "NEXT_PUBLIC_REGION", value: "local", secret: false },
+  ],
 };
 
-const MONO = "ui-monospace, monospace";
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+const ENVS: Env[] = ["Production", "Preview", "Development"];
 
-type Env = "production" | "preview" | "local";
-type Row = { key: string; values: Record<Env, string> };
+export default function EnvVars({
+  theme = "dark",
+  accent = { h: 221, s: 0.63, v: 0.98 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [env, setEnv] = useState<Env>("Production");
+  const [rows, setRows] = useState(SEED);
+  const [shown, setShown] = useState<Record<string, boolean>>({});
+  const [copied, setCopied] = useState<string | null>(null);
+  const [keyName, setKeyName] = useState("");
+  const [val, setVal] = useState("");
+  const list = rows[env];
 
-const ENVS: Env[] = ["production", "preview", "local"];
-
-const ROWS: Row[] = [
-  { key: "DATABASE_URL", values: { production: "postgres://app:7Hq2@db.prod:5432/main", preview: "postgres://app:Qm81@db.stg:5432/main", local: "postgres://localhost:5432/dev" } },
-  { key: "STRIPE_SECRET_KEY", values: { production: "sk_live_51NxK82fL", preview: "sk_test_51NxK82fL", local: "sk_test_local_9c1" } },
-  { key: "OPENAI_API_KEY", values: { production: "sk-proj-8fA2kQ93xw", preview: "sk-proj-1bC7mZ44rt", local: "sk-proj-dev-0001" } },
-  { key: "REDIS_URL", values: { production: "rediss://cache.prod:6380", preview: "rediss://cache.stg:6380", local: "redis://localhost:6379" } },
-  { key: "NEXT_PUBLIC_APP_URL", values: { production: "https://app.acme.io", preview: "https://pr-482.acme.dev", local: "http://localhost:3000" } },
-];
-
-export default function EnvVars({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [env, setEnv] = useState<Env>("production");
-  const [open, setOpen] = useState(false);
-  const [revealed, setRevealed] = useState<Record<string, boolean>>({ NEXT_PUBLIC_APP_URL: true });
-
-  const toggle = (k: string) => setRevealed((r) => ({ ...r, [k]: !r[k] }));
+  useEffect(() => {
+    if (!copied) return;
+    const id = window.setTimeout(() => setCopied(null), 900);
+    return () => window.clearTimeout(id);
+  }, [copied]);
 
   return (
     <div
       style={{
-        width: 380,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
         fontFamily: SANS,
-        fontSize: 12,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
         position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          padding: "12px 16px",
-          background: t.panel,
-          borderBottom: `1px solid ${t.line}`,
-          borderRadius: "14px 14px 0 0",
-        }}
-      >
-        <span style={{ fontWeight: 600, fontSize: 13 }}>Environment variables</span>
-        <div style={{ marginLeft: "auto", position: "relative" }}>
-          <button
-            aria-label="Select environment"
-            onClick={() => setOpen((o) => !o)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              border: `1px solid ${t.line}`,
-              background: t.bg,
-              color: t.ink,
-              borderRadius: 6,
-              padding: "3px 8px",
-              fontFamily: MONO,
-              fontSize: 10.5,
-              cursor: "pointer",
-            }}
-          >
-            <span style={{ width: 6, height: 6, borderRadius: 999, background: env === "production" ? t.ok : env === "preview" ? t.warn : t.muted }} />
-            {env}
-            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-          {open && (
-            <div
-              style={{
-                position: "absolute",
-                right: 0,
-                top: "calc(100% + 4px)",
-                zIndex: 5,
-                background: t.bg,
-                border: `1px solid ${t.line}`,
-                borderRadius: 8,
-                padding: 3,
-                minWidth: 112,
-                boxShadow: "0 8px 24px rgba(0,0,0,0.14)",
-              }}
-            >
-              {ENVS.map((e) => (
-                <button
-                  key={e}
-                  aria-label={`Use ${e}`}
-                  onClick={() => {
-                    setEnv(e);
-                    setOpen(false);
-                  }}
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    textAlign: "left",
-                    border: "none",
-                    borderRadius: 5,
-                    background: e === env ? t.panel : "transparent",
-                    color: e === env ? t.ink : t.ink2,
-                    fontFamily: MONO,
-                    fontSize: 10.5,
-                    padding: "5px 8px",
-                    cursor: "pointer",
-                  }}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <rect x="4" y="4" width="7" height="7" rx="1" />
+          <rect x="13" y="4" width="7" height="7" rx="1" />
+          <rect x="4" y="13" width="7" height="7" rx="1" />
+          <rect x="13" y="13" width="7" height="7" rx="1" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Environment</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>{list.length} VARIABLES</span>
       </div>
 
-      <div>
-        {ROWS.map((r, i) => {
-          const shown = revealed[r.key];
-          const v = r.values[env];
+      <div style={{ position: "relative", marginTop: 12, display: "flex", gap: 1, padding: 2, borderRadius: 9, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}` }}>
+        {ENVS.map((e) => (
+          <button
+            key={e}
+            type="button"
+            onClick={() => setEnv(e)}
+            style={{
+              flex: 1,
+              border: 0,
+              borderRadius: 7,
+              padding: "5px 0",
+              font: "inherit",
+              fontSize: 11,
+              cursor: "pointer",
+              background: env === e ? t.raised : "transparent",
+              color: env === e ? t.ink : t.muted,
+              boxShadow: env === e ? `0 1px 0 ${t.lineStrong}` : "none",
+            }}
+          >
+            {e}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ position: "relative", marginTop: 6 }}>
+        {list.map((row) => {
+          const reveal = !!shown[`${env}:${row.id}`];
           return (
-            <div
-              key={r.key}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "10px 16px",
-                borderTop: i === 0 ? "none" : `1px solid ${t.line}`,
-              }}
-            >
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {r.key}
+            <div key={row.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center", padding: "8px 0", borderBottom: `1px solid ${t.line}` }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: MONO, fontSize: 11, fontWeight: 650 }}>
+                  {row.key}
+                  {row.secret && (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-label="Secret">
+                      <rect x="5" y="11" width="14" height="9" rx="1.5" />
+                      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                    </svg>
+                  )}
                 </div>
-                <div
-                  style={{
-                    marginTop: 3,
-                    fontFamily: MONO,
-                    fontSize: 10.5,
-                    color: shown ? t.ink2 : t.muted,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    letterSpacing: shown ? 0 : "0.1em",
-                  }}
-                >
-                  {shown ? v : "••••••••••••••••"}
+                <div style={{ marginTop: 2, fontFamily: MONO, fontSize: 11, color: t.ink2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {row.secret && !reveal ? "••••••••••••" : row.value}
                 </div>
               </div>
-              <button
-                aria-label={`${shown ? "Hide" : "Reveal"} ${r.key}`}
-                onClick={() => toggle(r.key)}
-                style={{
-                  border: `1px solid ${t.line}`,
-                  background: "transparent",
-                  color: shown ? t.accent : t.muted,
-                  borderRadius: 6,
-                  width: 28,
-                  height: 24,
-                  display: "grid",
-                  placeItems: "center",
-                  cursor: "pointer",
-                }}
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  {shown ? (
-                    <>
-                      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-                      <circle cx="12" cy="12" r="3" />
-                    </>
-                  ) : (
-                    <>
-                      <path d="M3 3l18 18" />
-                      <path d="M10.6 6.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.2 6.9C3.4 8.7 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4-.9" />
-                    </>
-                  )}
-                </svg>
-              </button>
+              <div style={{ display: "flex", gap: 2 }}>
+                {row.secret && (
+                  <IconBtn label={reveal ? "Hide" : "Show"} t={t} onClick={() => setShown((s) => ({ ...s, [`${env}:${row.id}`]: !reveal }))}>
+                    <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z" />
+                    <circle cx="12" cy="12" r="2.5" />
+                  </IconBtn>
+                )}
+                <IconBtn
+                  label={copied === row.id ? "Copied" : "Copy"}
+                  t={t}
+                  onClick={() => {
+                    void navigator.clipboard?.writeText(row.value);
+                    setCopied(row.id);
+                  }}
+                >
+                  <rect x="8" y="8" width="10" height="12" rx="1" />
+                  <path d="M6 16H5V4h10v2" />
+                </IconBtn>
+                <IconBtn
+                  label="Delete"
+                  t={t}
+                  onClick={() => setRows((all) => ({ ...all, [env]: all[env].filter((r) => r.id !== row.id) }))}
+                >
+                  <path d="M5 7h14M9 7V5h6v2M8 7l1 12h6l1-12" />
+                </IconBtn>
+              </div>
             </div>
           );
         })}
       </div>
 
-      <div
-        style={{
-          padding: "9px 16px",
-          borderTop: `1px solid ${t.line}`,
-          fontFamily: MONO,
-          fontSize: 10,
-          color: t.muted,
-          display: "flex",
-          justifyContent: "space-between",
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const key = keyName.trim().toUpperCase().replace(/\s+/g, "_");
+          if (!key || !val.trim()) return;
+          setRows((all) => ({
+            ...all,
+            [env]: [...all[env], { id: `${key}-${all[env].length}`, key, value: val.trim(), secret: key.includes("KEY") || key.includes("SECRET") || key.includes("URL") }],
+          }));
+          setKeyName("");
+          setVal("");
         }}
+        style={{ position: "relative", marginTop: 10, display: "flex", gap: 6 }}
       >
-        <span>{ROWS.length} variables</span>
-        <span>encrypted at rest</span>
-      </div>
+        <input value={keyName} onChange={(e) => setKeyName(e.target.value)} placeholder="NEW_KEY" aria-label="Variable name" style={box(t)} />
+        <input value={val} onChange={(e) => setVal(e.target.value)} placeholder="value" aria-label="Variable value" style={box(t)} />
+        <button type="submit" aria-label="Add variable" style={{ width: 34, border: 0, borderRadius: 8, background: t.accent, color: t.dark ? "#0e1524" : "#fff", fontSize: 16, cursor: "pointer", boxShadow: t.accentGlow }}>
+          +
+        </button>
+      </form>
     </div>
+  );
+}
+
+function box(t: ReturnType<typeof kit>): CSSProperties {
+  return {
+    flex: 1,
+    minWidth: 0,
+    height: 32,
+    borderRadius: 8,
+    border: `1px solid ${t.line}`,
+    background: t.sunken,
+    color: t.ink,
+    font: "inherit",
+    fontFamily: MONO,
+    fontSize: 11,
+    padding: "0 8px",
+    outline: "none",
+  };
+}
+
+function IconBtn({
+  children,
+  onClick,
+  label,
+  t,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  label: string;
+  t: ReturnType<typeof kit>;
+}) {
+  return (
+    <button type="button" aria-label={label} onClick={onClick} style={{ width: 24, height: 24, border: 0, borderRadius: 6, background: "transparent", color: t.muted, cursor: "pointer", display: "grid", placeItems: "center" }}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+        {children}
+      </svg>
+    </button>
   );
 }

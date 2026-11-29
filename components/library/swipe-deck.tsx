@@ -5,133 +5,219 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Profile = { name: string; age: number; role: string; city: string; hue: number; tags: string[] };
-const PROFILES: Profile[] = [
-  { name: "Sofia Mendes", age: 29, role: "Product designer", city: "Lisbon", hue: 330, tags: ["Figma", "Surfing", "Ceramics"] },
-  { name: "Daniel Okoye", age: 33, role: "Staff engineer", city: "Lagos", hue: 152, tags: ["Rust", "Chess", "Jollof"] },
-  { name: "Mei Tanaka", age: 27, role: "Data scientist", city: "Osaka", hue: 226, tags: ["Python", "Ramen", "Climbing"] },
-  { name: "Lucas Berg", age: 31, role: "Founder", city: "Oslo", hue: 38, tags: ["Skiing", "SaaS", "Coffee"] },
+function shade(a: Accent, l: number, s = a.s * 100) {
+  return `hsl(${a.h} ${s}% ${l}%)`;
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Card = { ini: string; name: string; role: string; city: string; tags: string[]; mutual: number };
+type Act = "pass" | "like";
+
+const DECK: Card[] = [
+  { ini: "AR", name: "Ava Romero", role: "Product Designer", city: "Lisbon", tags: ["Figma", "Motion", "Climbing"], mutual: 12 },
+  { ini: "JL", name: "Jonah Lee", role: "Brand Designer", city: "Berlin", tags: ["Type", "Poster", "Cycling"], mutual: 4 },
+  { ini: "SK", name: "Sable Khan", role: "iOS Engineer", city: "Toronto", tags: ["Swift", "Motion", "Tea"], mutual: 9 },
+  { ini: "PN", name: "Priya Nair", role: "Researcher", city: "London", tags: ["Interviews", "Notes", "Film"], mutual: 6 },
+  { ini: "OH", name: "Omar Haddad", role: "Founding PM", city: "Dubai", tags: ["Roadmaps", "Writing", "Run"], mutual: 3 },
 ];
 
-export default function SwipeDeck({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [idx, setIdx] = useState(0);
-  const [exit, setExit] = useState<"left" | "right" | null>(null);
-  const [liked, setLiked] = useState(0);
+export default function SwipeDeck({
+  theme = "dark",
+  accent = { h: 343, s: 0.72, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [index, setIndex] = useState(0);
+  const [sent, setSent] = useState(0);
+  const [history, setHistory] = useState<Act[]>([]);
+  const card = DECK[index];
 
-  const act = (dir: "left" | "right") => {
-    if (exit) return;
-    setExit(dir);
-    if (dir === "right") setLiked((n) => n + 1);
-    setTimeout(() => {
-      setIdx((i) => i + 1);
-      setExit(null);
-    }, 280);
+  const act = (kind: Act) => {
+    if (!card) return;
+    setHistory((h) => [...h, kind]);
+    if (kind === "like") setSent((n) => n + 1);
+    setIndex((i) => i + 1);
   };
 
-  const done = idx >= PROFILES.length;
-  const visible = PROFILES.slice(idx, idx + 3);
+  const undo = () => {
+    if (history.length === 0 || index === 0) return;
+    const last = history[history.length - 1];
+    if (last === "like") setSent((n) => Math.max(0, n - 1));
+    setHistory((h) => h.slice(0, -1));
+    setIndex((i) => i - 1);
+  };
 
   return (
     <div
       style={{
-        width: 320,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Discover</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>♥ {liked} · {Math.min(idx + 1, PROFILES.length)}/{PROFILES.length}</span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 40% at 50% 110%, ${t.accent}22, transparent 55%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3.5 19c.6-3 2.8-4.5 5.5-4.5S14 16 14.6 19" />
+          <path d="M17 8v6M14 11h6" stroke={t.accent} strokeWidth="2" fill="none" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>People to meet</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+          {Math.min(index + 1, DECK.length)}/{DECK.length} · {sent} SENT
+        </span>
       </div>
 
-      <div style={{ position: "relative", height: 232, marginTop: 12 }}>
-        {done && (
-          <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", border: `1px dashed ${t.line}`, borderRadius: 14 }}>
-            <div>
-              <div style={{ fontSize: 26 }}>🎉</div>
-              <div style={{ fontSize: 13, fontWeight: 600, marginTop: 6 }}>You’re all caught up</div>
-              <button onClick={() => { setIdx(0); setLiked(0); }} aria-label="Restart deck" style={{ marginTop: 8, border: 0, background: "transparent", color: t.accent, fontSize: 10.5, fontFamily: MONO, cursor: "pointer" }}>
-                restart deck
-              </button>
-            </div>
+      {card ? (
+        <div
+          style={{
+            position: "relative",
+            marginTop: 12,
+            borderRadius: 16,
+            overflow: "hidden",
+            minHeight: 280,
+            background: `linear-gradient(180deg, ${shade(accent, 62)} 0%, ${shade(accent, 42)} 100%)`,
+            boxShadow: t.accentGlow,
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "flex-end",
+            padding: 14,
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: 36,
+              transform: "translateX(-50%)",
+              width: 112,
+              height: 112,
+              borderRadius: "50%",
+              background: `radial-gradient(circle at 40% 35%, ${shade(accent, 78)} 0%, ${shade(accent, 64)}55 72%)`,
+              border: "1px solid rgba(255,255,255,0.35)",
+              color: "#fff",
+              display: "grid",
+              placeItems: "center",
+              fontSize: 32,
+              fontWeight: 600,
+              letterSpacing: "-0.03em",
+            }}
+          >
+            {card.ini}
           </div>
-        )}
-        {visible
-          .map((p, depth) => ({ p, depth }))
-          .reverse()
-          .map(({ p, depth }) => {
-            const top = depth === 0;
-            const c = `hsl(${p.hue} 55% 55%)`;
-            const tx = top && exit ? (exit === "right" ? 150 : -150) : 0;
-            return (
-              <div
-                key={p.name}
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  borderRadius: 14,
-                  background: t.bg,
-                  border: `1px solid ${t.line}`,
-                  overflow: "hidden",
-                  boxShadow: top ? "0 16px 32px -18px rgba(0,0,0,.45)" : "none",
-                  transform: top ? `translateX(${tx}px) rotate(${tx / 12}deg)` : `translateY(${depth * 10}px) scale(${1 - depth * 0.05})`,
-                  opacity: top && exit ? 0 : 1 - depth * 0.12,
-                  transformOrigin: "bottom center",
-                  transition: "transform 0.28s cubic-bezier(.3,.7,.3,1), opacity 0.28s",
-                  zIndex: 10 - depth,
-                }}
-              >
-                <div style={{ height: 142, background: `linear-gradient(145deg, ${c}, hsl(${p.hue + 50} 60% 45%))`, position: "relative", display: "grid", placeItems: "center" }}>
-                  <span style={{ fontSize: 44, fontWeight: 700, color: "rgba(255,255,255,.9)", letterSpacing: "-0.04em" }}>{p.name.split(" ").map((x) => x[0]).join("")}</span>
-                  {top && exit && (
-                    <span style={{ position: "absolute", top: 12, [exit === "right" ? "left" : "right"]: 12, border: `2px solid #fff`, color: "#fff", borderRadius: 6, padding: "1px 8px", fontSize: 12, fontWeight: 800, letterSpacing: "0.1em", transform: `rotate(${exit === "right" ? -10 : 10}deg)` }}>
-                      {exit === "right" ? "LIKE" : "NOPE"}
-                    </span>
-                  )}
-                </div>
-                <div style={{ padding: "10px 13px" }}>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 7 }}>
-                    <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{p.name}</span>
-                    <span style={{ fontSize: 13, color: t.ink2, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{p.age}</span>
-                  </div>
-                  <div style={{ fontSize: 11, color: t.muted, marginTop: 1 }}>{p.role} · {p.city}</div>
-                  <div style={{ display: "flex", gap: 5, marginTop: 8 }}>
-                    {p.tags.map((tag) => (
-                      <span key={tag} style={{ fontSize: 9.5, color: t.ink2, background: t.panel, border: `1px solid ${t.line}`, borderRadius: 999, padding: "2px 8px" }}>{tag}</span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-      </div>
+          <div style={{ fontSize: 18, fontWeight: 680, letterSpacing: "-0.02em", color: "#fff" }}>{card.name}</div>
+          <div style={{ marginTop: 2, fontSize: 12, color: "rgba(255,255,255,0.82)" }}>
+            {card.role} · {card.city}
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+            {card.tags.map((tag) => (
+              <span key={tag} style={{ fontSize: 10.5, color: "#fff", background: "rgba(0,0,0,0.22)", borderRadius: 6, padding: "3px 7px" }}>
+                {tag}
+              </span>
+            ))}
+            <span style={{ fontSize: 10.5, color: "#fff", background: "rgba(0,0,0,0.22)", borderRadius: 6, padding: "3px 7px", display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" aria-hidden>
+                <circle cx="8" cy="9" r="2.4" />
+                <circle cx="16" cy="9" r="2.4" />
+                <path d="M4 18c.4-2.4 2-3.6 4-3.6s3.6 1.2 4 3.6M12 18c.4-2.4 2-3.6 4-3.6s3.6 1.2 4 3.6" />
+              </svg>
+              {card.mutual} mutual
+            </span>
+          </div>
+        </div>
+      ) : (
+        <div style={{ position: "relative", marginTop: 12, minHeight: 220, borderRadius: 16, border: `1px solid ${t.line}`, display: "grid", placeItems: "center", textAlign: "center", padding: 20 }}>
+          <div>
+            <div style={{ fontSize: 16, fontWeight: 650 }}>You are through the deck</div>
+            <div style={{ marginTop: 6, fontSize: 12, color: t.muted }}>{sent} invites sent</div>
+          </div>
+        </div>
+      )}
 
-      <div style={{ display: "flex", justifyContent: "center", gap: 18, marginTop: 14 }}>
-        <button onClick={() => act("left")} disabled={done} aria-label="Pass" style={{ width: 44, height: 44, borderRadius: 999, border: `1px solid ${t.bad}55`, background: `${t.bad}10`, color: t.bad, fontSize: 18, cursor: done ? "not-allowed" : "pointer", opacity: done ? 0.4 : 1 }}>✕</button>
-        <button onClick={() => act("right")} disabled={done} aria-label="Like" style={{ width: 44, height: 44, borderRadius: 999, border: `1px solid ${t.ok}55`, background: `${t.ok}10`, color: t.ok, fontSize: 18, cursor: done ? "not-allowed" : "pointer", opacity: done ? 0.4 : 1 }}>♥</button>
+      <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "center", gap: 14, marginTop: 14 }}>
+        <button
+          onClick={() => act("pass")}
+          disabled={!card}
+          aria-label="Pass"
+          style={roundBtn(t, false)}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden>
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <button onClick={undo} disabled={history.length === 0} aria-label="Undo" style={roundBtn(t, false, history.length === 0)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M8 8H4v4" strokeLinecap="round" />
+            <path d="M4 12a8 8 0 1 0 2.2-5.5" strokeLinecap="round" />
+          </svg>
+        </button>
+        <button onClick={() => act("like")} disabled={!card} aria-label="Connect" style={roundBtn(t, true)}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.dark ? "#2a0614" : "#fff"} strokeWidth="2" aria-hidden>
+            <circle cx="10" cy="8" r="3" />
+            <path d="M4.5 19c.5-3 2.4-4.6 5.5-4.6" />
+            <path d="M17 10v6M14 13h6" strokeLinecap="round" />
+          </svg>
+        </button>
       </div>
     </div>
   );
+}
+
+function roundBtn(t: ReturnType<typeof kit>, primary: boolean, off = false) {
+  return {
+    width: primary ? 52 : 42,
+    height: primary ? 52 : 42,
+    borderRadius: "50%",
+    border: primary ? "0" : `1px solid ${t.line}`,
+    background: primary ? t.accent : t.raised,
+    color: off ? t.muted : primary ? (t.dark ? "#2a0614" : "#fff") : t.ink,
+    cursor: off ? "default" : "pointer",
+    display: "grid",
+    placeItems: "center",
+    padding: 0,
+    boxShadow: primary ? t.accentGlow : "none",
+    opacity: off ? 0.45 : 1,
+  } as const;
 }

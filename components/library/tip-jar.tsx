@@ -5,133 +5,231 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const AMOUNTS: { value: number; label: string; emoji: string }[] = [
-  { value: 3, label: "A coffee", emoji: "☕" },
-  { value: 5, label: "A treat", emoji: "🍪" },
-  { value: 10, label: "A lunch", emoji: "🥪" },
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const PRICE = 3;
+const GOAL = 500;
+const COUNTS = [1, 3, 5, 10];
+
+type Tip = { ini: string; name: string; count: number; amount: number; note?: string };
+
+const START: Tip[] = [
+  { ini: "OB", name: "Ola", count: 5, amount: 15, note: "Your tutorials saved my thesis" },
+  { ini: "TM", name: "Tess", count: 1, amount: 3 },
+  { ini: "RM", name: "Raj", count: 3, amount: 9, note: "More livestreams please" },
 ];
 
-export default function TipJar({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [amount, setAmount] = useState(5);
+export default function TipJar({
+  theme = "dark",
+  accent = { h: 149, s: 0.77, v: 0.85 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const on = t.dark ? "#042014" : "#fff";
+  const [count, setCount] = useState(3);
   const [note, setNote] = useState("");
-  const [sent, setSent] = useState(false);
-  const [total, setTotal] = useState(284);
+  const [raised, setRaised] = useState(342);
+  const [supporters, setSupporters] = useState(44);
+  const [tips, setTips] = useState<Tip[]>(START);
+  const [thanks, setThanks] = useState(false);
 
-  const send = () => {
-    setSent(true);
-    setTotal((n) => n + amount);
+  const pct = Math.min(100, Math.round((raised / GOAL) * 100));
+  const cost = count * PRICE;
+
+  const support = () => {
+    setRaised((n) => n + cost);
+    setSupporters((n) => n + 1);
+    setTips((rows) => [{ ini: "Y", name: "You", count, amount: cost, note: note.trim() || undefined }, ...rows]);
+    setNote("");
+    setThanks(true);
   };
 
   return (
     <div
       style={{
-        width: 320,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <div style={{ width: 36, height: 36, borderRadius: 999, background: "hsl(36 80% 52%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
-          MJ
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 600 }}>Support Mina Jo</div>
-          <div style={{ fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-            ${total} from 61 supporters this month
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(80% 40% at 20% 20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <path d="M8 3h8v4a4 4 0 0 1-8 0V3z" />
+          <path d="M8 5H6a3 3 0 0 0 0 6h12a3 3 0 0 0 0-6h-2" />
+          <path d="M7 11c.4 5 2 8 5 8s4.6-3 5-8" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Support Juniper&apos;s studio</span>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", gap: 12, marginTop: 12, alignItems: "center" }}>
+        <div style={{ width: 54, height: 68, position: "relative", flexShrink: 0 }}>
+          <div style={{ position: "absolute", left: 14, top: 0, width: 26, height: 7, borderRadius: 2, background: t.lineStrong }} />
+          <div style={{ position: "absolute", left: 8, top: 8, right: 8, bottom: 0, borderRadius: "6px 6px 12px 12px", border: `1.5px solid ${t.lineStrong}`, overflow: "hidden", background: t.sunken }}>
+            <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: `${pct}%`, background: t.accent }}>
+              <span style={{ position: "absolute", left: 6, top: 6, width: 4, height: 4, borderRadius: "50%", background: "rgba(255,255,255,0.45)" }} />
+              <span style={{ position: "absolute", right: 7, top: 14, width: 3, height: 3, borderRadius: "50%", background: "rgba(255,255,255,0.35)" }} />
+              <span style={{ position: "absolute", left: 10, bottom: 8, width: 5, height: 5, borderRadius: "50%", background: "rgba(255,255,255,0.28)" }} />
+            </div>
           </div>
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+            <span style={{ fontFamily: MONO, fontSize: 30, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>${raised}</span>
+            <span style={{ fontSize: 13, color: t.ink2 }}>of ${GOAL}</span>
+          </div>
+          <div style={{ position: "relative", height: 6, marginTop: 8, borderRadius: 3, background: t.raised }}>
+            <div style={{ width: `${pct}%`, height: "100%", borderRadius: 3, background: t.accent, boxShadow: t.accentGlow }} />
+            <div style={{ position: "absolute", left: `${pct}%`, right: 0, top: 0, bottom: 0, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 4px)`, opacity: 0.8 }} />
+          </div>
+          <div style={{ marginTop: 6, fontSize: 11, color: t.muted }}>{pct}% of the monthly goal · {supporters} supporters</div>
         </div>
       </div>
 
-      {sent ? (
-        <div style={{ textAlign: "center", padding: "22px 0 6px" }}>
-          <div style={{ fontSize: 28, animation: "tjpop .4s cubic-bezier(.2,1.4,.4,1)" }}>💛</div>
-          <div style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>Thanks for the ${amount}!</div>
-          <div style={{ fontSize: 11, color: t.muted, marginTop: 3 }}>Mina will see your note right away.</div>
-          <button
-            onClick={() => {
-              setSent(false);
-              setNote("");
-            }}
-            style={{ marginTop: 14, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, borderRadius: 6, padding: "3px 9px", fontSize: 10, fontFamily: MONO, cursor: "pointer" }}
-          >
-            tip again
-          </button>
-        </div>
-      ) : (
-        <>
-          <div role="radiogroup" aria-label="Tip amount" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 7, marginTop: 14 }}>
-            {AMOUNTS.map((a) => {
-              const on = a.value === amount;
-              return (
-                <button
-                  key={a.value}
-                  role="radio"
-                  aria-checked={on}
-                  aria-label={`Tip $${a.value}`}
-                  onClick={() => setAmount(a.value)}
-                  style={{
-                    padding: "10px 0 9px",
-                    borderRadius: 10,
-                    border: `1px solid ${on ? t.ink : t.line}`,
-                    background: on ? t.ink : "transparent",
-                    color: on ? t.bg : t.ink,
-                    cursor: "pointer",
-                    fontFamily: "inherit",
-                    transition: "all .14s ease",
-                  }}
-                >
-                  <div style={{ fontSize: 16 }}>{a.emoji}</div>
-                  <div style={{ fontSize: 15, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", marginTop: 3 }}>${a.value}</div>
-                  <div style={{ fontSize: 9, marginTop: 1, opacity: 0.7 }}>{a.label}</div>
-                </button>
-              );
-            })}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 6, marginTop: 14 }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="1.8" aria-hidden>
+          <path d="M6 9h12v8a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4V9z" />
+          <path d="M8 9V7a4 4 0 0 1 8 0v2" />
+        </svg>
+        <span style={{ color: t.muted, fontSize: 12 }}>×</span>
+        {COUNTS.map((n) => {
+          const onN = count === n;
+          return (
+            <button
+              key={n}
+              onClick={() => {
+                setCount(n);
+                setThanks(false);
+              }}
+              aria-pressed={onN}
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: "50%",
+                border: `1px solid ${onN ? t.accent : t.line}`,
+                background: onN ? t.accent : "transparent",
+                color: onN ? on : t.ink2,
+                font: "inherit",
+                fontFamily: MONO,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: onN ? t.accentGlow : "none",
+              }}
+            >
+              {n}
+            </button>
+          );
+        })}
+      </div>
+
+      <input
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        placeholder="Say something nice (optional)"
+        aria-label="Note"
+        style={{
+          position: "relative",
+          marginTop: 12,
+          width: "100%",
+          boxSizing: "border-box",
+          borderRadius: 10,
+          border: `1px solid ${t.line}`,
+          background: t.sunken,
+          color: t.ink,
+          font: "inherit",
+          fontSize: 12.5,
+          padding: "9px 12px",
+          outline: "none",
+        }}
+      />
+
+      <button
+        onClick={support}
+        style={{
+          position: "relative",
+          marginTop: 10,
+          width: "100%",
+          border: 0,
+          borderRadius: 8,
+          background: t.accent,
+          color: on,
+          font: "inherit",
+          fontSize: 13.5,
+          fontWeight: 700,
+          padding: "11px 12px",
+          cursor: "pointer",
+          boxShadow: t.accentGlow,
+          display: "inline-flex",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: 6,
+        }}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={on} strokeWidth="2" aria-hidden>
+          <circle cx="8" cy="9" r="2.4" />
+          <circle cx="16" cy="9" r="2.4" />
+          <path d="M4 18c.5-2.6 2-4 4-4s3.5 1.4 4 4M12 18c.5-2.6 2-4 4-4s3.5 1.4 4 4" />
+        </svg>
+        {thanks ? "Thank you" : `Support $${cost}`}
+      </button>
+
+      <div style={{ position: "relative", marginTop: 8 }}>
+        {tips.map((tip, i) => (
+          <div key={`${tip.ini}-${i}`} style={{ display: "flex", gap: 8, padding: "8px 0", borderTop: i === 0 ? "none" : `1px solid ${t.line}` }}>
+            <span style={{ width: 28, height: 28, borderRadius: "50%", background: t.accentSoft, color: t.accent, display: "grid", placeItems: "center", fontSize: 9, fontWeight: 750, flexShrink: 0 }}>{tip.ini}</span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 12.5 }}>
+                <b style={{ fontWeight: 700 }}>{tip.name}</b>{" "}
+                <span style={{ color: t.ink2 }}>bought {tip.count} {tip.count === 1 ? "coffee" : "coffees"}</span>
+              </span>
+              {tip.note && <span style={{ display: "block", marginTop: 2, fontSize: 11.5, color: t.muted }}>&ldquo;{tip.note}&rdquo;</span>}
+            </span>
+            <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>${tip.amount}</span>
           </div>
-
-          <input
-            value={note}
-            onChange={(e) => setNote(e.target.value.slice(0, 80))}
-            aria-label="Optional note"
-            placeholder="Add a note (optional)"
-            style={{ width: "100%", boxSizing: "border-box", height: 32, marginTop: 10, padding: "0 10px", borderRadius: 8, border: `1px solid ${t.line}`, background: t.panel, color: t.ink, fontSize: 11.5, fontFamily: "inherit", outline: "none" }}
-          />
-
-          <button
-            onClick={send}
-            aria-label={`Send $${amount} tip`}
-            style={{ marginTop: 10, width: "100%", height: 34, border: 0, borderRadius: 8, background: t.accent, color: "#fff", fontSize: 12, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
-          >
-            Send ${amount} tip
-          </button>
-          <div style={{ marginTop: 8, textAlign: "center", fontSize: 9.5, color: t.muted, fontFamily: MONO }}>
-            100% goes to Mina · $0.30 card fee not included
-          </div>
-        </>
-      )}
-
-      <style>{`@keyframes tjpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}`}</style>
+        ))}
+      </div>
     </div>
   );
 }

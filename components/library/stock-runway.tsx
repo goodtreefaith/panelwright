@@ -5,138 +5,239 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Sku = { sku: string; name: string; onHand: number; perDay: number; lead: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const SKUS: Sku[] = [
-  { sku: "TS-BLK-M", name: "Heavyweight Tee · Black M", onHand: 214, perDay: 31, lead: 21 },
-  { sku: "HD-GRY-L", name: "Fleece Hoodie · Grey L", onHand: 388, perDay: 14, lead: 28 },
-  { sku: "CP-NVY-OS", name: "Dad Cap · Navy", onHand: 902, perDay: 22, lead: 18 },
-  { sku: "TB-STL-32", name: "Steel Bottle 32oz", onHand: 96, perDay: 17, lead: 24 },
-  { sku: "TT-CRM-OS", name: "Canvas Tote · Cream", onHand: 520, perDay: 9, lead: 14 },
-];
+const PRODUCTS = [
+  { sku: "TR-42", name: "Trail Runner", base: 640, daily: 38, reorderAt: 300, lead: 12 },
+  { sku: "CT-07", name: "Canvas Tote", base: 900, daily: 30, reorderAt: 250, lead: 10 },
+  { sku: "SB-18", name: "Steel Bottle", base: 180, daily: 20, reorderAt: 200, lead: 14 },
+] as const;
 
-const SCALE = 70; // days shown on the bar
+type Sku = (typeof PRODUCTS)[number]["sku"];
+const AS_OF = Date.UTC(2026, 10, 27);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export default function StockRunway({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<string | null>(null);
-  const [ordered, setOrdered] = useState<string[]>([]);
+function dateLabel(days: number) {
+  const d = new Date(AS_OF + Math.round(days) * 86400000);
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+}
 
-  const rows = SKUS.map((s) => {
-    const isOrdered = ordered.includes(s.sku);
-    const days = s.onHand / (s.perDay || 1) + (isOrdered ? 30 : 0);
-    return { ...s, days, isOrdered };
-  }).sort((a, b) => a.days - b.days);
+export default function StockRunway({
+  theme = "dark",
+  accent = { h: 40, s: 0.85, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [sku, setSku] = useState<Sku>("TR-42");
+  const [stock, setStock] = useState<Record<Sku, number>>({ "TR-42": 640, "CT-07": 900, "SB-18": 180 });
+  const [demand, setDemand] = useState<Record<Sku, number>>({ "TR-42": 0, "CT-07": 0, "SB-18": 0 });
 
-  const critical = rows.filter((r) => r.days < r.lead).length;
-  const soonest = rows[0];
+  const product = PRODUCTS.find((p) => p.sku === sku) ?? PRODUCTS[0];
+  const onHand = stock[product.sku];
+  const demandPct = demand[product.sku];
+  const daily = product.daily * (1 + demandPct / 100);
+  const cover = onHand / (daily || 1);
+  const days = Math.max(0, Math.round(cover));
+  const qty = Math.max(1, Math.round(daily * 30));
+  const urgent = (onHand - product.reorderAt) / (daily || 1) < product.lead;
+  const horizon = 45;
+  const w = 328;
+  const h = 96;
+  const yMax = Math.max(onHand, product.reorderAt, 1);
+  const xOf = (day: number) => (Math.min(day, horizon) / horizon) * w;
+  const yOf = (units: number) => 10 + (1 - units / yMax) * (h - 22);
+  const endDay = Math.min(cover, horizon);
+  const endUnits = cover <= horizon ? 0 : Math.max(0, onHand - daily * horizon);
+  const x1 = xOf(endDay);
+  const y0 = yOf(onHand);
+  const y1 = yOf(endUnits);
+  const area = `M0,${y0.toFixed(1)} L${x1.toFixed(1)},${y1.toFixed(1)} L${x1.toFixed(1)},${h - 8} L0,${h - 8} Z`;
 
-  const state = (r: { days: number; lead: number }) => (r.days < r.lead ? t.bad : r.days < r.lead * 1.5 ? t.warn : t.ok);
+  function setDemandFrom(clientX: number, rect: DOMRect) {
+    const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / (rect.width || 1)));
+    const next = Math.round((ratio * 80 - 40) / 1);
+    setDemand((cur) => ({ ...cur, [product.sku]: Math.max(-40, Math.min(40, next)) }));
+  }
 
   return (
     <div
       style={{
-        width: 364,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Inventory runway</div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
-            <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", color: critical ? t.bad : t.ink, fontVariantNumeric: "tabular-nums" }}>
-              {critical}
-            </span>
-            <span style={{ fontSize: 11.5, color: t.muted }}>of {SKUS.length} SKUs below lead time</span>
-          </div>
-        </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M3 8l9-4 9 4-9 4-9-4z" />
+          <path d="M3 12l9 4 9-4M3 16l9 4 9-4" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Stock runway</span>
+        <span style={{ marginLeft: "auto", padding: "3px 8px", borderRadius: 99, border: `1px solid ${urgent ? t.warn : t.ok}`, color: urgent ? t.warn : t.ok, fontSize: 10.5, fontWeight: 650 }}>
+          {urgent ? "Reorder now" : "Covered"}
+        </span>
       </div>
 
-      <div style={{ display: "grid", gap: 4, marginTop: 14 }}>
-        {rows.map((r) => {
-          const c = state(r);
-          const active = hover === r.sku;
-          const pct = Math.min((r.days / SCALE) * 100, 100);
-          const leadPct = Math.min((r.lead / SCALE) * 100, 100);
+      <div style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6, marginTop: 12 }}>
+        {PRODUCTS.map((p) => {
+          const rate = p.daily * (1 + demand[p.sku] / 100);
+          const d = Math.round(stock[p.sku] / (rate || 1));
+          const late = (stock[p.sku] - p.reorderAt) / (rate || 1) < p.lead;
+          const color = d < 10 ? t.bad : late ? t.warn : t.ok;
+          const on = p.sku === sku;
           return (
-            <div
-              key={r.sku}
-              onMouseEnter={() => setHover(r.sku)}
-              onMouseLeave={() => setHover(null)}
-              style={{ padding: "7px 8px", borderRadius: 8, background: active ? t.panel : "transparent", transition: "background .12s ease" }}
+            <button
+              key={p.sku}
+              type="button"
+              onClick={() => setSku(p.sku)}
+              style={{
+                textAlign: "left",
+                border: `1px solid ${on ? t.accent : t.line}`,
+                borderRadius: 10,
+                background: on ? t.accentSoft : t.sunken,
+                color: t.ink,
+                font: "inherit",
+                padding: "7px 8px",
+                cursor: "pointer",
+              }}
             >
-              <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 11.5, color: t.ink, fontWeight: 550, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{r.name}</div>
-                  <div style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, marginTop: 1, fontVariantNumeric: "tabular-nums" }}>
-                    {r.sku} · {r.onHand} on hand · {r.perDay}/day
-                  </div>
-                </div>
-                <div style={{ textAlign: "right" }}>
-                  <span style={{ fontFamily: MONO, fontSize: 14, fontWeight: 600, color: c, fontVariantNumeric: "tabular-nums" }}>{Math.round(r.days)}</span>
-                  <span style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted }}> d</span>
-                </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 4, fontFamily: MONO, fontSize: 9, color: t.muted }}>
+                {p.sku}
+                <span style={{ marginLeft: "auto", width: 6, height: 6, borderRadius: 99, background: color }} />
               </div>
-              <div style={{ position: "relative", height: 6, borderRadius: 999, background: t.line, marginTop: 7 }}>
-                <div style={{ width: `${pct}%`, height: "100%", borderRadius: 999, background: c, transition: "width .3s ease" }} />
-                <div style={{ position: "absolute", top: -3, bottom: -3, left: `${leadPct}%`, width: 1.5, background: t.ink, opacity: 0.7 }} />
-              </div>
-              <div style={{ display: "flex", alignItems: "center", marginTop: 6, fontSize: 9.5, fontFamily: MONO, color: t.muted }}>
-                <span>reorder at {r.lead}d lead</span>
-                {r.days < r.lead * 1.5 && !r.isOrdered ? (
-                  <button
-                    aria-label={`Create purchase order for ${r.name}`}
-                    onClick={() => setOrdered((o) => [...o, r.sku])}
-                    style={{
-                      marginLeft: "auto",
-                      border: `1px solid ${c}`,
-                      background: `${c}14`,
-                      color: c,
-                      borderRadius: 5,
-                      padding: "1px 7px",
-                      fontSize: 9.5,
-                      fontFamily: MONO,
-                      cursor: "pointer",
-                    }}
-                  >
-                    reorder
-                  </button>
-                ) : r.isOrdered ? (
-                  <span style={{ marginLeft: "auto", color: t.ok }}>PO sent · +30d</span>
-                ) : null}
-              </div>
-            </div>
+              <div style={{ marginTop: 3, fontSize: 11, fontWeight: 650 }}>{p.name}</div>
+              <div style={{ fontSize: 10.5, color: t.ink2 }}>{d} days</div>
+            </button>
           );
         })}
       </div>
 
-      <div style={{ display: "flex", marginTop: 12, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted }}>
-        <span>
-          Soonest stock-out: <b style={{ color: t.ink2, fontWeight: 550 }}>{soonest.sku}</b>
-        </span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO }}>| = lead time</span>
+      <div style={{ position: "relative", display: "flex", alignItems: "baseline", gap: 6, marginTop: 14 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em" }}>{days}</span>
+        <span style={{ fontSize: 13, color: t.ink2 }}>days of cover</span>
       </div>
+      <div style={{ position: "relative", marginTop: 2, fontSize: 11.5, color: t.muted }}>
+        {Math.round(onHand).toLocaleString()} in stock · {Math.round(daily)} a day · runs out {dateLabel(cover)}
+      </div>
+
+      <svg width="100%" viewBox={`0 0 ${w} ${h}`} style={{ display: "block", marginTop: 8, position: "relative" }} role="img" aria-label={`${product.name} stock forecast`}>
+        <rect x="0" y="8" width={xOf(product.lead)} height={h - 20} fill={t.accent} opacity="0.08" />
+        <text x="4" y="18" fontFamily={MONO} fontSize="8" fill={t.muted}>LEAD {product.lead}D</text>
+        <path d={area} fill={t.accent} opacity="0.2" />
+        <line x1="0" x2={w} y1={yOf(product.reorderAt)} y2={yOf(product.reorderAt)} stroke={t.ink2} strokeDasharray="3 3" />
+        <text x={w - 4} y={yOf(product.reorderAt) - 4} textAnchor="end" fontFamily={MONO} fontSize="8" fill={t.muted}>
+          REORDER AT {product.reorderAt}
+        </text>
+        <line x1="0" x2={x1} y1={y0} y2={y1} stroke={t.accent} strokeWidth="2" />
+        {cover <= horizon + 1 && (
+          <>
+            <circle cx={x1} cy={y1} r="4" fill={t.bad} />
+            <text x={Math.min(w - 46, x1 + 6)} y={y1 - 6} fontFamily={MONO} fontSize="8" fill={t.bad}>
+              Out {dateLabel(cover)}
+            </text>
+          </>
+        )}
+      </svg>
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9, color: t.muted }}>
+        <span>TODAY</span>
+        <span>+15D</span>
+        <span>+30D</span>
+        <span>+45D</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: t.ink2 }}>
+          <span>Demand</span>
+          <span style={{ fontFamily: MONO }}>{demandPct > 0 ? "+" : ""}{demandPct}%</span>
+        </div>
+        <div
+          style={{ position: "relative", height: 16, marginTop: 4, cursor: "pointer", touchAction: "none" }}
+          onPointerDown={(e) => {
+            (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+            setDemandFrom(e.clientX, (e.currentTarget as HTMLDivElement).getBoundingClientRect());
+          }}
+          onPointerMove={(e) => {
+            if (!(e.currentTarget as HTMLDivElement).hasPointerCapture(e.pointerId)) return;
+            setDemandFrom(e.clientX, (e.currentTarget as HTMLDivElement).getBoundingClientRect());
+          }}
+        >
+          <div style={{ position: "absolute", left: 0, right: 0, top: 7, height: 3, borderRadius: 2, background: t.raised, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 6px)` }} />
+          <div style={{ position: "absolute", top: 2, width: 12, height: 12, borderRadius: 99, background: t.ink, left: `${((demandPct + 40) / 80) * 100}%`, marginLeft: -6, boxShadow: "0 1px 3px rgba(0,0,0,0.4)" }} />
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setStock((cur) => ({ ...cur, [product.sku]: cur[product.sku] + qty }))}
+        style={{
+          position: "relative",
+          marginTop: 8,
+          width: "100%",
+          border: 0,
+          borderRadius: 8,
+          padding: "10px 12px",
+          background: t.accent,
+          color: "#101010",
+          font: "inherit",
+          fontSize: 13,
+          fontWeight: 650,
+          cursor: "pointer",
+          boxShadow: t.accentGlow,
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 6,
+        }}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#101010" strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M3 7h11v8H3zM14 10h4l3 3v2h-7" />
+          <circle cx="7" cy="18" r="1.6" />
+          <circle cx="17" cy="18" r="1.6" />
+        </svg>
+        Reorder {qty.toLocaleString()} units
+      </button>
     </div>
   );
 }

@@ -5,155 +5,217 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Layer = { id: string; name: string; cmd: string; mb: number; cached: boolean; secs: string };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
+type Layer = { n: number; cmd: string; size: string; mb: number; sec: string };
 const LAYERS: Layer[] = [
-  { id: "base", name: "base", cmd: "FROM node:22-alpine", mb: 148, cached: true, secs: "0.0s" },
-  { id: "deps", name: "deps", cmd: "RUN pnpm install --frozen-lockfile", mb: 312, cached: true, secs: "0.0s" },
-  { id: "source", name: "source", cmd: "COPY . .", mb: 24, cached: false, secs: "0.8s" },
-  { id: "build", name: "build", cmd: "RUN pnpm build", mb: 96, cached: false, secs: "41.2s" },
+  { n: 1, cmd: "FROM node:22-alp…", size: "52.0 MB", mb: 52, sec: "cached" },
+  { n: 2, cmd: "WORKDIR /app", size: "0 B", mb: 0, sec: "cached" },
+  { n: 3, cmd: "COPY package*.js…", size: "400 KB", mb: 0.4, sec: "cached" },
+  { n: 4, cmd: "RUN npm ci —omit…", size: "118 MB", mb: 118, sec: "cached" },
+  { n: 5, cmd: "COPY src/ ./src", size: "3.1 MB", mb: 3.1, sec: "0.3s" },
+  { n: 6, cmd: "RUN npm run build", size: "6.8 MB", mb: 6.8, sec: "8.2s" },
+  { n: 7, cmd: 'CMD ["node", "di…', size: "0 B", mb: 0, sec: "0.1s" },
 ];
 
-export default function BuildLayers({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<string | null>(null);
+const CHANGES = ["src/", "package.json", "Nothing"] as const;
+type Change = (typeof CHANGES)[number];
 
-  const colors = [t.ink2, t.accent, t.warn, t.ok];
-  const total = LAYERS.reduce((a, l) => a + l.mb, 0);
-  const cachedCount = LAYERS.filter((l) => l.cached).length;
-  const cachedMb = LAYERS.filter((l) => l.cached).reduce((a, l) => a + l.mb, 0);
+function rebuildFrom(change: Change) {
+  if (change === "src/") return 5;
+  if (change === "package.json") return 3;
+  return 8;
+}
+
+export default function BuildLayers({
+  theme = "dark",
+  accent = { h: 223, s: 0.68, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [picked, setPicked] = useState(4);
+  const [change, setChange] = useState<Change>("src/");
+  const [built, setBuilt] = useState(false);
+  const from = rebuildFrom(change);
+  const cached = built ? 7 : LAYERS.filter((l) => l.n < from).length;
+  const layer = LAYERS[picked - 1] ?? LAYERS[0];
+  const share = Math.round((layer.mb / 180) * 100);
+  const time = built ? "0.4s" : change === "Nothing" ? "0.4s" : "8.8s";
 
   return (
     <div
       style={{
-        width: 380,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
         fontFamily: SANS,
-        fontSize: 12,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontWeight: 600, fontSize: 13 }}>Image layers</span>
-        <span style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, border: `1px solid ${t.line}`, borderRadius: 4, padding: "1px 5px" }}>
-          acme/api:3f9a1c2
-        </span>
-        <span
-          style={{
-            marginLeft: "auto",
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-            fontFamily: MONO,
-            fontSize: 10,
-            color: t.ok,
-            background: `${t.ok}18`,
-            borderRadius: 999,
-            padding: "2px 8px",
-          }}
-        >
-          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m20 6-11 11-5-5" />
-          </svg>
-          cache hit {cachedCount}/{LAYERS.length}
-        </span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinejoin="round" aria-hidden>
+          <path d="M12 3 3 8l9 5 9-5-9-5Z" />
+          <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em", fontFamily: MONO }}>api:1.8.3</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: t.ink2 }}>180 MB</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 2, fontSize: 11, color: t.muted }}>{cached} of 7 layers from cache</div>
+
+      <div style={{ position: "relative", marginTop: 10, display: "flex", alignItems: "baseline", gap: 6 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{time}</span>
+        <span style={{ fontSize: 12, color: t.ink2 }}>build time</span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 14 }}>
-        <span style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>{total}</span>
-        <span style={{ fontFamily: MONO, fontSize: 11, color: t.muted }}>MB total</span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10.5, color: t.ok, fontVariantNumeric: "tabular-nums" }}>
-          {cachedMb} MB reused
-        </span>
-      </div>
-
-      <div style={{ display: "flex", height: 16, borderRadius: 6, overflow: "hidden", gap: 2, marginTop: 12 }}>
-        {LAYERS.map((l, i) => (
-          <div
-            key={l.id}
-            onMouseEnter={() => setHover(l.id)}
-            onMouseLeave={() => setHover(null)}
-            title={`${l.name} ${l.mb} MB`}
-            style={{
-              width: `${(l.mb / (total || 1)) * 100}%`,
-              background: colors[i],
-              opacity: hover && hover !== l.id ? 0.35 : l.cached ? 0.55 : 0.95,
-              transition: "opacity .12s",
-              backgroundImage: l.cached
-                ? `repeating-linear-gradient(135deg, transparent 0 4px, ${t.bg}55 4px 6px)`
-                : "none",
-            }}
-          />
-        ))}
-      </div>
-
-      <div style={{ marginTop: 12 }}>
-        {[...LAYERS].reverse().map((l) => {
-          const i = LAYERS.indexOf(l);
+      <div style={{ position: "relative", marginTop: 8 }}>
+        {LAYERS.map((l) => {
+          const isCached = built || l.n < from;
+          const on = picked === l.n;
           return (
-            <div
-              key={l.id}
-              onMouseEnter={() => setHover(l.id)}
-              onMouseLeave={() => setHover(null)}
+            <button
+              key={l.n}
+              type="button"
+              onClick={() => setPicked(l.n)}
               style={{
+                width: "100%",
                 display: "grid",
-                gridTemplateColumns: "8px 1fr auto",
+                gridTemplateColumns: "16px 16px 1fr auto auto",
+                gap: 6,
                 alignItems: "center",
-                gap: 10,
-                padding: "8px 0",
-                borderTop: `1px solid ${t.line}`,
-                opacity: hover && hover !== l.id ? 0.5 : 1,
+                padding: "4px 2px",
+                border: 0,
+                borderRadius: 6,
+                background: on ? t.raised : "transparent",
+                color: t.ink,
+                font: "inherit",
+                cursor: "pointer",
+                textAlign: "left",
               }}
             >
-              <span style={{ width: 8, height: 8, borderRadius: 2, background: colors[i] }} />
-              <div style={{ minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600 }}>{l.name}</span>
-                  <span
-                    style={{
-                      fontFamily: MONO,
-                      fontSize: 8.5,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.08em",
-                      color: l.cached ? t.ok : t.warn,
-                      border: `1px solid ${l.cached ? t.ok : t.warn}55`,
-                      borderRadius: 3,
-                      padding: "0 4px",
-                    }}
-                  >
-                    {l.cached ? "cached" : "rebuilt"}
-                  </span>
-                </div>
-                <div style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.cmd}</div>
-              </div>
-              <div style={{ textAlign: "right", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-                <div style={{ fontSize: 11 }}>{l.mb} MB</div>
-                <div style={{ fontSize: 9.5, color: t.muted, marginTop: 2 }}>{l.secs}</div>
-              </div>
-            </div>
+              <span
+                style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: 999,
+                  border: `1.5px solid ${isCached ? t.muted : t.accent}`,
+                  background: isCached ? "transparent" : t.accent,
+                  boxShadow: !isCached && on ? t.accentGlow : "none",
+                  display: "grid",
+                  placeItems: "center",
+                  color: isCached ? t.muted : t.dark ? "#0e1524" : "#fff",
+                  fontSize: 8,
+                }}
+              >
+                ✓
+              </span>
+              <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted }}>{l.n}</span>
+              <span style={{ fontFamily: MONO, fontSize: 11, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l.cmd}</span>
+              <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted }}>{l.size}</span>
+              <span style={{ fontFamily: MONO, fontSize: 10, color: isCached ? t.muted : t.accent, width: 42, textAlign: "right" }}>
+                {isCached ? "cached" : l.sec}
+              </span>
+            </button>
           );
         })}
       </div>
+
+      <div style={{ position: "relative", marginTop: 10 }}>
+        <div style={{ height: 6, borderRadius: 3, background: t.raised, overflow: "hidden" }}>
+          <div style={{ width: `${Math.max(4, share)}%`, height: "100%", background: t.accent, boxShadow: t.accentGlow }} />
+        </div>
+        <div style={{ marginTop: 6, fontSize: 10.5, color: t.ink2 }}>
+          Image 180 MB · <span style={{ color: t.ink }}>{layer.cmd.split(" ").slice(0, 3).join(" ")}</span> is {share}% of it. Pick a layer for details.
+        </div>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+        <span style={{ fontSize: 11, color: t.muted }}>What changed</span>
+        {CHANGES.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => {
+              setChange(c);
+              setBuilt(false);
+            }}
+            style={{
+              border: `1px solid ${change === c ? t.accent : t.line}`,
+              background: change === c ? t.accentSoft : "transparent",
+              color: change === c ? t.accent : t.ink2,
+              borderRadius: 7,
+              padding: "3px 8px",
+              font: "inherit",
+              fontFamily: MONO,
+              fontSize: 10.5,
+              cursor: "pointer",
+            }}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setBuilt(true)}
+        style={{
+          position: "relative",
+          marginTop: 12,
+          width: "100%",
+          height: 34,
+          border: 0,
+          borderRadius: 10,
+          background: t.accent,
+          color: t.dark ? "#0e1524" : "#fff",
+          font: "inherit",
+          fontSize: 12.5,
+          fontWeight: 640,
+          cursor: "pointer",
+          boxShadow: t.accentGlow,
+        }}
+      >
+        {built ? "Built · image up to date" : from > 7 ? "Build · all layers cached" : `Build · rebuild steps ${from}–7`}
+      </button>
     </div>
   );
 }

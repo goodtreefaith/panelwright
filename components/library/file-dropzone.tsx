@@ -3,188 +3,265 @@
 // File Dropzone — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/file-dropzone.tsx and render <FileDropzone />.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const MAX_BYTES = 10 * 1024 * 1024;
-const ACCEPT = ".pdf,.png,.jpg,.jpeg,.docx";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Entry = { id: number; name: string; size: number; error: string | null };
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const MAX = 10 * 1024 * 1024;
 
-const fmtSize = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
-const ext = (n: string) => (n.split(".").pop() ?? "").toUpperCase().slice(0, 4);
+type Row = { id: string; name: string; size: number; progress: number; error?: string };
 
-export default function FileDropzone({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [over, setOver] = useState(false);
-  const [files, setFiles] = useState<Entry[]>([
-    { id: 1, name: "Q4-board-report.pdf", size: 2516582, error: null },
-  ]);
-  const nextId = useRef(2);
+const SAMPLES: Row[] = [
+  { id: "s1", name: "brand-mark.png", size: 184 * 1024, progress: 0 },
+  { id: "s2", name: "campus-map.jpg", size: Math.round(2.4 * 1024 * 1024), progress: 0 },
+  { id: "s3", name: "orientation.gif", size: 860 * 1024, progress: 0 },
+];
+
+function allowed(file: File) {
+  const name = file.name.toLowerCase();
+  return file.type === "image/png" || file.type === "image/jpeg" || file.type === "image/gif" || /\.(png|jpe?g|gif)$/.test(name);
+}
+function formatSize(n: number) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${Math.max(1, Math.round(n / 1024))} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export default function FileDropzone({
+  theme = "dark",
+  accent = { h: 191, s: 0.74, v: 0.89 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const deep = `hsl(${accent.h} ${accent.s * 100}% ${t.dark ? 32 : 36}%)`;
   const input = useRef<HTMLInputElement>(null);
+  const depth = useRef(0);
+  const seq = useRef(1);
+  const [hot, setHot] = useState(false);
+  const [files, setFiles] = useState<Row[]>([]);
 
-  const add = (list: FileList | null) => {
-    if (!list) return;
-    const entries: Entry[] = Array.from(list).map((f) => {
-      const okType = ACCEPT.split(",").some((e) => f.name.toLowerCase().endsWith(e));
-      const error = !okType ? "Unsupported type" : f.size > MAX_BYTES ? "Over 10 MB" : null;
-      return { id: nextId.current++, name: f.name, size: f.size, error };
+  const pending = files.some((f) => !f.error && f.progress < 100);
+  useEffect(() => {
+    if (!pending) return;
+    const id = window.setInterval(() => {
+      setFiles((prev) =>
+        prev.map((f) => {
+          if (f.error || f.progress >= 100) return f;
+          return { ...f, progress: Math.min(100, f.progress + 7 + (f.size % 5)) };
+        }),
+      );
+    }, 160);
+    return () => window.clearInterval(id);
+  }, [pending]);
+
+  const take = (list: FileList | File[]) => {
+    const next: Row[] = [];
+    Array.from(list).forEach((file) => {
+      const id = `f${seq.current++}`;
+      if (!allowed(file)) {
+        next.push({ id, name: file.name, size: file.size, progress: 0, error: "Use PNG, JPG, or GIF" });
+        return;
+      }
+      if (file.size > MAX) {
+        next.push({ id, name: file.name, size: file.size, progress: 0, error: "Over 10 MB" });
+        return;
+      }
+      next.push({ id, name: file.name, size: file.size, progress: 4 });
     });
-    setFiles((p) => [...entries, ...p].slice(0, 5));
+    if (next.length) setFiles((prev) => [...prev, ...next]);
+  };
+
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    depth.current = 0;
+    setHot(false);
+    if (e.dataTransfer.files.length) take(e.dataTransfer.files);
+  };
+
+  const addSamples = () => {
+    const stamp = seq.current++;
+    setFiles((prev) => [
+      ...prev,
+      ...SAMPLES.map((s, i) => ({ ...s, id: `${s.id}-${stamp}-${i}`, progress: 0 })),
+    ]);
   };
 
   return (
     <div
       style={{
-        width: 330,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Attachments</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{files.length}/5 files</span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M7 16a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.5A3.5 3.5 0 0 1 18 16" />
+          <path d="M12 12v7M9 15l3-3 3 3" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Upload files</span>
       </div>
 
+      <input
+        ref={input}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,.png,.jpg,.jpeg,.gif"
+        multiple
+        style={{ display: "none" }}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => {
+          if (e.target.files) take(e.target.files);
+          e.target.value = "";
+        }}
+      />
+
       <div
-        role="button"
-        tabIndex={0}
-        aria-label="Drop files here or press Enter to browse"
-        onClick={() => input.current?.click()}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            input.current?.click();
-          }
+        onDragEnter={(e) => {
+          e.preventDefault();
+          depth.current += 1;
+          setHot(true);
         }}
         onDragOver={(e) => {
           e.preventDefault();
-          setOver(true);
+          setHot(true);
         }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
+        onDragLeave={(e) => {
           e.preventDefault();
-          setOver(false);
-          add(e.dataTransfer.files);
+          depth.current -= 1;
+          if (depth.current <= 0) {
+            depth.current = 0;
+            setHot(false);
+          }
         }}
+        onDrop={onDrop}
         style={{
           marginTop: 12,
-          padding: "22px 16px",
-          textAlign: "center",
-          borderRadius: 12,
-          border: `1.5px dashed ${over ? t.accent : t.muted}`,
-          background: over ? t.panel : "transparent",
-          cursor: "pointer",
-          outline: "none",
-          transition: "background 0.15s ease, border-color 0.15s ease",
+          borderRadius: 14,
+          border: `1.5px dashed ${hot ? t.accent : t.lineStrong}`,
+          background: hot ? t.accentSoft : t.sunken,
+          boxShadow: hot ? t.accentGlow : "none",
+          padding: files.length ? 10 : "22px 16px 18px",
+          position: "relative",
+          textAlign: files.length ? "left" : "center",
         }}
       >
-        <div
-          style={{
-            width: 42,
-            height: 42,
-            margin: "0 auto",
-            borderRadius: 999,
-            background: over ? t.accent : t.panel,
-            color: over ? "#fff" : t.accent,
-            display: "grid",
-            placeItems: "center",
-            transform: over ? "translateY(-3px)" : "none",
-            transition: "all 0.15s ease",
-          }}
-        >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M10 13V4M6.5 7.5 10 4l3.5 3.5M4 12.5v2.2a1.3 1.3 0 0 0 1.3 1.3h9.4a1.3 1.3 0 0 0 1.3-1.3v-2.2" />
-          </svg>
-        </div>
-        <div style={{ fontSize: 13, fontWeight: 600, marginTop: 10 }}>{over ? "Release to upload" : "Drag files here"}</div>
-        <div style={{ fontSize: 11.5, color: t.muted, marginTop: 2 }}>
-          or <span style={{ color: t.accent, textDecoration: "underline" }}>browse your computer</span>
-        </div>
-        <div style={{ fontSize: 10, fontFamily: MONO, color: t.muted, marginTop: 10, letterSpacing: "0.04em" }}>
-          PDF · PNG · JPG · DOCX — max 10 MB each
-        </div>
-        <input
-          ref={input}
-          type="file"
-          multiple
-          accept={ACCEPT}
-          aria-label="Choose files"
-          onChange={(e) => {
-            add(e.target.files);
-            e.target.value = "";
-          }}
-          style={{ display: "none" }}
-        />
-      </div>
-
-      {files.length > 0 && (
-        <div style={{ display: "grid", gap: 6, marginTop: 12 }}>
-          {files.map((f) => (
+        {files.length === 0 ? (
+          <>
             <div
-              key={f.id}
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                padding: "7px 10px",
-                borderRadius: 9,
-                background: t.panel,
-                border: `1px solid ${f.error ? t.bad : t.line}`,
+                width: 46,
+                height: 46,
+                margin: "0 auto",
+                borderRadius: 23,
+                background: deep,
+                display: "grid",
+                placeItems: "center",
+                boxShadow: t.accentGlow,
               }}
             >
-              <span
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 6,
-                  background: t.bg,
-                  border: `1px solid ${t.line}`,
-                  display: "grid",
-                  placeItems: "center",
-                  fontSize: 8.5,
-                  fontFamily: MONO,
-                  color: f.error ? t.bad : t.accent,
-                  flexShrink: 0,
-                }}
-              >
-                {ext(f.name)}
-              </span>
-              <span style={{ minWidth: 0, flex: 1 }}>
-                <span style={{ display: "block", fontSize: 11.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.name}</span>
-                <span style={{ display: "block", fontSize: 10, color: f.error ? t.bad : t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-                  {f.error ?? fmtSize(f.size)}
-                </span>
-              </span>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M7 16a4 4 0 0 1 .4-8 5 5 0 0 1 9.6 1.5A3.5 3.5 0 0 1 18 16" />
+                <path d="M12 11v7M9.5 13.5 12 11l2.5 2.5" />
+              </svg>
+            </div>
+            <div style={{ marginTop: 12, fontSize: 13.5, fontWeight: 650, letterSpacing: "-0.01em" }}>
+              Drag files here or{" "}
               <button
-                aria-label={`Remove ${f.name}`}
-                onClick={() => setFiles((p) => p.filter((x) => x.id !== f.id))}
-                style={{ border: "none", background: "transparent", color: t.muted, cursor: "pointer", fontSize: 15, lineHeight: 1, padding: 4 }}
+                type="button"
+                onClick={() => input.current?.click()}
+                style={{ border: 0, background: "transparent", color: t.accent, font: "inherit", fontWeight: 700, cursor: "pointer", padding: 0 }}
               >
-                ×
+                browse
               </button>
             </div>
-          ))}
-        </div>
-      )}
+            <div style={{ marginTop: 4, fontSize: 11, color: t.muted }}>PNG, JPG, JPEG, GIF · up to 10 MB</div>
+          </>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {files.map((f) => (
+              <div key={f.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 4, alignItems: "center" }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
+                    <span style={{ fontSize: 12, fontWeight: 620, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.name}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted, flex: "0 0 auto" }}>{formatSize(f.size)}</span>
+                  </div>
+                  {f.error ? (
+                    <div style={{ marginTop: 3, fontSize: 10.5, color: t.bad }}>{f.error}</div>
+                  ) : (
+                    <div style={{ marginTop: 5, height: 3, borderRadius: 2, background: t.raised, overflow: "hidden" }}>
+                      <div style={{ width: `${f.progress}%`, height: "100%", background: f.progress >= 100 ? t.ok : t.accent, boxShadow: f.progress >= 100 ? "none" : t.accentGlow }} />
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  aria-label={`Remove ${f.name}`}
+                  onClick={() => setFiles((prev) => prev.filter((row) => row.id !== f.id))}
+                  style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", font: "inherit", fontSize: 14 }}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              style={{ border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12, fontWeight: 650, cursor: "pointer", padding: "2px 0", textAlign: "left" }}
+            >
+              Browse for more
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div style={{ marginTop: 10, textAlign: "center", position: "relative" }}>
+        <button
+          type="button"
+          onClick={addSamples}
+          style={{ border: 0, background: "transparent", color: t.ink2, font: "inherit", fontSize: 11.5, cursor: "pointer", padding: "4px 8px" }}
+        >
+          Try sample files
+        </button>
+      </div>
     </div>
   );
 }

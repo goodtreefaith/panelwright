@@ -3,51 +3,86 @@
 // Latency Percentiles — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/latency-percentiles.tsx and render <LatencyPercentiles />.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type P = { label: string; ms: number; delta: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const SLO_MS = 800;
-const AXIS_MAX = 2000;
+const COUNTS = [5, 14, 34, 58, 84, 95, 94, 72, 50, 34, 18, 12, 7, 5, 3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 0, 1];
+const BIN = 40;
+const AXIS = 1200;
+const TARGET = 95;
 
-const DATA: Record<string, P[]> = {
-  "1h": [
-    { label: "p50", ms: 142, delta: -4 },
-    { label: "p90", ms: 388, delta: 6 },
-    { label: "p99", ms: 904, delta: 18 },
-    { label: "p999", ms: 1720, delta: 31 },
-  ],
-  "24h": [
-    { label: "p50", ms: 138, delta: -1 },
-    { label: "p90", ms: 361, delta: 2 },
-    { label: "p99", ms: 742, delta: 5 },
-    { label: "p999", ms: 1480, delta: 9 },
-  ],
-};
+function percentile(p: number): number {
+  const n = COUNTS.reduce((a, b) => a + b, 0) || 1;
+  const goal = n * p;
+  let acc = 0;
+  for (let i = 0; i < COUNTS.length; i++) {
+    const c = COUNTS[i] ?? 0;
+    if (acc + c >= goal && c > 0) return (i + (goal - acc) / c) * BIN;
+    acc += c;
+  }
+  return AXIS;
+}
 
-export default function LatencyPercentiles({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [range, setRange] = useState<"1h" | "24h">("1h");
-  const rows = DATA[range];
-  const breach = rows.filter((r) => r.ms > SLO_MS).length;
+function within(ms: number): number {
+  const n = COUNTS.reduce((a, b) => a + b, 0) || 1;
+  let acc = 0;
+  for (let i = 0; i < COUNTS.length; i++) {
+    const c = COUNTS[i] ?? 0;
+    const lo = i * BIN;
+    const hi = lo + BIN;
+    if (hi <= ms) acc += c;
+    else if (lo < ms) acc += c * ((ms - lo) / BIN);
+    else break;
+  }
+  return (acc / n) * 100;
+}
 
-  const color = (ms: number) => (ms > SLO_MS ? t.bad : ms > SLO_MS * 0.75 ? t.warn : t.accent);
+export default function LatencyPercentiles({
+  theme = "dark",
+  accent = { h: 39, s: 0.79, v: 0.99 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [which, setWhich] = useState<"p50" | "p95" | "p99">("p95");
+  const [slo, setSlo] = useState(700);
+  const total = COUNTS.reduce((a, b) => a + b, 0);
+  const marks = useMemo(
+    () => ({ p50: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99) }),
+    [],
+  );
+  const value = marks[which];
+  const share = within(slo);
+  const max = Math.max(...COUNTS, 1);
+  const chartH = 92;
 
   return (
     <div
@@ -55,89 +90,142 @@ export default function LatencyPercentiles({ theme = "light" }: { theme?: "light
         width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
-        fontSize: 12,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontWeight: 600, fontSize: 13 }}>Latency</span>
-        <span style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, border: `1px solid ${t.line}`, borderRadius: 4, padding: "1px 5px" }}>
-          GET /v1/search
-        </span>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 3 }}>
-          {(["1h", "24h"] as const).map((r) => (
-            <button
-              key={r}
-              aria-label={`Show last ${r}`}
-              onClick={() => setRange(r)}
-              style={{
-                border: `1px solid ${range === r ? t.ink : t.line}`,
-                background: range === r ? t.ink : "transparent",
-                color: range === r ? t.bg : t.muted,
-                borderRadius: 5,
-                fontSize: 9.5,
-                padding: "2px 7px",
-                fontFamily: MONO,
-                cursor: "pointer",
-              }}
-            >
-              {r}
-            </button>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <circle cx="12" cy="13" r="7" />
+            <path d="M12 13V9M12 6V4M10 2h4" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Response time</span>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 1, padding: 2, borderRadius: 7, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}` }}>
+            {(["p50", "p95", "p99"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={which === k}
+                onClick={() => setWhich(k)}
+                style={{
+                  border: 0,
+                  borderRadius: 5,
+                  padding: "3px 7px",
+                  font: "inherit",
+                  fontSize: 9.5,
+                  cursor: "pointer",
+                  background: which === k ? t.raised : "transparent",
+                  color: which === k ? t.ink : t.muted,
+                  boxShadow: which === k ? `0 1px 0 ${t.lineStrong}` : "none",
+                }}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 12 }}>
+          <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{Math.round(value)}</span>
+          <span style={{ fontSize: 11, color: t.ink2 }}>
+            ms {which} · {total} requests
+          </span>
+        </div>
+
+        <div style={{ position: "relative", height: chartH, marginTop: 16 }}>
+          <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: chartH }}>
+            {COUNTS.map((c, i) => {
+              const tall = c === max;
+              return (
+                <div
+                  key={i}
+                  style={{
+                    flex: 1,
+                    height: Math.max(2, (c / max) * chartH),
+                    borderRadius: 2,
+                    background: t.accent,
+                    opacity: tall ? 1 : c === 0 ? 0.2 : 0.42 + (c / max) * 0.35,
+                    boxShadow: tall ? t.accentGlow : "none",
+                  }}
+                />
+              );
+            })}
+          </div>
+          <Marker t={t} left={(value / AXIS) * 100} label={`${which} ${Math.round(value)}`} accent />
+          <Marker t={t} left={(slo / AXIS) * 100} label="SLO" accent={false} />
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontFamily: MONO, fontSize: 9, color: t.muted }}>
+          {[0, 300, 600, 900, 1200].map((n) => (
+            <span key={n}>{n === 1200 ? "1200 ms" : n}</span>
           ))}
         </div>
-      </div>
 
-      <div style={{ position: "relative", marginTop: 18 }}>
-        <div style={{ display: "grid", gap: 14 }}>
-          {rows.map((r) => {
-            const c = color(r.ms);
-            return (
-              <div key={r.label} style={{ display: "grid", gridTemplateColumns: "34px 1fr 58px", alignItems: "center", gap: 10 }}>
-                <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600 }}>{r.label}</span>
-                <div style={{ height: 10, borderRadius: 999, background: t.panel, overflow: "hidden" }}>
-                  <div style={{ width: `${Math.min(100, (r.ms / AXIS_MAX) * 100)}%`, height: "100%", background: c, borderRadius: 999, transition: "width .25s" }} />
-                </div>
-                <div style={{ textAlign: "right", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: r.ms > SLO_MS ? t.bad : t.ink }}>{r.ms}</span>
-                  <span style={{ fontSize: 9.5, color: t.muted }}> ms</span>
-                </div>
-              </div>
-            );
-          })}
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12, fontFamily: MONO, fontSize: 10, color: t.ink2 }}>
+          <span>SLO {slo} ms</span>
+          <span style={{ color: share >= TARGET ? t.ok : t.warn }}>
+            {share.toFixed(1)}% within / {TARGET}%
+          </span>
         </div>
-        <div
-          style={{
-            position: "absolute",
-            top: -10,
-            bottom: -4,
-            left: `calc(44px + (100% - 44px - 68px) * ${SLO_MS / AXIS_MAX})`,
-            borderLeft: `1.5px dashed ${t.bad}`,
-            pointerEvents: "none",
-          }}
-        >
-          <span style={{ position: "absolute", top: -9, left: 4, fontFamily: MONO, fontSize: 9, color: t.bad, whiteSpace: "nowrap" }}>SLO {SLO_MS}ms</span>
+        <div style={{ position: "relative", height: 22, marginTop: 6 }}>
+          <div aria-hidden style={{ position: "absolute", left: 0, right: 0, top: 9, height: 8, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 6px)`, opacity: 0.7 }} />
+          <div style={{ position: "absolute", left: 0, top: 10, height: 5, width: `${(slo / AXIS) * 100}%`, borderRadius: 3, background: t.accent, boxShadow: t.accentGlow }} />
+          <div
+            style={{
+              position: "absolute",
+              top: 4,
+              left: `calc(${(slo / AXIS) * 100}% - 7px)`,
+              width: 14,
+              height: 14,
+              borderRadius: 99,
+              background: t.dark ? "#f5f5f4" : "#fff",
+              border: `2px solid ${t.accent}`,
+              boxShadow: t.accentGlow,
+              pointerEvents: "none",
+            }}
+          />
+          <input
+            type="range"
+            min={80}
+            max={AXIS}
+            value={slo}
+            aria-label="SLO threshold"
+            onChange={(e) => setSlo(Number(e.target.value))}
+            style={{ position: "absolute", inset: 0, width: "100%", opacity: 0, cursor: "pointer", margin: 0 }}
+          />
         </div>
       </div>
+    </div>
+  );
+}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, marginTop: 16, paddingTop: 12, borderTop: `1px solid ${t.line}` }}>
-        {rows.map((r) => (
-          <div key={r.label}>
-            <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>{r.label} Δ</div>
-            <div style={{ marginTop: 3, fontFamily: MONO, fontSize: 11.5, fontWeight: 600, color: r.delta > 10 ? t.bad : r.delta > 0 ? t.warn : t.ok, fontVariantNumeric: "tabular-nums" }}>
-              {r.delta > 0 ? "+" : r.delta < 0 ? "−" : ""}
-              {Math.abs(r.delta)}%
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ marginTop: 10, fontFamily: MONO, fontSize: 10, color: breach ? t.bad : t.ok }}>
-        {breach ? `${breach} percentile${breach > 1 ? "s" : ""} above SLO` : "All percentiles within SLO"}
-      </div>
+function Marker({
+  t,
+  left,
+  label,
+  accent,
+}: {
+  t: ReturnType<typeof kit>;
+  left: number;
+  label: string;
+  accent: boolean;
+}) {
+  const clamped = Math.max(8, Math.min(92, left));
+  return (
+    <div style={{ position: "absolute", left: `${clamped}%`, top: -14, bottom: 0, transform: "translateX(-50%)", pointerEvents: "none" }}>
+      <div style={{ fontFamily: MONO, fontSize: 8.5, color: accent ? t.accent : t.ink, whiteSpace: "nowrap", textAlign: "center" }}>{label}</div>
+      <div style={{ width: 1.5, height: "calc(100% - 12px)", margin: "2px auto 0", background: accent ? t.accent : t.ink, boxShadow: accent ? t.accentGlow : "none" }} />
     </div>
   );
 }

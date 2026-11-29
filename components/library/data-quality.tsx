@@ -3,52 +3,116 @@
 // Data Quality — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/data-quality.tsx and render <DataQuality />.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Status = "ok" | "warn" | "bad";
+type Check = { status: Status; label: string; detail: string };
+
+const TABLES: { id: string; name: string; status: Status; updated: string; checks: Check[] }[] = [
+  {
+    id: "orders",
+    name: "orders",
+    status: "ok",
+    updated: "12m ago",
+    checks: [
+      { status: "ok", label: "Freshness", detail: "12m ago, SLA 60m" },
+      { status: "ok", label: "Row volume", detail: "+3% vs yesterday" },
+      { status: "ok", label: "Null rate", detail: "0.2% in order_id" },
+      { status: "ok", label: "Schema", detail: "unchanged" },
+    ],
   },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+  {
+    id: "events_raw",
+    name: "events_raw",
+    status: "bad",
+    updated: "3h 10m ago",
+    checks: [
+      { status: "bad", label: "Freshness", detail: "3h 10m ago, SLA 60m" },
+      { status: "bad", label: "Row volume", detail: "−54% vs yesterday" },
+      { status: "ok", label: "Null rate", detail: "1.1% in user_id" },
+      { status: "ok", label: "Schema", detail: "unchanged" },
+    ],
   },
-};
-
-const MONO = "ui-monospace, monospace";
-
-type Check = { id: string; kind: string; target: string; rule: string; pass: number; threshold: number; lastRun: string; rows: string };
-
-const CHECKS: Check[] = [
-  { id: "k1", kind: "Completeness", target: "orders.customer_id", rule: "not null", pass: 99.98, threshold: 99.5, lastRun: "6m ago", rows: "1,284,310 rows" },
-  { id: "k2", kind: "Uniqueness", target: "users.email", rule: "no duplicates", pass: 99.4, threshold: 99.9, lastRun: "6m ago", rows: "412,806 rows" },
-  { id: "k3", kind: "Freshness", target: "events.raw_stream", rule: "< 15 min lag", pass: 100, threshold: 99, lastRun: "1m ago", rows: "last event 38s ago" },
-  { id: "k4", kind: "Validity", target: "invoices.currency", rule: "ISO 4217", pass: 97.2, threshold: 99, lastRun: "12m ago", rows: "88,412 rows" },
-  { id: "k5", kind: "Consistency", target: "mrr_daily vs ledger", rule: "diff < 0.5%", pass: 99.7, threshold: 99, lastRun: "1h ago", rows: "30 days" },
+  {
+    id: "customers",
+    name: "customers",
+    status: "warn",
+    updated: "34m ago",
+    checks: [
+      { status: "ok", label: "Freshness", detail: "34m ago, SLA 60m" },
+      { status: "warn", label: "Row volume", detail: "−6% vs yesterday" },
+      { status: "ok", label: "Null rate", detail: "0.4% in email" },
+      { status: "ok", label: "Schema", detail: "unchanged" },
+    ],
+  },
+  {
+    id: "subscriptions",
+    name: "subscriptions",
+    status: "ok",
+    updated: "8m ago",
+    checks: [
+      { status: "ok", label: "Freshness", detail: "8m ago, SLA 60m" },
+      { status: "ok", label: "Row volume", detail: "+1% vs yesterday" },
+      { status: "ok", label: "Null rate", detail: "0.0% in sub_id" },
+      { status: "ok", label: "Schema", detail: "unchanged" },
+    ],
+  },
 ];
 
-export default function DataQuality({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
+export default function DataQuality({
+  theme = "dark",
+  accent = { h: 41, s: 0.82, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [open, setOpen] = useState<string>("events_raw");
+  const [fixed, setFixed] = useState(false);
   const [running, setRunning] = useState(false);
-  const [ranAt, setRanAt] = useState<string | null>(null);
-  const [open, setOpen] = useState<string | null>("k2");
+  const timer = useRef<number | null>(null);
 
-  useEffect(() => {
-    if (!running) return;
-    const id = setTimeout(() => {
-      setRunning(false);
-      setRanAt("just now");
-    }, 1100);
-    return () => clearTimeout(id);
-  }, [running]);
+  useEffect(() => () => {
+    if (timer.current) window.clearTimeout(timer.current);
+  }, []);
 
-  const status = (c: Check) => (c.pass >= c.threshold ? "pass" : c.pass >= c.threshold - 1.5 ? "warn" : "fail");
-  const color = (s: string) => (s === "pass" ? t.ok : s === "warn" ? t.warn : t.bad);
-  const passing = CHECKS.filter((c) => status(c) === "pass").length;
-  const score = CHECKS.reduce((a, c) => a + c.pass, 0) / (CHECKS.length || 1);
+  const tables = TABLES.map((table) =>
+    table.id === "events_raw" && fixed
+      ? { ...table, status: "ok" as const, updated: "just now" }
+      : table,
+  );
+  const passing = tables.filter((table) => table.status === "ok").length;
+  const warnings = tables.filter((table) => table.status === "warn").length;
+  const failing = tables.filter((table) => table.status === "bad").length;
+  const tone = (status: Status) => (status === "ok" ? t.ok : status === "warn" ? t.warn : t.bad);
 
   return (
     <div
@@ -56,123 +120,182 @@ export default function DataQuality({ theme = "light" }: { theme?: "light" | "da
         width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Data quality · warehouse</div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
-            <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{score.toFixed(1)}%</span>
-            <span style={{ fontSize: 11.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-              {passing}/{CHECKS.length} checks passing
-            </span>
-          </div>
-        </div>
-        <button
-          aria-label="Run all data quality checks"
-          onClick={() => setRunning(true)}
-          disabled={running}
+      <style>{`@keyframes pwSpin { to { transform: rotate(360deg) } }`}</style>
+      {t.dark && (
+        <div
+          aria-hidden
           style={{
-            marginLeft: "auto",
-            border: `1px solid ${t.line}`,
-            background: t.panel,
-            color: t.ink2,
-            borderRadius: 7,
-            padding: "4px 10px",
-            fontSize: 10.5,
-            cursor: running ? "default" : "pointer",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 70% at 50% -20%, ${t.accent}14, transparent 55%), radial-gradient(80% 42% at 50% 120%, ${t.accent}18, transparent 60%)`,
+            pointerEvents: "none",
           }}
-        >
-          <svg
-            width={11}
-            height={11}
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            style={{ animation: running ? "dqspin .8s linear infinite" : "none" }}
-          >
-            <path d="M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" />
+        />
+      )}
+
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+            <ellipse cx="12" cy="6" rx="7" ry="3" />
+            <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
+            <path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
           </svg>
-          {running ? "Running" : "Run now"}
-        </button>
-      </div>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Data health</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (running) return;
+              setRunning(true);
+              timer.current = window.setTimeout(() => setRunning(false), 800);
+            }}
+            style={{
+              marginLeft: "auto",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              border: `1px solid ${t.line}`,
+              background: t.raised,
+              color: t.ink2,
+              borderRadius: 8,
+              padding: "4px 8px",
+              font: "inherit",
+              fontSize: 10.5,
+              cursor: "pointer",
+            }}
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" style={{ animation: running ? "pwSpin .7s linear infinite" : "none" }} aria-hidden>
+              <path d="M20 12a8 8 0 1 1-2.2-5.5" strokeLinecap="round" />
+              <path d="M20 4v5h-5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {running ? "Checking" : "Run checks"}
+          </button>
+        </div>
 
-      <div style={{ display: "grid", marginTop: 12 }}>
-        {CHECKS.map((c) => {
-          const s = status(c);
-          const col = color(s);
-          const isOpen = open === c.id;
-          return (
-            <div key={c.id} style={{ borderTop: `1px solid ${t.line}`, opacity: running ? 0.55 : 1, transition: "opacity .2s ease" }}>
-              <button
-                aria-label={`Toggle ${c.target} details`}
-                aria-expanded={isOpen}
-                onClick={() => setOpen(isOpen ? null : c.id)}
-                style={{ all: "unset", boxSizing: "border-box", width: "100%", cursor: "pointer", padding: "9px 0 8px", display: "block" }}
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 12 }}>
+          <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+            {Math.round((passing / (tables.length || 1)) * 100)}%
+          </span>
+          <span style={{ fontSize: 12.5, color: t.ink2 }}>tables passing</span>
+        </div>
+        <div style={{ display: "flex", gap: 10, marginTop: 6, fontSize: 11 }}>
+          <span style={{ color: t.ok }}>● {passing} passing</span>
+          <span style={{ color: t.warn }}>● {warnings} warning</span>
+          <span style={{ color: t.bad }}>● {failing} failing</span>
+        </div>
+
+        <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+          {tables.map((table) => {
+            const expanded = open === table.id;
+            const color = tone(table.status);
+            return (
+              <div
+                key={table.id}
+                style={{
+                  borderRadius: 12,
+                  border: `1px solid ${expanded && table.status === "bad" ? `${t.bad}88` : t.line}`,
+                  background: expanded ? t.raised : "transparent",
+                  padding: "8px 10px",
+                }}
               >
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span
-                    aria-hidden
-                    style={{
-                      width: 16,
-                      height: 16,
-                      borderRadius: 999,
-                      background: `${col}1c`,
-                      color: col,
-                      display: "grid",
-                      placeItems: "center",
-                      fontSize: 9,
-                      fontWeight: 700,
-                      flexShrink: 0,
-                    }}
-                  >
-                    {s === "pass" ? "✓" : s === "warn" ? "!" : "✕"}
+                <button
+                  type="button"
+                  onClick={() => setOpen(expanded ? "" : table.id)}
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    border: 0,
+                    background: "transparent",
+                    color: t.ink,
+                    font: "inherit",
+                    padding: 0,
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <span style={{ width: 16, height: 16, borderRadius: 999, display: "grid", placeItems: "center", background: `${color}22`, color, fontSize: 10, fontWeight: 700, flexShrink: 0 }}>
+                    {table.status === "ok" ? "✓" : table.status === "warn" ? "!" : "×"}
                   </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 550, color: t.ink }}>{c.kind}</div>
-                    <div style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {c.target}
-                    </div>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block", fontFamily: MONO, fontSize: 12, fontWeight: 650 }}>{table.name}</span>
+                    <span style={{ display: "block", fontSize: 10, color: table.status === "bad" ? t.bad : t.muted, marginTop: 1 }}>
+                      updated {table.updated}
+                    </span>
+                  </span>
+                  <span style={{ marginLeft: "auto", display: "flex", gap: 2, alignItems: "flex-end", height: 16 }}>
+                    {Array.from({ length: 8 }, (_, i) => {
+                      const hot = table.status === "bad" ? i > 4 : table.status === "warn" ? i > 5 : true;
+                      return (
+                        <span
+                          key={i}
+                          style={{
+                            width: 3,
+                            height: 6 + (i % 4) * 2,
+                            borderRadius: 1,
+                            background: hot ? (table.status === "bad" && i > 5 ? t.bad : t.accent) : t.lineStrong,
+                            opacity: hot ? 0.45 + i * 0.07 : 0.5,
+                          }}
+                        />
+                      );
+                    })}
+                  </span>
+                </button>
+                {expanded && (
+                  <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 5 }}>
+                    {(fixed && table.id === "events_raw"
+                      ? table.checks.map((c) => ({ ...c, status: "ok" as const, detail: c.label === "Freshness" ? "backfill queued" : c.label === "Row volume" ? "catching up" : c.detail }))
+                      : table.checks
+                    ).map((check) => (
+                      <div key={check.label} style={{ display: "grid", gridTemplateColumns: "10px 78px 1fr", gap: 6, alignItems: "baseline", fontSize: 11 }}>
+                        <span style={{ color: tone(check.status) }}>●</span>
+                        <span style={{ color: t.ink2 }}>{check.label}</span>
+                        <span style={{ color: check.status === "ok" ? t.ink2 : tone(check.status), fontFamily: MONO, fontSize: 10.5 }}>{check.detail}</span>
+                      </div>
+                    ))}
+                    {table.id === "events_raw" && !fixed && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFixed(true);
+                          setOpen("");
+                        }}
+                        style={{
+                          marginTop: 6,
+                          border: 0,
+                          borderRadius: 8,
+                          background: t.accent,
+                          color: t.dark ? "#141414" : "#ffffff",
+                          font: "inherit",
+                          fontSize: 12,
+                          fontWeight: 650,
+                          padding: "8px 10px",
+                          cursor: "pointer",
+                          boxShadow: t.accentGlow,
+                        }}
+                      >
+                        Backfill the last 24 hours
+                      </button>
+                    )}
                   </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ fontFamily: MONO, fontSize: 12, fontWeight: 600, color: col, fontVariantNumeric: "tabular-nums" }}>{c.pass.toFixed(2)}%</div>
-                    <div style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>{ranAt && !running ? ranAt : c.lastRun}</div>
-                  </div>
-                </div>
-                <div style={{ position: "relative", height: 4, borderRadius: 999, background: t.panel, marginTop: 8, marginLeft: 24 }}>
-                  <div style={{ width: `${c.pass}%`, height: "100%", borderRadius: 999, background: col, transition: "width .3s ease" }} />
-                  <div style={{ position: "absolute", top: -2, bottom: -2, left: `${c.threshold}%`, width: 1.5, background: t.ink, opacity: 0.6 }} />
-                </div>
-              </button>
-              {isOpen && (
-                <div style={{ display: "flex", gap: 8, padding: "0 0 10px 24px", fontFamily: MONO, fontSize: 9.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-                  <span>rule: {c.rule}</span>
-                  <span>·</span>
-                  <span>min {c.threshold}%</span>
-                  <span style={{ marginLeft: "auto" }}>{c.rows}</span>
-                </div>
-              )}
-            </div>
-          );
-        })}
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
-
-      <div style={{ display: "flex", marginTop: 4, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted }}>
-        <span>Scheduled every 15 min · alerts to #data-eng</span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO }}>| = minimum</span>
-      </div>
-      <style>{`@keyframes dqspin{to{transform:rotate(360deg)}}`}</style>
     </div>
   );
 }

@@ -3,195 +3,358 @@
 // Zoom Pan — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/zoom-pan.tsx and render <ZoomPan />.
 
-import { useRef, useState } from "react";
-import type { PointerEvent } from "react";
+import { useRef, useState, type PointerEvent, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MIN = 0.5;
-const MAX = 4;
-const STEPS: number[] = [0.5, 0.75, 1, 1.5, 2, 3, 4];
-const VW = 310;
-const VH = 200;
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-export default function ZoomPan({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [zoom, setZoom] = useState(1.5);
-  const [pan, setPan] = useState<{ x: number; y: number }>({ x: -30, y: -10 });
-  const drag = useRef<{ sx: number; sy: number; ox: number; oy: number } | null>(null);
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const WORLD_W = 920;
+const WORLD_H = 480;
+const VIEW_H = 206;
+const MIN_Z = 0.2;
+const MAX_Z = 1.25;
+const FIT = 0.34;
+
+const NODES = [
+  { id: "signup", label: "Signup", x: 40, y: 148, w: 200, h: 78 },
+  { id: "onboarding", label: "Onboarding", x: 330, y: 48, w: 270, h: 78 },
+  { id: "activation", label: "Activation", x: 670, y: 140, w: 220, h: 78 },
+  { id: "trial", label: "Trial", x: 160, y: 310, w: 180, h: 78 },
+  { id: "paid", label: "Paid", x: 450, y: 330, w: 170, h: 78 },
+];
+
+const EDGES: Array<[string, string]> = [
+  ["signup", "onboarding"],
+  ["onboarding", "activation"],
+  ["signup", "trial"],
+  ["trial", "paid"],
+  ["onboarding", "paid"],
+  ["activation", "paid"],
+];
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+function center(id: string) {
+  const n = NODES.find((node) => node.id === id) ?? NODES[0];
+  return { x: n.x + n.w / 2, y: n.y + n.h / 2 };
+}
+
+export default function ZoomPan({
+  theme = "dark",
+  accent = { h: 193, s: 0.74, v: 0.77 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const viewRef = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(FIT);
+  const [pan, setPan] = useState({ x: 8, y: 22 });
   const [grabbing, setGrabbing] = useState(false);
+  const live = useRef({ zoom: FIT, pan: { x: 8, y: 22 } });
+  const drag = useRef<{ sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
+  const slider = useRef<HTMLDivElement>(null);
+  const gid = `zp-${Math.round(accent.h)}`;
 
-  const step = (dir: 1 | -1) => {
-    const next = dir === 1 ? STEPS.find((s) => s > zoom + 0.001) : [...STEPS].reverse().find((s) => s < zoom - 0.001);
-    if (next) setZoom(Math.min(MAX, Math.max(MIN, next)));
+  const commit = (z: number, p: { x: number; y: number }) => {
+    const next = { zoom: z, pan: p };
+    live.current = next;
+    setZoom(z);
+    setPan(p);
+  };
+
+  const clampPan = (x: number, y: number, z: number) => {
+    const el = viewRef.current;
+    const vw = el?.clientWidth || 328;
+    const w = WORLD_W * z;
+    const h = WORLD_H * z;
+    return {
+      x: clamp(x, Math.min(60 - w, vw - 60), Math.max(60 - w, vw - 60)),
+      y: clamp(y, Math.min(40 - h, VIEW_H - 40), Math.max(40 - h, VIEW_H - 40)),
+    };
+  };
+
+  const zoomAt = (next: number, ox: number, oy: number) => {
+    const prev = live.current.zoom || 1;
+    const z = clamp(next, MIN_Z, MAX_Z);
+    const p = live.current.pan;
+    const wx = (ox - p.x) / prev;
+    const wy = (oy - p.y) / prev;
+    commit(z, clampPan(ox - wx * z, oy - wy * z, z));
+  };
+
+  const zoomCenter = (next: number) => {
+    const el = viewRef.current;
+    const vw = el?.clientWidth || 328;
+    zoomAt(next, vw / 2, VIEW_H / 2);
+  };
+
+  const fit = () => {
+    const el = viewRef.current;
+    const vw = el?.clientWidth || 328;
+    commit(FIT, { x: (vw - WORLD_W * FIT) / 2, y: (VIEW_H - WORLD_H * FIT) / 2 });
   };
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { sx: e.clientX, sy: e.clientY, ox: pan.x, oy: pan.y };
+    drag.current = { sx: e.clientX, sy: e.clientY, ox: live.current.pan.x, oy: live.current.pan.y, moved: false };
     setGrabbing(true);
   };
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
-    if (!d) return;
-    setPan({ x: d.ox + e.clientX - d.sx, y: d.oy + e.clientY - d.sy });
+    if (!d || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const dx = e.clientX - d.sx;
+    const dy = e.clientY - d.sy;
+    if (Math.hypot(dx, dy) > 3) d.moved = true;
+    commit(live.current.zoom, clampPan(d.ox + dx, d.oy + dy, live.current.zoom));
   };
   const onUp = () => {
     drag.current = null;
     setGrabbing(false);
   };
 
-  const iconBtn = (disabled: boolean) => ({
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    border: `1px solid ${t.line}`,
-    background: t.bg,
-    color: disabled ? t.line : t.ink2,
-    display: "grid",
-    placeItems: "center",
-    cursor: disabled ? "default" : "pointer",
-    padding: 0,
-  });
+  const setFromSlider = (clientX: number) => {
+    const r = slider.current?.getBoundingClientRect();
+    if (!r) return;
+    const f = clamp((clientX - r.left) / (r.width || 1), 0, 1);
+    zoomCenter(MIN_Z + f * (MAX_Z - MIN_Z));
+  };
+
+  const pct = ((zoom - MIN_Z) / (MAX_Z - MIN_Z || 1)) * 100;
+  const mmW = 92;
+  const mmH = 54;
+  const sx = mmW / WORLD_W;
+  const sy = mmH / WORLD_H;
+  const vw = viewRef.current?.clientWidth || 328;
 
   return (
     <div
       style={{
-        width: 344,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        position: "relative",
+        overflow: "hidden",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Floor plan</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          drag to pan
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="6" cy="7" r="2" />
+          <circle cx="17" cy="8" r="2" />
+          <circle cx="12" cy="17" r="2" />
+          <path d="M8 8.2 15 8.6M7.2 8.8 10.6 15.2M16.2 9.8 13.4 15.2" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Journey map</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+          {Math.round(zoom * 100)}%
         </span>
       </div>
 
       <div
+        ref={viewRef}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
+        onDoubleClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          zoomAt(live.current.zoom * 1.35, e.clientX - r.left, e.clientY - r.top);
+        }}
+        onWheel={(e) => {
+          e.preventDefault();
+          const r = e.currentTarget.getBoundingClientRect();
+          zoomAt(live.current.zoom * Math.exp(-e.deltaY * 0.0012), e.clientX - r.left, e.clientY - r.top);
+        }}
         style={{
           position: "relative",
           marginTop: 12,
-          width: VW,
-          height: VH,
-          borderRadius: 10,
+          height: VIEW_H,
+          borderRadius: 14,
           overflow: "hidden",
-          background: t.panel,
+          background: t.sunken,
           border: `1px solid ${t.line}`,
-          boxSizing: "border-box",
           cursor: grabbing ? "grabbing" : "grab",
           touchAction: "none",
           userSelect: "none",
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            width: 280,
-            height: 180,
-            transformOrigin: "0 0",
-            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            transition: grabbing ? "none" : "transform 0.18s ease",
-          }}
-        >
-          <svg width="280" height="180" viewBox="0 0 280 180" style={{ display: "block", pointerEvents: "none" }}>
+        <div style={{ position: "absolute", left: 0, top: 0, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transformOrigin: "0 0" }}>
+          <svg width={WORLD_W} height={WORLD_H} viewBox={`0 0 ${WORLD_W} ${WORLD_H}`}>
             <defs>
-              <pattern id="zp-grid" width="10" height="10" patternUnits="userSpaceOnUse">
-                <path d="M10 0 H0 V10" fill="none" stroke={t.line} strokeWidth="0.5" />
+              <pattern id={gid} width="48" height="48" patternUnits="userSpaceOnUse">
+                <path d="M48 0H0V48" fill="none" stroke={t.line} strokeWidth="1" />
               </pattern>
             </defs>
-            <rect width="280" height="180" fill={t.bg} />
-            <rect width="280" height="180" fill="url(#zp-grid)" />
-            <rect x="12" y="12" width="256" height="156" fill="none" stroke={t.ink2} strokeWidth="2" />
-            <path d="M120 12 V92 H268 M120 128 V168 M12 92 H64" fill="none" stroke={t.ink2} strokeWidth="2" />
-            <rect x="20" y="20" width="92" height="64" fill={t.accent} opacity="0.12" />
-            <rect x="128" y="20" width="132" height="64" fill={t.ok} opacity="0.12" />
-            <rect x="20" y="100" width="92" height="60" fill={t.warn} opacity="0.12" />
-            <rect x="128" y="100" width="132" height="60" fill={t.accent} opacity="0.12" />
-            <g fontFamily="ui-monospace, monospace" fontSize="7" fill={t.ink2}>
-              <text x="26" y="34">OPEN OFFICE</text>
-              <text x="134" y="34">ROOM 2.04</text>
-              <text x="26" y="114">KITCHEN</text>
-              <text x="134" y="114">STUDIO B</text>
-            </g>
-            {[0, 1, 2, 3].map((i) => (
-              <rect key={i} x={28 + i * 20} y={44} width="14" height="9" rx="1.5" fill={t.accent} opacity="0.55" />
+            <rect width={WORLD_W} height={WORLD_H} fill={`url(#${gid})`} />
+            {EDGES.map(([a, b]) => {
+              const p = center(a);
+              const q = center(b);
+              return <line key={`${a}-${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={t.accent} strokeOpacity="0.55" strokeWidth="3" strokeDasharray="7 8" />;
+            })}
+            {NODES.map((n) => (
+              <g key={n.id}>
+                <rect x={n.x} y={n.y} width={n.w} height={n.h} rx="18" fill={t.raised} stroke={t.lineStrong} strokeWidth="2" />
+                <rect x={n.x + 16} y={n.y + n.h / 2 - 8} width="16" height="16" rx="4" fill={t.accent} />
+                <text x={n.x + 44} y={n.y + n.h / 2 + 10} fill={t.ink} fontFamily={SANS} fontSize="28" fontWeight="600">
+                  {n.label}
+                </text>
+              </g>
             ))}
-            {[0, 1, 2, 3].map((i) => (
-              <rect key={i} x={28 + i * 20} y={62} width="14" height="9" rx="1.5" fill={t.accent} opacity="0.55" />
-            ))}
-            <circle cx="198" cy="52" r="14" fill="none" stroke={t.ok} strokeWidth="1.2" />
-            <circle cx="198" cy="140" r="4" fill={t.bad} />
           </svg>
         </div>
 
-        <div
-          style={{
-            position: "absolute",
-            right: 8,
-            bottom: 8,
-            padding: "3px 8px",
-            borderRadius: 999,
-            background: t.bg,
-            border: `1px solid ${t.line}`,
-            fontFamily: "ui-monospace, monospace",
-            fontSize: 10,
-            color: t.ink2,
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {Math.round(zoom * 100)}%
-        </div>
+        <svg width={mmW} height={mmH} viewBox={`0 0 ${mmW} ${mmH}`} aria-hidden style={{ position: "absolute", right: 8, bottom: 8, background: t.bg, borderRadius: 6, border: `1px solid ${t.line}` }}>
+          {NODES.map((n) => (
+            <rect key={n.id} x={n.x * sx} y={n.y * sy} width={Math.max(6, n.w * sx)} height={4} rx="1" fill={t.accent} opacity="0.85" />
+          ))}
+          <rect
+            x={clamp(-pan.x / (zoom || 1), 0, WORLD_W) * sx}
+            y={clamp(-pan.y / (zoom || 1), 0, WORLD_H) * sy}
+            width={clamp(vw / (zoom || 1), 0, WORLD_W) * sx}
+            height={clamp(VIEW_H / (zoom || 1), 0, WORLD_H) * sy}
+            fill="none"
+            stroke={t.accent}
+            strokeWidth="1.4"
+          />
+        </svg>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12 }}>
-        <button aria-label="Zoom out" disabled={zoom <= MIN} onClick={() => step(-1)} style={iconBtn(zoom <= MIN)}>
-          <svg width="12" height="12" viewBox="0 0 12 12">
-            <path d="M2.5 6 H9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-        </button>
-        <div style={{ flex: 1, position: "relative", height: 4, borderRadius: 999, background: t.panel }}>
-          <div style={{ width: `${((zoom - MIN) / (MAX - MIN)) * 100}%`, height: "100%", borderRadius: 999, background: t.accent, transition: "width 0.18s ease" }} />
-        </div>
-        <button aria-label="Zoom in" disabled={zoom >= MAX} onClick={() => step(1)} style={iconBtn(zoom >= MAX)}>
-          <svg width="12" height="12" viewBox="0 0 12 12">
-            <path d="M2.5 6 H9.5 M6 2.5 V9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-        </button>
-        <button
-          aria-label="Reset view"
-          onClick={() => {
-            setZoom(1);
-            setPan({ x: 15, y: 10 });
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
+        <IconBtn label="Zoom out" disabled={zoom <= MIN_Z + 0.001} onClick={() => zoomCenter(zoom / 1.18)} t={t}>
+          <path d="M3 8h10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </IconBtn>
+        <div
+          ref={slider}
+          role="slider"
+          aria-label="Zoom"
+          aria-valuemin={Math.round(MIN_Z * 100)}
+          aria-valuemax={Math.round(MAX_Z * 100)}
+          aria-valuenow={Math.round(zoom * 100)}
+          tabIndex={0}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setFromSlider(e.clientX);
           }}
-          style={{ ...iconBtn(false), width: "auto", padding: "0 10px", fontSize: 11, fontFamily: "inherit" }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) setFromSlider(e.clientX);
+          }}
+          onKeyDown={(e) => {
+            const dir = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+            if (!dir) return;
+            e.preventDefault();
+            zoomCenter(zoom + dir * (e.shiftKey ? 0.15 : 0.05));
+          }}
+          style={{ position: "relative", flex: 1, height: 22, cursor: "pointer", touchAction: "none", outline: "none" }}
         >
+          <div style={{ position: "absolute", left: 0, right: 0, top: 4, height: 14, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 7px)`, opacity: 0.75 }} />
+          <div style={{ position: "absolute", left: 0, right: 0, top: 9, height: 4, borderRadius: 999, background: t.raised }} />
+          <div style={{ position: "absolute", left: 0, top: 9, width: `${pct}%`, height: 4, borderRadius: 999, background: t.accent }} />
+          <div style={{ position: "absolute", left: `calc(${pct}% - 7px)`, top: 4, width: 14, height: 14, borderRadius: 999, background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,.4)" }} />
+        </div>
+        <IconBtn label="Zoom in" disabled={zoom >= MAX_Z - 0.001} onClick={() => zoomCenter(zoom * 1.18)} t={t}>
+          <path d="M3 8h10M8 3v10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </IconBtn>
+        <button
+          onClick={fit}
+          style={{
+            height: 28,
+            display: "flex",
+            alignItems: "center",
+            gap: 5,
+            padding: "0 10px",
+            borderRadius: 8,
+            border: `1px solid ${t.line}`,
+            background: t.raised,
+            color: t.ink,
+            font: "inherit",
+            fontSize: 12,
+            cursor: "pointer",
+          }}
+        >
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" aria-hidden>
+            <path d="M2 4.5V2h2.5M10 4.5V2H7.5M2 7.5V10h2.5M10 7.5V10H7.5" />
+          </svg>
           Fit
         </button>
       </div>
+      <div style={{ position: "relative", marginTop: 8, textAlign: "center", fontSize: 10, color: t.muted }}>
+        Scroll to zoom · drag to pan · double-click to zoom in
+      </div>
     </div>
+  );
+}
+
+function IconBtn({
+  label,
+  disabled,
+  onClick,
+  t,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  t: ReturnType<typeof kit>;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      style={{
+        width: 28,
+        height: 28,
+        borderRadius: 8,
+        border: `1px solid ${t.line}`,
+        background: t.raised,
+        color: disabled ? t.muted : t.ink,
+        opacity: disabled ? 0.45 : 1,
+        cursor: disabled ? "default" : "pointer",
+        display: "grid",
+        placeItems: "center",
+        padding: 0,
+      }}
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+        {children}
+      </svg>
+    </button>
   );
 }

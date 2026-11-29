@@ -5,249 +5,437 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const METRICS = [
+  { id: "revenue", label: "Revenue" },
+  { id: "sessions", label: "Sessions" },
+  { id: "signups", label: "Signups" },
+  { id: "conversion", label: "Conversion" },
+  { id: "churn", label: "Churn" },
+] as const;
+
+type MetricId = (typeof METRICS)[number]["id"];
+type RangeKey = "7d" | "30d" | "90d" | "YTD";
+type GroupKey = "Day" | "Week" | "Month";
+type FormatKey = "CSV" | "XLSX" | "PDF";
+
+const RANGES: RangeKey[] = ["7d", "30d", "90d", "YTD"];
+const GROUPS: GroupKey[] = ["Day", "Week", "Month"];
+const FORMATS: FormatKey[] = ["CSV", "XLSX", "PDF"];
+
+const WEEK_30: Record<MetricId, number[]> = {
+  revenue: [18200, 18900, 19600, 20300, 21100],
+  sessions: [8400, 8700, 9000, 9400, 9700],
+  signups: [212, 221, 230, 241, 248],
+  conversion: [2.5, 2.5, 2.6, 2.6, 2.6],
+  churn: [3.4, 3.2, 3.1, 2.9, 2.8],
 };
 
-const MONO = "ui-monospace, monospace";
+function periodCount(range: RangeKey, group: GroupKey) {
+  const days = range === "7d" ? 7 : range === "30d" ? 30 : range === "90d" ? 90 : 333;
+  if (group === "Day") return days;
+  if (group === "Week") return Math.ceil(days / 7);
+  return Math.ceil(days / 30);
+}
 
-const METRICS: string[] = ["Revenue", "Sessions", "Signups", "Churn"];
-const DIMENSIONS: string[] = ["Channel", "Plan", "Country", "Device"];
-type ChartType = "bar" | "line" | "pie";
+function valueAt(id: MetricId, i: number, n: number, range: RangeKey, group: GroupKey) {
+  if (range === "30d" && group === "Week") return WEEK_30[id][i] ?? WEEK_30[id][WEEK_30[id].length - 1];
+  const t = n <= 1 ? 0.4 : i / (n - 1);
+  if (id === "revenue") return Math.round(16400 + t * 5200 + (i % 3) * 220);
+  if (id === "sessions") return Math.round(2100 + t * 6400 + (i % 4) * 90);
+  if (id === "signups") return Math.round(28 + t * 40 + (i % 2) * 3);
+  if (id === "conversion") return Math.round((2.1 + t * 0.9) * 10) / 10;
+  return Math.round((4.1 - t * 0.8) * 10) / 10;
+}
 
-// values per dimension × metric; seeded so the preview is stable
-const DATA: Record<string, { labels: string[]; values: Record<string, number[]> }> = {
-  Channel: {
-    labels: ["Organic", "Direct", "Paid", "Email", "Social"],
-    values: { Revenue: [48, 42, 37, 24, 5], Sessions: [14, 18, 6, 3, 4], Signups: [540, 420, 310, 205, 88], Churn: [1.6, 1.9, 3.1, 1.1, 3.8] },
-  },
-  Plan: {
-    labels: ["Starter", "Growth", "Team", "Scale"],
-    values: { Revenue: [21, 61, 99, 52], Sessions: [9, 14, 11, 6], Signups: [820, 410, 160, 40], Churn: [3.4, 2.1, 1.3, 0.8] },
-  },
-  Country: {
-    labels: ["US", "DE", "JP", "GB", "PH"],
-    values: { Revenue: [84, 32, 27, 25, 15], Sessions: [21, 7, 6, 5, 4], Signups: [610, 190, 160, 150, 240], Churn: [1.7, 1.5, 1.2, 2.2, 3.6] },
-  },
-  Device: {
-    labels: ["Desktop", "Mobile", "Tablet"],
-    values: { Revenue: [142, 61, 12], Sessions: [21, 17, 3], Signups: [980, 620, 90], Churn: [1.6, 2.8, 2.2] },
-  },
-};
-const UNITS: Record<string, string> = { Revenue: "$k", Sessions: "k", Signups: "", Churn: "%" };
-const PIE_COLORS = ["#4b5bd6", "#1f8a5b", "#b8791a", "#c0453a", "#8a857c"];
+function formatCell(id: MetricId, n: number) {
+  if (id === "revenue") {
+    const k = n / 1000;
+    return `$${k.toFixed(1)}k`;
+  }
+  if (id === "sessions") {
+    if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
+    return n.toLocaleString();
+  }
+  if (id === "signups") return Math.round(n).toLocaleString();
+  return `${n.toFixed(1)}%`;
+}
 
-export default function ReportBuilder({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [metric, setMetric] = useState<string>("Revenue");
-  const [dim, setDim] = useState<string>("Channel");
-  const [chart, setChart] = useState<ChartType>("bar");
+export default function ReportBuilder({
+  theme = "dark",
+  accent = { h: 222, s: 0.68, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [picked, setPicked] = useState<MetricId[]>(["revenue", "sessions", "signups"]);
+  const [range, setRange] = useState<RangeKey>("30d");
+  const [group, setGroup] = useState<GroupKey>("Week");
+  const [format, setFormat] = useState<FormatKey>("CSV");
+  const [weekly, setWeekly] = useState(true);
+  const [exported, setExported] = useState(false);
 
-  const set = DATA[dim];
-  const vals = set.values[metric];
-  const max = Math.max(...vals, 1);
-  const sum = vals.reduce((a, b) => a + b, 0);
-  const unit = UNITS[metric];
+  const rows = periodCount(range, group);
+  const cols = picked.length + 1;
+  const preview = Math.min(rows, 5);
+  const prefix = group === "Day" ? "D" : group === "Week" ? "W" : "M";
 
-  const chip = (label: string, on: boolean, onClick: () => void, name: string) => (
-    <button
-      key={label}
-      aria-label={`${name} ${label}`}
-      aria-pressed={on}
-      onClick={onClick}
-      style={{
-        border: `1px solid ${on ? t.accent : t.line}`,
-        background: on ? `${t.accent}16` : "transparent",
-        color: on ? t.accent : t.ink2,
-        borderRadius: 999,
-        padding: "3px 10px",
-        fontSize: 10.5,
-        fontWeight: on ? 600 : 450,
-        cursor: "pointer",
-      }}
-    >
-      {label}
-    </button>
-  );
+  function toggle(id: MetricId) {
+    setExported(false);
+    setPicked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  }
 
-  const label = (s: string) => (
-    <div style={{ fontSize: 9.5, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted, marginBottom: 6 }}>{s}</div>
-  );
-
-  const W = 300;
-  const H = 96;
-  const slot = W / vals.length;
-  const linePts = vals.map((v, i) => `${(slot * i + slot / 2).toFixed(1)},${(H - (v / max) * (H - 14) - 4).toFixed(1)}`).join(" ");
-
-  // pie
-  const R = 34;
-  const C = 2 * Math.PI * R;
-  let off = 0;
-  const arcs = vals.map((v, i) => {
-    const len = (v / (sum || 1)) * C;
-    const a = { len: Math.max(len - 1.5, 0), off, color: PIE_COLORS[i % PIE_COLORS.length] };
-    off += len;
-    return a;
-  });
+  function earlier(id: MetricId) {
+    setPicked((cur) => {
+      const i = cur.indexOf(id);
+      if (i <= 0) return cur;
+      const next = cur.slice();
+      const item = next[i];
+      if (!item) return cur;
+      next.splice(i, 1);
+      next.splice(i - 1, 0, item);
+      return next;
+    });
+  }
 
   return (
     <div
       style={{
-        width: 356,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Report builder</div>
-        <div style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: MONO }}>unsaved · last 30d</div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+          <path d="M14 3v5h5M8 13h8M8 17h5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>New report</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+          {group === "Day" ? "DAILY" : group === "Week" ? "WEEKLY" : "MONTHLY"} ROWS
+        </span>
       </div>
 
-      <div style={{ marginTop: 12 }}>
-        {label("Metric")}
-        <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{METRICS.map((m) => chip(m, metric === m, () => setMetric(m), "Metric"))}</div>
-      </div>
-      <div style={{ marginTop: 11 }}>
-        {label("Break down by")}
-        <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>{DIMENSIONS.map((d) => chip(d, dim === d, () => setDim(d), "Dimension"))}</div>
+      <div style={{ position: "relative", display: "flex", alignItems: "baseline", gap: 6, marginTop: 12 }}>
+        <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{rows}</span>
+        <span style={{ fontSize: 12, color: t.ink2 }}>
+          rows × {cols} column{cols === 1 ? "" : "s"}
+        </span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", marginTop: 12 }}>
-        {label("Chart")}
-        <div style={{ marginLeft: "auto", marginTop: -6, display: "flex", gap: 2, background: t.panel, padding: 2, borderRadius: 7 }}>
-          {(["bar", "line", "pie"] as const).map((c) => (
-            <button
-              key={c}
-              aria-label={`Chart type ${c}`}
-              aria-pressed={chart === c}
-              onClick={() => setChart(c)}
+      <div style={{ position: "relative", marginTop: 12, fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+        METRICS
+      </div>
+      <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+        {METRICS.map((m) => {
+          const order = picked.indexOf(m.id);
+          const on = order >= 0;
+          return (
+            <span
+              key={m.id}
               style={{
-                border: 0,
-                borderRadius: 5,
-                padding: "3px 9px",
-                fontSize: 10,
-                fontFamily: MONO,
-                cursor: "pointer",
-                background: chart === c ? t.bg : "transparent",
-                color: chart === c ? t.ink : t.muted,
-                boxShadow: chart === c ? "0 1px 2px rgba(0,0,0,.08)" : "none",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "3px 8px 3px 4px",
+                borderRadius: 8,
+                border: `1px solid ${on ? t.accent : t.line}`,
+                background: on ? t.accentSoft : "transparent",
+                color: on ? t.ink : t.ink2,
+                fontSize: 11,
               }}
             >
-              {c}
-            </button>
-          ))}
-        </div>
+              {on && (
+                <button
+                  type="button"
+                  aria-label={`Move ${m.label} earlier`}
+                  onClick={() => earlier(m.id)}
+                  style={{
+                    border: 0,
+                    background: "transparent",
+                    color: t.accent,
+                    cursor: order === 0 ? "default" : "pointer",
+                    font: "inherit",
+                    fontSize: 11,
+                    padding: 0,
+                    opacity: order === 0 ? 0.35 : 1,
+                  }}
+                >
+                  ‹ {order + 1}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => toggle(m.id)}
+                style={{
+                  border: 0,
+                  background: "transparent",
+                  color: "inherit",
+                  font: "inherit",
+                  fontSize: 11,
+                  cursor: "pointer",
+                  padding: 0,
+                }}
+              >
+                {m.label}
+              </button>
+            </span>
+          );
+        })}
       </div>
 
-      <div style={{ background: t.panel, borderRadius: 10, padding: "12px 12px 10px", marginTop: 4 }}>
-        <div style={{ display: "flex", alignItems: "baseline", fontSize: 11 }}>
-          <span style={{ fontWeight: 600, color: t.ink }}>
-            {metric} by {dim.toLowerCase()}
-          </span>
-          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-            {metric === "Churn" ? `avg ${(sum / (vals.length || 1)).toFixed(1)}%` : `Σ ${sum.toLocaleString()}${unit}`}
-          </span>
-        </div>
-
-        {chart === "pie" ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 10 }}>
-            <svg width={92} height={92} viewBox="0 0 92 92" aria-hidden>
-              <g transform="rotate(-90 46 46)">
-                {arcs.map((a, i) => (
-                  <circle key={i} cx={46} cy={46} r={R} fill="none" stroke={a.color} strokeWidth={14} strokeDasharray={`${a.len} ${C - a.len}`} strokeDashoffset={-a.off} />
-                ))}
-              </g>
-            </svg>
-            <div style={{ flex: 1, display: "grid", gap: 3 }}>
-              {set.labels.map((l, i) => (
-                <div key={l} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10.5 }}>
-                  <span style={{ width: 7, height: 7, borderRadius: 2, background: PIE_COLORS[i % PIE_COLORS.length] }} />
-                  <span style={{ color: t.ink2 }}>{l}</span>
-                  <span style={{ marginLeft: "auto", fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-                    {((vals[i] / (sum || 1)) * 100).toFixed(0)}%
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <svg width="100%" viewBox={`0 0 ${W} ${H + 16}`} style={{ display: "block", marginTop: 8 }}>
-            <line x1={0} x2={W} y1={H} y2={H} stroke={t.line} />
-            {chart === "bar" &&
-              vals.map((v, i) => {
-                const h = (v / max) * (H - 14);
-                return (
-                  <g key={set.labels[i]}>
-                    <rect x={slot * i + 8} y={H - h} width={slot - 16} height={h} rx={3} fill={t.accent} opacity={0.8} style={{ transition: "all .25s ease" }} />
-                    <text x={slot * i + slot / 2} y={H - h - 4} textAnchor="middle" fontSize={8.5} fontFamily={MONO} fill={t.ink2}>
-                      {v}
-                    </text>
-                  </g>
-                );
-              })}
-            {chart === "line" && (
-              <>
-                <polyline points={linePts} fill="none" stroke={t.accent} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />
-                {vals.map((v, i) => (
-                  <circle key={i} cx={slot * i + slot / 2} cy={H - (v / max) * (H - 14) - 4} r={3} fill={t.accent} stroke={t.panel} strokeWidth={1.4} />
-                ))}
-              </>
-            )}
-            {set.labels.map((l, i) => (
-              <text key={l} x={slot * i + slot / 2} y={H + 12} textAnchor="middle" fontSize={8.5} fontFamily={MONO} fill={t.muted}>
-                {l}
-              </text>
-            ))}
-          </svg>
-        )}
+      <div style={{ position: "relative", marginTop: 12, fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+        RANGE
+      </div>
+      <div style={{ position: "relative", display: "flex", gap: 12, marginTop: 4 }}>
+        {RANGES.map((r) => (
+          <button
+            key={r}
+            type="button"
+            onClick={() => {
+              setRange(r);
+              setExported(false);
+            }}
+            style={{
+              border: 0,
+              background: "transparent",
+              font: "inherit",
+              fontSize: 12,
+              cursor: "pointer",
+              padding: "2px 0",
+              color: range === r ? t.accent : t.muted,
+              boxShadow: range === r ? `inset 0 -1px 0 ${t.accent}` : "none",
+              fontWeight: range === r ? 650 : 500,
+            }}
+          >
+            {r}
+          </button>
+        ))}
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <button
-          aria-label="Save report"
+      <div style={{ position: "relative", marginTop: 10, fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+        GROUP
+      </div>
+      <div style={{ position: "relative", display: "flex", gap: 12, marginTop: 4 }}>
+        {GROUPS.map((g) => (
+          <button
+            key={g}
+            type="button"
+            onClick={() => {
+              setGroup(g);
+              setExported(false);
+            }}
+            style={{
+              border: 0,
+              background: "transparent",
+              font: "inherit",
+              fontSize: 12,
+              cursor: "pointer",
+              padding: "2px 0",
+              color: group === g ? t.ink : t.muted,
+              fontWeight: group === g ? 650 : 500,
+            }}
+          >
+            {g}
+          </button>
+        ))}
+      </div>
+
+      <div
+        style={{
+          position: "relative",
+          marginTop: 12,
+          border: `1px solid ${t.line}`,
+          borderRadius: 10,
+          overflow: "hidden",
+        }}
+      >
+        <div
           style={{
-            flex: 1,
-            border: 0,
-            background: t.ink,
-            color: t.bg,
-            borderRadius: 8,
-            padding: "7px 0",
-            fontSize: 11.5,
-            fontWeight: 600,
-            cursor: "pointer",
+            display: "grid",
+            gridTemplateColumns: `64px repeat(${Math.max(picked.length, 1)}, 1fr)`,
+            gap: 4,
+            padding: "6px 8px",
+            background: t.sunken,
+            fontFamily: MONO,
+            fontSize: 9,
+            letterSpacing: "0.06em",
+            color: t.muted,
+            textTransform: "lowercase",
           }}
         >
-          Save report
-        </button>
+          <span>{group.toLowerCase()}</span>
+          {picked.length === 0 ? <span>pick a metric</span> : picked.map((id) => <span key={id}>{id}</span>)}
+        </div>
+        {Array.from({ length: preview }, (_, i) => (
+          <div
+            key={i}
+            style={{
+              display: "grid",
+              gridTemplateColumns: `64px repeat(${Math.max(picked.length, 1)}, 1fr)`,
+              gap: 4,
+              padding: "5px 8px",
+              borderTop: `1px solid ${t.line}`,
+              fontFamily: MONO,
+              fontSize: 10.5,
+              fontVariantNumeric: "tabular-nums",
+              color: t.ink2,
+            }}
+          >
+            <span style={{ color: t.ink }}>{prefix}{i + 1}</span>
+            {picked.length === 0 ? (
+              <span style={{ color: t.muted }}>—</span>
+            ) : (
+              picked.map((id) => (
+                <span key={id}>{formatCell(id, valueAt(id, i, rows, range, group))}</span>
+              ))
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
+        {FORMATS.map((f) => (
+          <button
+            key={f}
+            type="button"
+            onClick={() => {
+              setFormat(f);
+              setExported(false);
+            }}
+            style={{
+              border: 0,
+              borderRadius: 6,
+              padding: "4px 8px",
+              font: "inherit",
+              fontSize: 10.5,
+              fontWeight: 650,
+              cursor: "pointer",
+              background: format === f ? t.accent : "transparent",
+              color: format === f ? "#101010" : t.muted,
+            }}
+          >
+            {f}
+          </button>
+        ))}
         <button
-          aria-label="Export CSV"
+          type="button"
+          aria-pressed={weekly}
+          onClick={() => setWeekly((v) => !v)}
           style={{
-            border: `1px solid ${t.line}`,
+            marginLeft: "auto",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            border: 0,
             background: "transparent",
             color: t.ink2,
-            borderRadius: 8,
-            padding: "7px 12px",
-            fontSize: 11.5,
+            font: "inherit",
+            fontSize: 11,
             cursor: "pointer",
+            padding: 0,
           }}
         >
-          Export CSV
+          <span
+            style={{
+              width: 28,
+              height: 16,
+              borderRadius: 99,
+              background: weekly ? t.accent : t.raised,
+              border: `1px solid ${t.line}`,
+              position: "relative",
+              display: "inline-block",
+            }}
+          >
+            <span
+              style={{
+                position: "absolute",
+                top: 1,
+                left: weekly ? 12 : 1,
+                width: 12,
+                height: 12,
+                borderRadius: 99,
+                background: "#f5f5f4",
+              }}
+            />
+          </span>
+          Weekly email
         </button>
       </div>
+
+      <button
+        type="button"
+        disabled={picked.length === 0}
+        onClick={() => setExported(true)}
+        style={{
+          position: "relative",
+          marginTop: 12,
+          width: "100%",
+          border: 0,
+          borderRadius: 8,
+          padding: "10px 12px",
+          background: picked.length === 0 ? t.raised : t.accent,
+          color: picked.length === 0 ? t.muted : "#101010",
+          font: "inherit",
+          fontSize: 13,
+          fontWeight: 650,
+          cursor: picked.length === 0 ? "default" : "pointer",
+          boxShadow: picked.length === 0 ? "none" : t.accentGlow,
+        }}
+      >
+        {exported ? `Exported ${format}` : `Export ${format}`}
+      </button>
     </div>
   );
 }

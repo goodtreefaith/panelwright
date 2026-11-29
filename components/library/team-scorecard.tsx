@@ -5,53 +5,114 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+function shade(a: Accent, l: number, s = a.s * 100) {
+  return `hsl(${a.h} ${s}% ${l}%)`;
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Goal = { text: string; done: boolean };
+type Person = { ini: string; name: string; role: string; goals: Goal[] };
+
+const TEAM: Person[] = [
+  {
+    ini: "AT",
+    name: "Anna Tanner",
+    role: "Design",
+    goals: [
+      { text: "Ship onboarding redesign", done: true },
+      { text: "Run 5 user interviews", done: true },
+      { text: "Publish icon set v2", done: false },
+    ],
   },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+  {
+    ini: "BO",
+    name: "Ben Ortiz",
+    role: "Engineering",
+    goals: [
+      { text: "Cut checkout latency", done: true },
+      { text: "Ship billing v2", done: true },
+      { text: "Migrate webhooks", done: true },
+      { text: "Close on-call gaps", done: false },
+    ],
   },
-};
-
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
-
-type Member = { name: string; hue: number; calls: number; demos: number; closed: number; revenue: number };
-type SortKey = "revenue" | "closed" | "demos" | "calls";
-
-const MEMBERS: Member[] = [
-  { name: "Elena Vasquez", hue: 328, calls: 142, demos: 31, closed: 11, revenue: 48200 },
-  { name: "Dev Patel", hue: 212, calls: 168, demos: 27, closed: 9, revenue: 39500 },
-  { name: "Hannah Brooks", hue: 36, calls: 121, demos: 24, closed: 8, revenue: 33900 },
-  { name: "Tomás Rivera", hue: 150, calls: 133, demos: 19, closed: 5, revenue: 21400 },
-  { name: "Aisha Khan", hue: 268, calls: 97, demos: 16, closed: 4, revenue: 17100 },
+  {
+    ini: "CW",
+    name: "Chloe Wu",
+    role: "Research",
+    goals: [
+      { text: "Interview 8 customers", done: true },
+      { text: "Publish the Q3 readout", done: true },
+      { text: "Rewrite empty states", done: true },
+      { text: "Test the pricing page", done: false },
+      { text: "Share the journey map", done: false },
+    ],
+  },
+  {
+    ini: "DP",
+    name: "Dev Patel",
+    role: "Product",
+    goals: [
+      { text: "Lock the Q4 roadmap", done: true },
+      { text: "Spec notifications", done: true },
+      { text: "Approve the brand kit", done: true },
+    ],
+  },
 ];
 
-const COLS: { key: SortKey; label: string }[] = [
-  { key: "calls", label: "Calls" },
-  { key: "demos", label: "Demos" },
-  { key: "closed", label: "Won" },
-  { key: "revenue", label: "Revenue" },
-];
+export default function TeamScorecard({
+  theme = "dark",
+  accent = { h: 257, s: 0.61, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const on = t.dark ? "#120818" : "#fff";
+  const [people, setPeople] = useState(TEAM);
+  const [sel, setSel] = useState(0);
+  const person = people[sel] ?? people[0];
+  const doneGoals = people.reduce((s, p) => s + p.goals.filter((g) => g.done).length, 0);
+  const allGoals = people.reduce((s, p) => s + p.goals.length, 0) || 1;
+  const teamDone = Math.min(12, Math.round((doneGoals / allGoals) * 12));
+  const teamPct = Math.round((teamDone / 12) * 100);
+  const dots = Math.round((teamDone / 12) * 6);
 
-const initials = (n: string) => n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
-const money = (n: number) => `$${(n / 1000).toFixed(1)}k`;
+  const toggle = (gi: number) => {
+    setPeople((rows) =>
+      rows.map((p, i) =>
+        i === sel ? { ...p, goals: p.goals.map((g, j) => (j === gi ? { ...g, done: !g.done } : g)) } : p,
+      ),
+    );
+  };
 
-export default function TeamScorecard({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sort, setSort] = useState<SortKey>("revenue");
-
-  const rows = [...MEMBERS].sort((a, b) => b[sort] - a[sort]);
-  const total = MEMBERS.reduce(
-    (acc, m) => ({ calls: acc.calls + m.calls, demos: acc.demos + m.demos, closed: acc.closed + m.closed, revenue: acc.revenue + m.revenue }),
-    { calls: 0, demos: 0, closed: 0, revenue: 0 },
-  );
-  const grid = "18px 1fr 36px 36px 30px 54px";
+  const pctOf = (p: Person) => Math.round((p.goals.filter((g) => g.done).length / (p.goals.length || 1)) * 100);
 
   return (
     <div
@@ -59,70 +120,166 @@ export default function TeamScorecard({ theme = "light" }: { theme?: "light" | "
         width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Sales team · Nov</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted }}>sorted by {sort}</span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(100% 50% at 50% 100%, ${t.accent}18, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <circle cx="12" cy="12" r="8" />
+          <path d="m8.5 12.2 2.4 2.3 4.6-5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Team performance</span>
+        <span style={{ marginLeft: "auto", fontSize: 10, fontWeight: 700, color: t.accent, background: t.accentSoft, borderRadius: 6, padding: "3px 8px" }}>
+          {teamPct >= 80 ? "Ahead" : teamPct >= 50 ? "On track" : "Behind"}
+        </span>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: grid, columnGap: 6, alignItems: "center", marginTop: 12, paddingBottom: 6, borderBottom: `1px solid ${t.line}` }}>
-        <span style={{ fontSize: 9, fontFamily: MONO, color: t.muted }}>#</span>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Rep</span>
-        {COLS.map((c) => (
-          <button
-            key={c.key}
-            aria-label={`Sort by ${c.label}`}
-            onClick={() => setSort(c.key)}
-            style={{ border: 0, background: "transparent", padding: 0, textAlign: "right", cursor: "pointer", fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase", fontFamily: MONO, color: sort === c.key ? t.ink : t.muted, fontWeight: sort === c.key ? 700 : 400 }}
-          >
-            {c.label}
-            {sort === c.key ? "↓" : ""}
-          </button>
-        ))}
-      </div>
-
-      {rows.map((m, i) => (
-        <div
-          key={m.name}
-          style={{
-            display: "grid",
-            gridTemplateColumns: grid,
-            columnGap: 6,
-            alignItems: "center",
-            padding: "8px 0",
-            borderBottom: `1px solid ${t.line}`,
-            fontFamily: MONO,
-            fontVariantNumeric: "tabular-nums",
-            fontSize: 11,
-          }}
-        >
-          <span style={{ fontSize: 10, color: i === 0 ? t.accent : t.muted, fontWeight: i === 0 ? 700 : 400 }}>{i + 1}</span>
-          <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0, fontFamily: SANS }}>
-            <span style={{ width: 22, height: 22, borderRadius: 999, background: `hsl(${m.hue} 48% 52%)`, color: "#fff", display: "grid", placeItems: "center", fontSize: 8.5, fontWeight: 700, flexShrink: 0 }}>
-              {initials(m.name)}
-            </span>
-            <span style={{ fontSize: 11.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.name.split(" ")[0]}</span>
-          </div>
-          <span style={{ textAlign: "right", color: sort === "calls" ? t.ink : t.ink2 }}>{m.calls}</span>
-          <span style={{ textAlign: "right", color: sort === "demos" ? t.ink : t.ink2 }}>{m.demos}</span>
-          <span style={{ textAlign: "right", color: sort === "closed" ? t.ink : t.ink2 }}>{m.closed}</span>
-          <span style={{ textAlign: "right", color: sort === "revenue" ? t.ink : t.ink2, fontWeight: sort === "revenue" ? 600 : 400 }}>{money(m.revenue)}</span>
+      <div style={{ position: "relative", display: "flex", alignItems: "flex-end", marginTop: 10 }}>
+        <div>
+          <div style={{ fontFamily: MONO, fontSize: 34, fontWeight: 600, letterSpacing: "-0.04em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{teamPct}%</div>
+          <div style={{ marginTop: 4, fontSize: 11.5, color: t.ink2 }}>{teamDone} of 12 goals done · Q3</div>
         </div>
-      ))}
+        <div style={{ marginLeft: "auto", display: "flex", gap: 5, paddingBottom: 6 }}>
+          {Array.from({ length: 6 }, (_, i) => (
+            <span
+              key={i}
+              style={{
+                width: 9,
+                height: 9,
+                borderRadius: "50%",
+                background: i < dots ? t.accent : "transparent",
+                border: `1.5px solid ${i < dots ? t.accent : t.lineStrong}`,
+                boxShadow: i === dots - 1 ? t.accentGlow : "none",
+              }}
+            />
+          ))}
+        </div>
+      </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: grid, columnGap: 6, alignItems: "center", paddingTop: 9, fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontSize: 11, fontWeight: 700 }}>
-        <span />
-        <span style={{ fontFamily: SANS, fontSize: 11.5 }}>Team total</span>
-        <span style={{ textAlign: "right" }}>{total.calls}</span>
-        <span style={{ textAlign: "right" }}>{total.demos}</span>
-        <span style={{ textAlign: "right" }}>{total.closed}</span>
-        <span style={{ textAlign: "right", color: t.ok }}>{money(total.revenue)}</span>
+      <div style={{ position: "relative", display: "flex", gap: 8, marginTop: 14 }}>
+        {people.map((p, i) => {
+          const pct = pctOf(p);
+          const active = i === sel;
+          const r = 22;
+          const circ = 2 * Math.PI * r;
+          return (
+            <button
+              key={p.ini}
+              onClick={() => setSel(i)}
+              aria-pressed={active}
+              style={{
+                flex: 1,
+                border: `1px solid ${active ? t.accent : t.line}`,
+                background: active ? t.accentSoft : "transparent",
+                borderRadius: 12,
+                padding: "8px 4px 7px",
+                cursor: "pointer",
+                color: t.ink,
+                font: "inherit",
+                boxShadow: active ? t.accentGlow : "none",
+              }}
+            >
+              <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden>
+                <circle cx="27" cy="27" r={r} fill="none" stroke={t.lineStrong} strokeWidth="3" strokeDasharray="2.2 2.6" />
+                <circle
+                  cx="27"
+                  cy="27"
+                  r={r}
+                  fill="none"
+                  stroke={t.accent}
+                  strokeWidth="3"
+                  strokeDasharray={`${(pct / 100) * circ} ${circ}`}
+                  strokeLinecap="butt"
+                  transform="rotate(-90 27 27)"
+                  opacity={active ? 1 : 0.45}
+                />
+                <circle cx="27" cy="27" r="14" fill={shade(accent, t.dark ? 28 : 88)} />
+                <text x="27" y="30" textAnchor="middle" fill={active ? t.accent : t.ink} fontSize="8" fontWeight="700" fontFamily={SANS}>
+                  {p.ini}
+                </text>
+              </svg>
+              <div style={{ fontSize: 11, fontWeight: 640 }}>{p.name.split(" ")[0]}</div>
+              <div style={{ fontFamily: MONO, fontSize: 10, color: active ? t.accent : t.muted }}>{pct}%</div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        style={{
+          position: "relative",
+          marginTop: 12,
+          borderRadius: 14,
+          border: `1px solid ${t.line}`,
+          background: t.dark ? "rgba(255,255,255,0.025)" : t.sunken,
+          padding: 12,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ width: 28, height: 28, borderRadius: "50%", background: t.accent, color: on, display: "grid", placeItems: "center", fontSize: 9, fontWeight: 750 }}>{person.ini}</span>
+          <span>
+            <span style={{ display: "block", fontSize: 13, fontWeight: 650 }}>{person.name}</span>
+            <span style={{ display: "block", fontSize: 11, color: t.muted, marginTop: 1 }}>
+              {person.role} · {person.goals.filter((g) => g.done).length} of {person.goals.length} goals
+            </span>
+          </span>
+        </div>
+        <div style={{ marginTop: 8 }}>
+          {person.goals.map((g, i) => (
+            <button
+              key={g.text}
+              onClick={() => toggle(i)}
+              aria-pressed={g.done}
+              style={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                border: 0,
+                background: "transparent",
+                color: g.done ? t.ink : t.ink2,
+                font: "inherit",
+                fontSize: 12.5,
+                textAlign: "left",
+                padding: "6px 0",
+                cursor: "pointer",
+              }}
+            >
+              <span
+                style={{
+                  width: 16,
+                  height: 16,
+                  borderRadius: "50%",
+                  border: `1.5px solid ${g.done ? t.accent : t.muted}`,
+                  background: g.done ? t.accent : "transparent",
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                {g.done && (
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke={on} strokeWidth="3.4" aria-hidden>
+                    <path d="M5 12.5 10 17l9-10" />
+                  </svg>
+                )}
+              </span>
+              {g.text}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

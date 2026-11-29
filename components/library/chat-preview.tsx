@@ -5,111 +5,232 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Chat = { id: number; name: string; hue: number; last: string; time: string; unread: number; online: boolean; group?: boolean };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-const INITIAL: Chat[] = [
-  { id: 1, name: "Mara Reyes", hue: 226, last: "Uploading the final assets now 🎨", time: "9:42", unread: 3, online: true },
-  { id: 2, name: "Launch Crew", hue: 268, last: "Ken: staging is green, ship it?", time: "9:15", unread: 12, online: false, group: true },
-  { id: 3, name: "Ada Lim", hue: 38, last: "Thanks! I’ll send the invoice Monday.", time: "Yesterday", unread: 0, online: false },
+type Msg = { id: string; from: "them" | "me"; text: string; heart?: boolean };
+
+const SEED: Msg[] = [
+  { id: "m1", from: "them", text: "Morning! Coffee later?" },
+  { id: "m2", from: "me", text: "Always" },
+  { id: "m3", from: "them", text: "Did you see the new leaderboard?" },
+  { id: "m4", from: "me", text: "Yes! The podium glow is so good" },
+  { id: "m5", from: "them", text: "Want to review the rest at 3?", heart: true },
 ];
 
-const initials = (n: string) => n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+const QUICK = ["On my way!", "Looks great", "Can we push to 4?"];
 
-export default function ChatPreview({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [chats, setChats] = useState<Chat[]>(INITIAL);
-  const [open, setOpen] = useState<number | null>(null);
-  const total = chats.reduce((s, c) => s + c.unread, 0);
+function Checks({ color }: { color: string }) {
+  return (
+    <svg width="14" height="10" viewBox="0 0 16 10" fill="none" aria-hidden style={{ flex: "0 0 auto" }}>
+      <path d="M1 5.2 3.4 7.6 8 2.4" stroke={color} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M6 5.6 8.2 7.8 14 1.8" stroke={color} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
-  const read = (id: number) => {
-    setOpen(id);
-    setChats((p) => p.map((c) => (c.id === id ? { ...c, unread: 0 } : c)));
-  };
+export default function ChatPreview({
+  theme = "dark",
+  accent = { h: 221, s: 0.69, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const onAccent = t.dark ? "#0a0a0a" : "#ffffff";
+  const [msgs, setMsgs] = useState<Msg[]>(SEED);
+  const [hearts, setHearts] = useState<Record<string, boolean>>({ m5: true });
+  const [draft, setDraft] = useState("");
+  const [used, setUsed] = useState<Record<string, boolean>>({});
+
+  function send(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+    setMsgs((list) => [...list, { id: `n${list.length}`, from: "me", text: trimmed }]);
+    setDraft("");
+  }
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: "14px 10px 10px",
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 6px 8px" }}>
-        <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Messages</div>
-        {total > 0 && (
-          <span style={{ fontSize: 10, fontFamily: MONO, fontVariantNumeric: "tabular-nums", background: t.accent, color: "#fff", borderRadius: 999, padding: "0 6px", lineHeight: "16px" }}>{total}</span>
-        )}
-        <button
-          onClick={() => setChats(INITIAL)}
-          aria-label="Reset unread counts"
-          style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontSize: 10, fontFamily: MONO, cursor: "pointer" }}
-        >
-          reset
-        </button>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ position: "relative", width: 32, height: 32 }}>
+          <span style={{ width: 32, height: 32, borderRadius: "50%", background: t.accent, color: onAccent, display: "grid", placeItems: "center", fontSize: 11, fontWeight: 750 }}>MC</span>
+          <span style={{ position: "absolute", right: 0, bottom: 0, width: 9, height: 9, borderRadius: "50%", background: t.ok, border: `2px solid ${t.bg}` }} />
+        </span>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 640, letterSpacing: "-0.02em" }}>Maya Chen</div>
+          <div style={{ fontSize: 10, color: t.ok, marginTop: 1 }}>Active now</div>
+        </div>
       </div>
 
-      {chats.map((c) => (
-        <button
-          key={c.id}
-          onClick={() => read(c.id)}
-          aria-label={`Open chat with ${c.name}`}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>
+        {msgs.map((m) => {
+          const mine = m.from === "me";
+          return (
+            <div key={m.id} style={{ display: "flex", justifyContent: mine ? "flex-end" : "flex-start" }}>
+              <div style={{ position: "relative", maxWidth: "78%" }}>
+                <div
+                  style={{
+                    padding: "8px 10px",
+                    borderRadius: 12,
+                    borderBottomRightRadius: mine ? 4 : 12,
+                    borderBottomLeftRadius: mine ? 12 : 4,
+                    background: mine ? t.accent : t.raised,
+                    color: mine ? onAccent : t.ink,
+                    fontSize: 12,
+                    lineHeight: 1.4,
+                    border: mine ? "none" : `1px solid ${t.line}`,
+                    display: "flex",
+                    alignItems: "flex-end",
+                    gap: 6,
+                  }}
+                >
+                  <span>{m.text}</span>
+                  {mine && <Checks color={t.dark ? "rgba(10,10,10,0.55)" : "rgba(255,255,255,0.8)"} />}
+                </div>
+                {(m.heart || hearts[m.id]) && (
+                  <button
+                    type="button"
+                    aria-label="Toggle heart"
+                    onClick={() => setHearts((h) => ({ ...h, [m.id]: !h[m.id] }))}
+                    style={{
+                      position: "absolute",
+                      right: -4,
+                      bottom: -8,
+                      width: 18,
+                      height: 18,
+                      borderRadius: "50%",
+                      border: `2px solid ${t.bg}`,
+                      background: t.accent,
+                      color: onAccent,
+                      display: "grid",
+                      placeItems: "center",
+                      padding: 0,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M12 19s-6-3.6-6-8a3.4 3.4 0 0 1 6-2 3.4 3.4 0 0 1 6 2c0 4.4-6 8-6 8Z" /></svg>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "flex", gap: 6, marginTop: 14, flexWrap: "wrap" }}>
+        {QUICK.map((q) => (
+          <button
+            key={q}
+            type="button"
+            disabled={!!used[q]}
+            onClick={() => {
+              setUsed((u) => ({ ...u, [q]: true }));
+              send(q);
+            }}
+            style={{
+              height: 26,
+              padding: "0 10px",
+              borderRadius: 8,
+              border: `1px solid ${t.line}`,
+              background: t.raised,
+              color: used[q] ? t.muted : t.ink,
+              font: "inherit",
+              fontSize: 11,
+              cursor: used[q] ? "default" : "pointer",
+            }}
+          >
+            {q}
+          </button>
+        ))}
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          send(draft);
+        }}
+        style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}
+      >
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="Message..."
+          aria-label="Message"
           style={{
-            all: "unset",
-            boxSizing: "border-box",
-            width: "100%",
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            padding: "9px 6px",
-            borderRadius: 10,
+            flex: 1,
+            height: 34,
+            borderRadius: 999,
+            border: `1px solid ${t.line}`,
+            background: t.sunken,
+            color: t.ink,
+            font: "inherit",
+            fontSize: 12,
+            padding: "0 12px",
+            outline: "none",
+          }}
+        />
+        <button
+          type="submit"
+          aria-label="Send"
+          style={{
+            width: 32,
+            height: 32,
+            borderRadius: "50%",
+            border: 0,
+            background: "transparent",
+            color: t.accent,
             cursor: "pointer",
-            background: open === c.id ? t.panel : "transparent",
-            transition: "background 0.15s",
+            display: "grid",
+            placeItems: "center",
+            padding: 0,
           }}
         >
-          <span style={{ position: "relative", flexShrink: 0 }}>
-            <span style={{ display: "grid", placeItems: "center", width: 38, height: 38, borderRadius: c.group ? 12 : 999, background: `hsl(${c.hue} 52% 52%)`, color: "#fff", fontSize: 12, fontWeight: 700 }}>
-              {initials(c.name)}
-            </span>
-            {c.online && <span style={{ position: "absolute", right: -1, bottom: -1, width: 10, height: 10, borderRadius: 999, background: t.ok, border: `2px solid ${t.bg}` }} />}
-          </span>
-          <span style={{ minWidth: 0, flex: 1 }}>
-            <span style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-              <span style={{ fontSize: 12, fontWeight: c.unread ? 650 : 560, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</span>
-              <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: c.unread ? t.accent : t.muted, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>{c.time}</span>
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
-              <span style={{ fontSize: 11, color: c.unread ? t.ink2 : t.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{c.last}</span>
-              {c.unread > 0 && (
-                <span style={{ minWidth: 18, height: 18, borderRadius: 999, background: t.accent, color: "#fff", fontSize: 10, fontWeight: 700, fontFamily: MONO, fontVariantNumeric: "tabular-nums", display: "grid", placeItems: "center", padding: "0 5px", boxSizing: "border-box" }}>
-                  {c.unread}
-                </span>
-              )}
-            </span>
-          </span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="m5 12 14-7-4 16-3.2-6.2L5 12Z" />
+          </svg>
         </button>
-      ))}
+      </form>
     </div>
   );
 }

@@ -5,41 +5,76 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Severity = "high" | "medium" | "low";
-type Anomaly = { id: string; metric: string; severity: Severity; deviation: number; ts: string; note: string; spark: number[] };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const ANOMALIES: Anomaly[] = [
-  { id: "a1", metric: "checkout_error_rate", severity: "high", deviation: 312, ts: "08:14", note: "Stripe 3DS timeouts, EU region", spark: [2, 2, 3, 2, 3, 2, 9, 14, 11] },
-  { id: "a2", metric: "signup_conversion", severity: "medium", deviation: -28, ts: "07:40", note: "Drop after form v2 release", spark: [9, 9, 10, 9, 8, 8, 6, 6, 6] },
-  { id: "a3", metric: "api_p95_latency", severity: "medium", deviation: 64, ts: "06:52", note: "Elevated on /v1/search", spark: [3, 3, 4, 3, 3, 4, 5, 6, 5] },
-  { id: "a4", metric: "email_bounce_rate", severity: "low", deviation: 18, ts: "Yesterday 22:05", note: "Spike from one bulk import", spark: [2, 2, 2, 3, 2, 3, 3, 3, 3] },
-  { id: "a5", metric: "daily_active_users", severity: "low", deviation: -9, ts: "Yesterday 19:30", note: "Holiday weekend seasonality", spark: [7, 7, 8, 7, 6, 6, 6, 5, 6] },
+const SERIES = [
+  3.25, 3.29, 3.34, 3.37, 3.4, 3.42, 3.43, 3.43, 3.41, 3.39, 3.36, 3.92, 3.28, 3.23, 3.19, 3.15,
+  2.05, 2.48, 3.07, 3.07, 3.08, 3.1, 3.12, 3.16,
 ];
+const ANOMALIES = [11, 16, 17];
+const LO = 2.94;
+const HI = 3.7;
+const AXIS = [0, 6, 12, 18, 23];
 
-export default function AnomalyWatch({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [filter, setFilter] = useState<"all" | Severity>("all");
-  const [open, setOpen] = useState<string | null>("a1");
-  const [dismissed, setDismissed] = useState<string[]>([]);
-
-  const color = (s: Severity) => (s === "high" ? t.bad : s === "medium" ? t.warn : t.muted);
-  const visible = ANOMALIES.filter((a) => !dismissed.includes(a.id) && (filter === "all" || a.severity === filter));
-  const highCount = ANOMALIES.filter((a) => a.severity === "high" && !dismissed.includes(a.id)).length;
+export default function AnomalyWatch({
+  theme = "dark",
+  accent = { h: 16, s: 0.75, v: 0.99 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [hover, setHover] = useState<number | null>(null);
+  const shown = hover ?? 16;
+  const value = SERIES[shown];
+  const outsideLow = value < LO;
+  const outsideHigh = value > HI;
+  const gap = outsideLow ? LO - value : outsideHigh ? value - HI : 0;
+  const W = 328;
+  const H = 132;
+  const min = 1.7;
+  const max = 4.2;
+  const xOf = (i: number) => (i / 23) * W;
+  const yOf = (v: number) => 12 + (1 - (v - min) / (max - min)) * (H - 28);
+  const line = SERIES.map((v, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)} ${yOf(v).toFixed(1)}`).join(" ");
+  const band = [
+    ...SERIES.map((_, i) => {
+      const lo = LO + Math.sin(i / 5) * 0.05;
+      return `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)} ${yOf(lo).toFixed(1)}`;
+    }),
+    ...SERIES.map((_, i) => {
+      const j = SERIES.length - 1 - i;
+      const hi = HI + Math.sin(j / 5) * 0.05;
+      return `L${xOf(j).toFixed(1)} ${yOf(hi).toFixed(1)}`;
+    }),
+    "Z",
+  ].join(" ");
 
   return (
     <div
@@ -47,139 +82,123 @@ export default function AnomalyWatch({ theme = "light" }: { theme?: "light" | "d
         width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-        <span
+      {t.dark && (
+        <div
+          aria-hidden
           style={{
-            width: 7,
-            height: 7,
-            borderRadius: 999,
-            background: highCount ? t.bad : t.ok,
-            boxShadow: `0 0 0 3px ${(highCount ? t.bad : t.ok)}22`,
-            animation: "awpulse 2s ease-in-out infinite",
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 70% at 50% -10%, ${t.accent}12, transparent 50%), radial-gradient(90% 55% at 50% 115%, ${t.accent}28, transparent 62%)`,
+            pointerEvents: "none",
           }}
         />
-        <span style={{ fontSize: 12, fontWeight: 600 }}>Anomaly watch</span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted }}>
-          {visible.length} open · scanned 42s ago
-        </span>
-      </div>
+      )}
 
-      <div style={{ display: "flex", gap: 2, background: t.panel, padding: 2, borderRadius: 7, marginTop: 12, width: "fit-content" }}>
-        {(["all", "high", "medium", "low"] as const).map((f) => (
-          <button
-            key={f}
-            aria-label={`Filter ${f} severity`}
-            onClick={() => setFilter(f)}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <path d="M3 12h4l2-5 4 10 2-5h6" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Checkout conversion</span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.08em", color: t.muted }}>
+            LAST 24 HOURS
+          </span>
+          <span
             style={{
-              border: 0,
-              borderRadius: 5,
-              padding: "3px 8px",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
               fontSize: 10,
-              fontFamily: MONO,
-              cursor: "pointer",
-              background: filter === f ? t.bg : "transparent",
-              color: filter === f ? t.ink : t.muted,
-              boxShadow: filter === f ? "0 1px 2px rgba(0,0,0,.08)" : "none",
+              fontWeight: 600,
+              color: t.accent,
+              background: t.accentSoft,
+              border: `1px solid ${t.accent}55`,
+              borderRadius: 999,
+              padding: "3px 7px",
             }}
           >
-            {f}
-          </button>
-        ))}
-      </div>
+            <svg width="9" height="9" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+              <path d="M12 4 21 19H3L12 4z" />
+            </svg>
+            3 anomalies
+          </span>
+        </div>
 
-      <div style={{ display: "grid", marginTop: 8 }}>
-        {visible.length === 0 && (
-          <div style={{ padding: "22px 0", textAlign: "center", fontSize: 11.5, color: t.muted }}>No anomalies at this severity. Nice and quiet.</div>
-        )}
-        {visible.map((a) => {
-          const c = color(a.severity);
-          const isOpen = open === a.id;
-          const sMax = Math.max(...a.spark, 1);
-          const sw = 56;
-          const sh = 20;
-          const pts = a.spark.map((v, i) => `${((i / (a.spark.length - 1)) * sw).toFixed(1)},${(sh - (v / sMax) * (sh - 3) - 1).toFixed(1)}`).join(" ");
-          return (
-            <div key={a.id} style={{ borderBottom: `1px solid ${t.line}` }}>
-              <button
-                aria-label={`Toggle ${a.metric} details`}
-                aria-expanded={isOpen}
-                onClick={() => setOpen(isOpen ? null : a.id)}
-                style={{
-                  all: "unset",
-                  boxSizing: "border-box",
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 9,
-                  padding: "9px 0",
-                  cursor: "pointer",
-                }}
-              >
-                <span style={{ width: 3, alignSelf: "stretch", borderRadius: 2, background: c }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: MONO, fontSize: 11, color: t.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {a.metric}
-                  </div>
-                  <div style={{ display: "flex", gap: 6, marginTop: 3, fontSize: 9.5, fontFamily: MONO, color: t.muted }}>
-                    <span style={{ color: c, textTransform: "uppercase", letterSpacing: "0.08em" }}>{a.severity}</span>
-                    <span>·</span>
-                    <span>{a.ts}</span>
-                  </div>
-                </div>
-                <svg width={sw} height={sh} viewBox={`0 0 ${sw} ${sh}`} aria-hidden>
-                  <polyline points={pts} fill="none" stroke={c} strokeWidth={1.4} strokeLinejoin="round" strokeLinecap="round" />
-                </svg>
-                <span
-                  style={{
-                    width: 50,
-                    textAlign: "right",
-                    fontFamily: MONO,
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    color: c,
-                    fontVariantNumeric: "tabular-nums",
-                  }}
-                >
-                  {a.deviation >= 0 ? "+" : "−"}
-                  {Math.abs(a.deviation)}%
-                </span>
-              </button>
-              {isOpen && (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 0 10px 12px", fontSize: 10.5, color: t.ink2 }}>
-                  <span style={{ flex: 1 }}>{a.note}</span>
-                  <button
-                    aria-label={`Dismiss ${a.metric}`}
-                    onClick={() => setDismissed((d) => [...d, a.id])}
-                    style={{
-                      border: `1px solid ${t.line}`,
-                      background: t.panel,
-                      color: t.ink2,
-                      borderRadius: 6,
-                      padding: "2px 8px",
-                      fontSize: 10,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Dismiss
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
+          <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", color: t.accent, fontVariantNumeric: "tabular-nums" }}>
+            {value.toFixed(2)}%
+          </span>
+          <span style={{ fontFamily: MONO, fontSize: 11, color: t.ink2 }}>
+            at {String(shown).padStart(2, "0")}:00
+          </span>
+        </div>
+        <div style={{ marginTop: 3, fontSize: 11.5, color: t.ink2 }}>
+          {outsideLow || outsideHigh ? (
+            <>
+              <span style={{ color: t.ink, fontWeight: 600 }}>{outsideLow ? "Unexpected drop" : "Unexpected spike"}</span>
+              <span style={{ color: t.muted }}>
+                {" "}
+                · {outsideLow ? "−" : "+"}
+                {gap.toFixed(2)}% outside the expected 2.94–3.7%
+              </span>
+            </>
+          ) : (
+            <span style={{ color: t.muted }}>Inside the expected 2.94–3.7% band</span>
+          )}
+        </div>
 
-      <div style={{ marginTop: 11, fontSize: 10.5, color: t.muted }}>
-        Baseline: 28-day rolling mean ± 3σ · deviation vs expected
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          width="100%"
+          height={H}
+          style={{ display: "block", marginTop: 8 }}
+          role="img"
+          aria-label="Checkout conversion over the last 24 hours"
+          onMouseLeave={() => setHover(null)}
+          onMouseMove={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            const rel = (e.clientX - box.left) / (box.width || 1);
+            setHover(Math.max(0, Math.min(23, Math.round(rel * 23))));
+          }}
+        >
+          <path d={band} fill={t.accent} opacity={0.16} />
+          <path d={line} fill="none" stroke={t.accent} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+          <line
+            x1={xOf(shown)}
+            y1={8}
+            x2={xOf(shown)}
+            y2={H - 16}
+            stroke={t.lineStrong}
+            strokeDasharray="2 3"
+          />
+          {ANOMALIES.map((i) => (
+            <g key={i}>
+              <circle cx={xOf(i)} cy={yOf(SERIES[i])} r={i === shown ? 7 : 5.5} fill={t.accent} opacity={0.25} />
+              <circle cx={xOf(i)} cy={yOf(SERIES[i])} r={i === shown ? 4.2 : 3.3} fill={t.bg} stroke={t.accent} strokeWidth="1.8" />
+              <circle cx={xOf(i)} cy={yOf(SERIES[i])} r="1.6" fill={t.accent} />
+            </g>
+          ))}
+        </svg>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 2 }}>
+          {AXIS.map((h) => (
+            <span key={h} style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>
+              {String(h).padStart(2, "0")}:00
+            </span>
+          ))}
+        </div>
       </div>
-      <style>{`@keyframes awpulse{0%,100%{opacity:1}50%{opacity:.4}}`}</style>
     </div>
   );
 }

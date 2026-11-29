@@ -3,137 +3,143 @@
 // Payment Success — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/payment-success.tsx and render <PaymentSuccess />.
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+import { useEffect, useState } from "react";
 
-const ITEMS = [
-  { label: "Team plan · 12 seats", amount: 216 },
-  { label: "Annual discount", amount: -43.2 },
-  { label: "Tax (VAT 12%)", amount: 20.7 },
-];
+type Accent = { h: number; s: number; v: number };
 
-export default function PaymentSuccess({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const total = ITEMS.reduce((a, i) => a + i.amount, 0);
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+type Phase = "checkout" | "processing" | "paid";
+
+export default function PaymentSuccess({
+  theme = "dark",
+  accent = { h: 148, s: 0.77, v: 0.86 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [phase, setPhase] = useState<Phase>("checkout");
+  const wash = `hsl(${accent.h} ${accent.s * 100}% ${t.dark ? 66 : 46}% / 0.1)`;
+  const onInk = t.dark ? "#141414" : "#ffffff";
+  const paid = phase === "paid";
+
+  useEffect(() => {
+    if (phase !== "processing") return;
+    const id = window.setTimeout(() => setPhase("paid"), 700);
+    return () => window.clearTimeout(id);
+  }, [phase]);
 
   return (
     <div
       style={{
-        width: 330,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 18,
+        borderRadius: 20,
+        padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
         position: "relative",
         overflow: "hidden",
       }}
     >
-      {/* perforation */}
-      <div style={{ position: "absolute", left: -6, top: 128, width: 12, height: 12, borderRadius: 999, background: t.panel, border: `1px solid ${t.line}` }} />
-      <div style={{ position: "absolute", right: -6, top: 128, width: 12, height: 12, borderRadius: 999, background: t.panel, border: `1px solid ${t.line}` }} />
-
-      <div style={{ display: "grid", placeItems: "center", paddingTop: 2 }}>
-        <div
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 999,
-            background: `${t.ok}16`,
-            display: "grid",
-            placeItems: "center",
-            animation: "pspop 0.45s cubic-bezier(.2,1.3,.4,1)",
-          }}
-        >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={t.ok} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m20 6-11 11-5-5" strokeDasharray="24" strokeDashoffset="0">
-              <animate attributeName="stroke-dashoffset" from="24" to="0" dur="0.45s" fill="freeze" />
-            </path>
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(90% 60% at 50% 110%, ${wash}, transparent 60%)` }} />}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <path d="M2 10h20" />
           </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>{paid ? "Receipt" : "Checkout"}</span>
+          <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 4, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M12 3 5 6v6c0 4.2 2.8 7.4 7 9 4.2-1.6 7-4.8 7-9V6l-7-3z" />
+            </svg>
+            SECURE
+          </span>
         </div>
-        <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 9 }}>Payment successful</div>
-        <div style={{ fontSize: 10.5, color: t.muted, marginTop: 2 }}>Receipt sent to faith@acme.com</div>
-      </div>
 
-      <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px dashed ${t.line}`, display: "grid", gap: 6 }}>
-        {ITEMS.map((i) => (
-          <div key={i.label} style={{ display: "flex", fontSize: 10.5 }}>
-            <span style={{ color: t.ink2 }}>{i.label}</span>
-            <span
-              style={{
-                marginLeft: "auto",
-                fontFamily: "ui-monospace, monospace",
-                color: i.amount < 0 ? t.ok : t.muted,
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {i.amount < 0 ? "−" : ""}${Math.abs(i.amount).toFixed(2)}
-            </span>
+        <div style={{ display: "grid", placeItems: "center", marginTop: 22 }}>
+          <div
+            style={{
+              width: 54,
+              height: 54,
+              borderRadius: 99,
+              border: `1px solid ${t.lineStrong}`,
+              display: "grid",
+              placeItems: "center",
+              background: t.sunken,
+              boxShadow: paid ? `0 0 22px hsl(${accent.h} ${accent.s * 100}% 62% / 0.35)` : "none",
+            }}
+          >
+            {paid ? (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M5 12.5 10 17.5 19 7" />
+              </svg>
+            ) : (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <path d="M2 10h20" />
+              </svg>
+            )}
           </div>
-        ))}
-      </div>
+        </div>
 
-      <div style={{ display: "flex", alignItems: "baseline", marginTop: 10, paddingTop: 10, borderTop: `1px solid ${t.line}` }}>
-        <span style={{ fontSize: 11.5, color: t.ink2 }}>Total paid</span>
-        <span style={{ marginLeft: "auto", fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
-          ${total.toFixed(2)}
-        </span>
-      </div>
+        <div style={{ textAlign: "center", marginTop: 16 }}>
+          <div style={{ fontSize: 32, fontWeight: 640, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>$49.00</div>
+          <div style={{ marginTop: 4, fontSize: 12, color: t.ink2 }}>{paid ? "Pro plan is active" : "Pro plan · yearly"}</div>
+        </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 10, fontFamily: "ui-monospace, monospace", fontSize: 9, color: t.muted }}>
-        <span style={{ border: `1px solid ${t.line}`, borderRadius: 3, padding: "1px 4px" }}>visa ··4242</span>
-        <span>·</span>
-        <span>inv_1Qx8fA2e</span>
-        <span>·</span>
-        <span>Nov 29, 2026</span>
-      </div>
-
-      <div style={{ display: "flex", gap: 6, marginTop: 13 }}>
         <button
+          type="button"
+          disabled={phase !== "checkout"}
+          onClick={() => setPhase("processing")}
           style={{
-            flex: 1,
+            marginTop: 22,
+            width: "100%",
             border: 0,
-            background: t.ink,
-            color: t.bg,
-            borderRadius: 7,
-            padding: "8px 0",
-            fontSize: 11.5,
-            fontWeight: 550,
+            borderRadius: 10,
+            padding: "11px 14px",
+            background: t.accent,
+            color: onInk,
             font: "inherit",
-            cursor: "pointer",
+            fontSize: 13.5,
+            fontWeight: 650,
+            cursor: phase === "checkout" ? "pointer" : "default",
+            boxShadow: `0 8px 24px -10px hsl(${accent.h} ${accent.s * 100}% 50% / 0.7)`,
           }}
         >
-          Download receipt
+          {phase === "processing" ? "Processing…" : paid ? "Paid · $49.00" : "Pay $49.00"}
         </button>
-        <button
-          style={{
-            border: `1px solid ${t.line}`,
-            background: "transparent",
-            color: t.ink2,
-            borderRadius: 7,
-            padding: "8px 11px",
-            fontSize: 11.5,
-            font: "inherit",
-            cursor: "pointer",
-          }}
-        >
-          Done
-        </button>
+        {paid && <div style={{ marginTop: 8, textAlign: "center", fontSize: 10.5, color: t.muted }}>Receipt sent to your inbox.</div>}
       </div>
-
-      <style>{`@keyframes pspop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}`}</style>
     </div>
   );
 }

@@ -3,152 +3,224 @@
 // Rotation Ruler — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/rotation-ruler.tsx and render <RotationRuler />.
 
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-export default function RotationRuler({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [angle, setAngle] = useState(24);
-  const dialRef = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+    A,
+  };
+}
 
-  const snap = Math.round(angle / 15) * 15;
-  const size = 168;
-  const c = size / 2;
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-  const fromPointer = useCallback((e: React.PointerEvent) => {
-    const el = dialRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const dx = e.clientX - (r.left + r.width / 2);
-    const dy = e.clientY - (r.top + r.height / 2);
-    let deg = (Math.atan2(dy, dx) * 180) / Math.PI + 90;
-    if (deg < 0) deg += 360;
-    setAngle(Math.round(deg));
-  }, []);
+const RANGE = 30; // visible degrees either side of zero
+const PRESETS = [-90, -45, 0, 45, 90];
+
+export default function RotationRuler({
+  theme = "dark",
+  accent = { h: 258, s: 0.58, v: 0.89 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [angle, setAngle] = useState(-8);
+  const [base, setBase] = useState(0);
+  const ruler = useRef<HTMLDivElement>(null);
+
+  const setFromX = (clientX: number) => {
+    const r = ruler.current?.getBoundingClientRect();
+    if (!r) return;
+    const f = clamp((clientX - r.left) / (r.width || 1), 0, 1);
+    setAngle(Math.round((f * RANGE * 2 - RANGE) * 10) / 10);
+  };
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    setAngle((a) => clamp(Math.round((a + d * (e.shiftKey ? 1 : 0.1)) * 10) / 10, -RANGE, RANGE));
+  };
+
+  const total = base + angle;
+  const zoom = 1 + Math.abs(Math.sin((Math.abs(total) * Math.PI) / 180)) * 1.25 + (Math.abs(base) === 90 ? 0.15 : 0);
+  const pos = ((angle + RANGE) / (RANGE * 2)) * 100;
+  const dirty = angle !== 0 || base !== 0;
 
   return (
     <div
       style={{
-        width: 318,
+        width: 340,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
-        display: "flex",
-        gap: 16,
-        alignItems: "center",
+        position: "relative",
+        overflow: "hidden",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <div
-        ref={dialRef}
-        onPointerDown={(e) => {
-          dragging.current = true;
-          (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-          fromPointer(e);
-        }}
-        onPointerMove={(e) => dragging.current && fromPointer(e)}
-        onPointerUp={() => (dragging.current = false)}
-        onPointerCancel={() => (dragging.current = false)}
-        style={{ position: "relative", width: size, height: size, flexShrink: 0, touchAction: "none", cursor: "grab" }}
-      >
-        <svg width={size} height={size}>
-          {Array.from({ length: 72 }, (_, i) => {
-            const a = (i / 72) * 360 - 90;
-            const major = i % 6 === 0;
-            const rad = (a * Math.PI) / 180;
-            const r1 = c - 6;
-            const r2 = r1 - (major ? 9 : 4);
-            return (
-              <line
-                key={i}
-                x1={c + Math.cos(rad) * r1}
-                y1={c + Math.sin(rad) * r1}
-                x2={c + Math.cos(rad) * r2}
-                y2={c + Math.sin(rad) * r2}
-                stroke={major ? t.muted : t.line}
-                strokeWidth={major ? 1.4 : 1}
-              />
-            );
-          })}
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
 
-          <circle cx={c} cy={c} r={c - 24} fill={t.panel} stroke={t.line} />
-          <circle cx={c} cy={c} r={c - 24} fill="none" stroke={t.line} />
-
-          {/* snap indicator */}
-          <g transform={`rotate(${snap} ${c} ${c})`}>
-            <line x1={c} y1={c - 24} x2={c} y2={c - 40} stroke={t.accent} strokeWidth="1.2" strokeDasharray="2 2" opacity="0.55" />
-          </g>
-
-          {/* needle */}
-          <g transform={`rotate(${angle} ${c} ${c})`} style={{ transition: dragging.current ? "none" : "transform 0.2s ease" }}>
-            <line x1={c} y1={c} x2={c} y2={c - (c - 30)} stroke={t.accent} strokeWidth="2.4" strokeLinecap="round" />
-            <circle cx={c} cy={c - (c - 30)} r="3.4" fill={t.accent} />
-          </g>
-
-          <circle cx={c} cy={c} r="10" fill={t.bg} stroke={t.accent} strokeWidth="2" />
-          <circle cx={c} cy={c} r="3" fill={t.accent} />
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+          <path d="M18 22V8a2 2 0 0 0-2-2H2" />
         </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Straighten</span>
+        <button
+          aria-label="Reset rotation"
+          onClick={() => {
+            setAngle(0);
+            setBase(0);
+          }}
+          style={{
+            marginLeft: "auto",
+            border: `1px solid ${t.line}`,
+            borderRadius: 7,
+            padding: "3px 9px",
+            font: "inherit",
+            fontSize: 9.5,
+            cursor: "pointer",
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            color: dirty ? t.ink : t.muted,
+          }}
+        >
+          Reset
+        </button>
       </div>
 
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          Rotation
-        </div>
-        <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
-          {angle}
-          <span style={{ fontSize: 15, color: t.muted }}>°</span>
-        </div>
-        <div style={{ fontSize: 10.5, color: t.muted, marginTop: 2 }}>
-          snaps to <span style={{ color: t.ink2 }}>{snap}°</span>
-        </div>
-
-        <div style={{ marginTop: 10, display: "flex", gap: 4 }}>
-          {[0, 45, 90, 135, 180].map((a) => (
-            <button
-              key={a}
-              onClick={() => setAngle(a)}
-              style={{
-                flex: 1,
-                padding: "3px 0",
-                fontSize: 9,
-                fontFamily: "ui-monospace, monospace",
-                borderRadius: 4,
-                border: `1px solid ${angle === a ? t.accent : t.line}`,
-                background: angle === a ? t.accent : "transparent",
-                color: angle === a ? "#fff" : t.muted,
-                cursor: "pointer",
-              }}
-            >
-              {a}
-            </button>
+      {/* preview */}
+      <div style={{ position: "relative", marginTop: 12, height: 124, borderRadius: 12, overflow: "hidden", border: `1px solid ${t.line}`, background: t.sunken }}>
+        <svg width="100%" height="124" viewBox="0 0 306 124" preserveAspectRatio="xMidYMid slice" style={{ display: "block" }} role="img" aria-label={`Photo rotated ${total.toFixed(1)} degrees`}>
+          <g style={{ transform: `rotate(${total}deg) scale(${zoom})`, transformOrigin: "153px 62px", transition: "transform .08s linear" }}>
+            <rect width="306" height="124" fill={t.A(84, 55)} />
+            <rect width="306" height="64" fill={t.A(78, 62)} opacity="0.7" />
+            <rect y="62" width="306" height="70" fill={t.dark ? "#4a5f8a" : "#6c86b6"} />
+            <circle cx="182" cy="52" r="14" fill="#fff4dc" />
+            {[0, 1, 2].map((i) => (
+              <rect key={i} x={170 + i * 4} y={68 + i * 6} width={36 - i * 8} height="2" rx="1" fill="#e9e4d8" opacity="0.85" />
+            ))}
+            <path d="M82 38v26h-20z" fill="#1e2433" />
+            <path d="M60 66h26l-4 4H64z" fill="#1e2433" />
+          </g>
+          {/* rule-of-thirds grid */}
+          {[102, 204].map((x) => (
+            <line key={x} x1={x} y1="0" x2={x} y2="124" stroke="#ffffff" strokeOpacity="0.28" />
           ))}
-        </div>
+          {[41, 82].map((y) => (
+            <line key={y} x1="0" y1={y} x2="306" y2={y} stroke="#ffffff" strokeOpacity="0.28" />
+          ))}
+        </svg>
+        <span style={{ position: "absolute", right: 8, bottom: 8, padding: "2px 7px", borderRadius: 999, background: "rgba(0,0,0,0.55)", color: "#f5f5f4", fontFamily: MONO, fontSize: 9, fontVariantNumeric: "tabular-nums" }}>
+          {zoom.toFixed(2)}×
+        </span>
+      </div>
 
-        <input
-          type="range"
-          min={0}
-          max={359}
-          value={angle}
-          onChange={(e) => setAngle(Number(e.target.value))}
-          aria-label="Rotation angle"
-          style={{ width: "100%", marginTop: 10, accentColor: t.accent }}
-        />
+      {/* readout */}
+      <div style={{ textAlign: "center", marginTop: 12, position: "relative", fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontFamily: SANS, fontVariantNumeric: "tabular-nums" }}>
+        {angle < 0 ? "\u2212" : angle > 0 ? "+" : ""}
+        {Math.abs(angle).toFixed(1)}°
+      </div>
+
+      {/* ruler */}
+      <div
+        ref={ruler}
+        role="slider"
+        tabIndex={0}
+        aria-label="Straighten angle"
+        aria-valuemin={-RANGE}
+        aria-valuemax={RANGE}
+        aria-valuenow={angle}
+        onKeyDown={key}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setFromX(e.clientX);
+        }}
+        onPointerMove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && setFromX(e.clientX)}
+        style={{ position: "relative", height: 34, marginTop: 6, cursor: "ew-resize", touchAction: "none", outline: "none" }}
+      >
+        {Array.from({ length: RANGE * 2 + 1 }).map((_, i) => {
+          const deg = i - RANGE;
+          const big = deg % 15 === 0;
+          const mid = deg % 5 === 0;
+          const isZero = deg === 0;
+          return (
+            <span
+              key={i}
+              style={{
+                position: "absolute",
+                left: `${(i / (RANGE * 2)) * 100}%`,
+                top: big ? 2 : mid ? 5 : 8,
+                width: 1,
+                height: big ? 18 : mid ? 12 : 6,
+                background: isZero ? t.accent : big ? t.ink2 : t.lineStrong,
+                opacity: Math.abs(deg - angle) < 2 ? 1 : 0.8,
+              }}
+            />
+          );
+        })}
+        <span style={{ position: "absolute", left: `${pos}%`, top: 0, width: 2, height: 24, marginLeft: -1, borderRadius: 1, background: t.ink, boxShadow: t.dark ? "0 0 8px rgba(255,255,255,0.35)" : "none" }} />
+        {[-30, -15, 0, 15, 30].map((d) => (
+          <span key={d} style={{ position: "absolute", top: 26, left: `${((d + RANGE) / (RANGE * 2)) * 100}%`, transform: "translateX(-50%)", fontFamily: MONO, fontSize: 8, color: d === 0 ? t.accent : t.muted }}>
+            {d}
+          </span>
+        ))}
+      </div>
+
+      {/* presets */}
+      <div style={{ display: "flex", gap: 1, padding: 2, marginTop: 14, borderRadius: 7, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}`, position: "relative" }}>
+        {PRESETS.map((p) => (
+          <button
+            key={p}
+            aria-label={`Rotate to ${p} degrees`}
+            aria-pressed={base === p}
+            onClick={() => setBase(p)}
+            style={{
+              flex: 1,
+              border: 0,
+              borderRadius: 5,
+              padding: "5px 0",
+              font: "inherit",
+              fontFamily: MONO,
+              fontSize: 9.5,
+              cursor: "pointer",
+              background: base === p ? t.raised : "transparent",
+              color: base === p ? t.ink : t.muted,
+              boxShadow: base === p ? `0 1px 0 ${t.lineStrong}` : "none",
+            }}
+          >
+            {p < 0 ? "\u2212" : ""}
+            {Math.abs(p)}°
+          </button>
+        ))}
       </div>
     </div>
   );

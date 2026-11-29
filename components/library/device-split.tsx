@@ -5,139 +5,190 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const DEVICES: { key: string; label: string; count: number; delta: number; color: string; os: string }[] = [
-  { key: "desktop", label: "Desktop", count: 21480, delta: -2.4, color: "#4b5bd6", os: "macOS 46% · Windows 41% · Linux 13%" },
-  { key: "mobile", label: "Mobile", count: 16920, delta: 5.8, color: "#1f8a5b", os: "iOS 58% · Android 42%" },
-  { key: "tablet", label: "Tablet", count: 2610, delta: 0.7, color: "#b8791a", os: "iPadOS 81% · Android 19%" },
-];
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const ICONS: Record<string, string> = {
-  desktop: "M3 5h14v9H3zM7 17h6M10 14v3",
-  mobile: "M7 3h6a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 15h2",
-  tablet: "M5 3h10a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 15h2",
-};
+const DEVICES = [
+  { id: "mobile", name: "Mobile", count: 58420, share: 0.559 },
+  { id: "desktop", name: "Desktop", count: 37150, share: 0.356 },
+  { id: "tablet", name: "Tablet", count: 8930, share: 0.085 },
+] as const;
 
-export default function DeviceSplit({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [active, setActive] = useState<string | null>(null);
+const TICKS = 56;
 
-  const total = DEVICES.reduce((a, d) => a + d.count, 0);
-  const R = 52;
-  const C = 2 * Math.PI * R;
-  const gap = 3;
-  let offset = 0;
-  const segs = DEVICES.map((d) => {
-    const len = (d.count / (total || 1)) * C;
-    const seg = { d, len: Math.max(len - gap, 0), offset };
-    offset += len;
-    return seg;
+function iconPath(id: string) {
+  if (id === "mobile") return "M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm4 16.2h.01";
+  if (id === "desktop") return "M4 5h16v10H4zM8 19h8M12 15v4";
+  return "M6 4h12a1 1 0 0 1 1 1v12H5V5a1 1 0 0 1 1-1zM8 20h8";
+}
+
+export default function DeviceSplit({
+  theme = "dark",
+  accent = { h: 223, s: 0.65, v: 0.99 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [active, setActive] = useState<(typeof DEVICES)[number]["id"]>("mobile");
+  const current = DEVICES.find((d) => d.id === active) ?? DEVICES[0];
+
+  const ticks = Array.from({ length: TICKS }, (_, i) => {
+    const pos = (i + 0.5) / TICKS;
+    let acc = 0;
+    let id: (typeof DEVICES)[number]["id"] = "tablet";
+    for (const d of DEVICES) {
+      acc += d.share;
+      if (pos <= acc) {
+        id = d.id;
+        break;
+      }
+    }
+    const ang = -Math.PI / 2 + (i / TICKS) * Math.PI * 2;
+    const r0 = 46;
+    const r1 = 62;
+    return {
+      id,
+      x1: 80 + Math.cos(ang) * r0,
+      y1: 80 + Math.sin(ang) * r0,
+      x2: 80 + Math.cos(ang) * r1,
+      y2: 80 + Math.sin(ang) * r1,
+    };
   });
-  const focus = DEVICES.find((d) => d.key === active) ?? null;
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Device split</div>
-        <div style={{ marginLeft: "auto", fontSize: 10, color: t.muted }}>last 30 days</div>
-      </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(90% 60% at 50% 42%, ${t.accent}16, transparent 62%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
-      <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 14 }}>
-        <svg width={132} height={132} viewBox="0 0 132 132" style={{ flexShrink: 0 }}>
-          <g transform="rotate(-90 66 66)">
-            <circle cx={66} cy={66} r={R} fill="none" stroke={t.panel} strokeWidth={14} />
-            {segs.map(({ d, len, offset: off }) => (
-              <circle
-                key={d.key}
-                cx={66}
-                cy={66}
-                r={R}
-                fill="none"
-                stroke={d.color}
-                strokeWidth={active === d.key ? 17 : 14}
-                strokeDasharray={`${len} ${C - len}`}
-                strokeDashoffset={-off}
-                opacity={active && active !== d.key ? 0.3 : 1}
-                style={{ transition: "all .2s ease", cursor: "default" }}
-                onMouseEnter={() => setActive(d.key)}
-                onMouseLeave={() => setActive(null)}
-              />
-            ))}
-          </g>
-          <text x={66} y={64} textAnchor="middle" fontSize={22} fontWeight={600} fill={t.ink} style={{ fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>
-            {focus ? `${((focus.count / (total || 1)) * 100).toFixed(0)}%` : `${(total / 1000).toFixed(1)}k`}
-          </text>
-          <text x={66} y={80} textAnchor="middle" fontSize={9} fontFamily={MONO} fill={t.muted} style={{ letterSpacing: "0.1em", textTransform: "uppercase" }}>
-            {focus ? focus.label : "sessions"}
-          </text>
-        </svg>
-
-        <div style={{ flex: 1, display: "grid", gap: 4 }}>
-          {DEVICES.map((d) => (
-            <div
-              key={d.key}
-              onMouseEnter={() => setActive(d.key)}
-              onMouseLeave={() => setActive(null)}
-              style={{
-                padding: "6px 8px",
-                borderRadius: 8,
-                background: active === d.key ? t.panel : "transparent",
-                transition: "background .12s ease",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11.5 }}>
-                <svg width={14} height={14} viewBox="0 0 20 20" fill="none" stroke={d.color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
-                  <path d={ICONS[d.key]} />
-                </svg>
-                <span style={{ color: t.ink2 }}>{d.label}</span>
-                <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: t.ink, fontVariantNumeric: "tabular-nums" }}>
-                  {((d.count / (total || 1)) * 100).toFixed(1)}%
-                </span>
-              </div>
-              <div style={{ display: "flex", alignItems: "baseline", marginTop: 3, paddingLeft: 20, fontFamily: MONO, fontSize: 10, color: t.muted }}>
-                <span style={{ fontVariantNumeric: "tabular-nums" }}>{d.count.toLocaleString()}</span>
-                <span style={{ marginLeft: "auto", color: d.delta >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
-                  {d.delta >= 0 ? "▲" : "▼"} {Math.abs(d.delta).toFixed(1)}%
-                </span>
-              </div>
-            </div>
-          ))}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+            <rect x="3" y="5" width="8" height="6" rx="1" />
+            <rect x="13" y="8" width="8" height="11" rx="1" />
+            <path d="M6 19h4" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Sessions by device</span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+            30 DAYS
+          </span>
         </div>
-      </div>
 
-      <div style={{ marginTop: 14, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted, minHeight: 15 }}>
-        {focus ? (
-          <>
-            <b style={{ color: t.ink2, fontWeight: 550 }}>{focus.label}</b> · {focus.os}
-          </>
-        ) : (
-          "Hover a segment for OS breakdown"
-        )}
+        <div style={{ display: "grid", placeItems: "center", marginTop: 6 }}>
+          <svg width="168" height="168" viewBox="0 0 160 160" role="img" aria-label={`${current.name} ${Math.round(current.share * 100)} percent`}>
+            {ticks.map((tick, i) => {
+              const on = tick.id === active;
+              return (
+                <line
+                  key={i}
+                  x1={tick.x1}
+                  y1={tick.y1}
+                  x2={tick.x2}
+                  y2={tick.y2}
+                  stroke={t.accent}
+                  strokeWidth={on ? 3.1 : 2.4}
+                  strokeLinecap="round"
+                  opacity={on ? 1 : 0.28}
+                />
+              );
+            })}
+            <text x="80" y="76" textAnchor="middle" fontSize="26" fontWeight="650" fill={t.ink} fontFamily={SANS}>
+              {Math.round(current.share * 100)}%
+            </text>
+            <text x="80" y="92" textAnchor="middle" fontSize="8" letterSpacing="1.4" fill={t.muted} fontFamily={MONO}>
+              {current.name.toUpperCase()}
+            </text>
+          </svg>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          {DEVICES.map((d) => {
+            const on = d.id === active;
+            return (
+              <button
+                key={d.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setActive(d.id)}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "16px 1fr auto auto",
+                  gap: 8,
+                  alignItems: "center",
+                  border: 0,
+                  borderRadius: 8,
+                  background: on ? t.raised : "transparent",
+                  color: t.ink,
+                  font: "inherit",
+                  padding: "7px 8px",
+                  cursor: "pointer",
+                  textAlign: "left",
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="1.8" opacity={on ? 1 : 0.45} aria-hidden>
+                  <path d={iconPath(d.id)} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span style={{ fontSize: 13, fontWeight: on ? 640 : 500 }}>{d.name}</span>
+                <span style={{ fontFamily: MONO, fontSize: 12, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
+                  {d.count.toLocaleString()}
+                </span>
+                <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 650, width: 48, textAlign: "right", fontVariantNumeric: "tabular-nums", color: on ? t.ink : t.ink2 }}>
+                  {(d.share * 100).toFixed(1)}%
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

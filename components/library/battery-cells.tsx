@@ -5,133 +5,184 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const CELLS = 10;
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Pack = { name: string; pct: number; cycles: number; temp: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const PACKS: Pack[] = [
-  { name: "Pack A", pct: 82, cycles: 214, temp: 31 },
-  { name: "Pack B", pct: 47, cycles: 388, temp: 34 },
-  { name: "Pack C", pct: 14, cycles: 702, temp: 39 },
-];
+const CELLS = 5;
+const CHARGE = 27;
 
-export default function BatteryCells({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sel, setSel] = useState(0);
-  const pack = PACKS[sel];
-  const filled = pack.pct / 100 * CELLS;
-  const color = pack.pct <= 20 ? t.bad : pack.pct <= 50 ? t.warn : t.ok;
-  const volts = 3.2 + (pack.pct / 100) * 1.0; // per-cell, LiFePO4-ish demo curve
-  const packV = volts * 12;
-  const remainingH = (pack.pct / 100) * 9.5;
+export default function BatteryCells({
+  theme = "dark",
+  accent = { h: 148, s: 0.74, v: 0.82 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100) => `hsl(${accent.h} ${s}% ${l}%)`;
+  const [plugged, setPlugged] = useState(true);
+
+  const filled = (CHARGE / 100) * CELLS;
+  const fullCells = Math.floor(filled);
+  const partial = filled - fullCells;
+  const low = !plugged && CHARGE < 30;
+  const hue = low ? (t.dark ? "#f0b354" : "#a86a10") : t.accent;
+  const glow = low ? "0 0 20px #f0b35455" : t.accentGlow;
 
   return (
     <div
       style={{
-        width: 330,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Battery bank</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: MONO }}>3 packs · 12S</span>
+      <style>{`@keyframes bat-breathe { 0%, 100% { opacity: 0.62 } 50% { opacity: 1 } }`}</style>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(90% 70% at 50% 120%, ${low ? "#f0b354" : A(62)}2a, transparent 62%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={hue} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M4 10v4a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-1h1.5a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1H17V8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v2z" />
+          <path d="M8 12h2" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Headphones</span>
+        <button
+          onClick={() => setPlugged((p) => !p)}
+          aria-pressed={plugged}
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            alignItems: "center",
+            gap: 4,
+            border: `1px solid ${plugged ? hue : t.line}`,
+            background: plugged ? (low ? "#f0b35422" : t.accentSoft) : "transparent",
+            color: plugged ? hue : t.muted,
+            borderRadius: 20,
+            padding: "3px 8px 3px 6px",
+            font: "inherit",
+            fontSize: 10.5,
+            cursor: "pointer",
+          }}
+        >
+          <svg width="10" height="10" viewBox="0 0 24 24" fill={plugged ? hue : "none"} stroke={plugged ? hue : t.muted} strokeWidth="2" aria-hidden>
+            <path d="M13 2 4 14h7l-1 8 10-14h-7l0-6z" />
+          </svg>
+          {plugged ? "Plugged in" : "On battery"}
+        </button>
       </div>
 
-      <div style={{ display: "flex", gap: 4, marginTop: 12, background: t.panel, padding: 3, borderRadius: 8 }}>
-        {PACKS.map((p, i) => (
-          <button
-            key={p.name}
-            aria-label={`Select ${p.name}`}
-            onClick={() => setSel(i)}
-            style={{
-              flex: 1,
-              border: "none",
-              borderRadius: 6,
-              padding: "5px 0",
-              fontSize: 10.5,
-              cursor: "pointer",
-              background: sel === i ? t.bg : "transparent",
-              color: sel === i ? t.ink : t.muted,
-              boxShadow: sel === i ? `0 0 0 1px ${t.line}` : "none",
-              fontFamily: "inherit",
-            }}
-          >
-            {p.name}
-          </button>
-        ))}
-      </div>
-
-      <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 16 }}>
-        <span style={{ fontSize: 38, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums", color }}>
-          {pack.pct}
+      <div style={{ position: "relative", marginTop: 16, display: "flex", alignItems: "flex-start", gap: 2 }}>
+        <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>
+          {CHARGE}
         </span>
-        <span style={{ fontSize: 16, color: t.muted }}>%</span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 12, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
-          {packV.toFixed(1)} V
-        </span>
+        <span style={{ fontSize: 14, color: t.ink2, marginTop: 4 }}>%</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 4, fontSize: 12, color: t.ink2 }}>
+        {plugged ? "49 min to full" : "1 h 18 min left"}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", marginTop: 12 }}>
-        <div style={{ display: "flex", gap: 3, flex: 1, padding: 3, border: `1.5px solid ${t.muted}`, borderRadius: 7 }}>
+      <div style={{ position: "relative", marginTop: 16, display: "flex", alignItems: "center", gap: 4 }}>
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            gap: 5,
+            padding: 6,
+            borderRadius: 14,
+            background: t.sunken,
+            border: `1px solid ${t.line}`,
+            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.04)",
+          }}
+        >
           {Array.from({ length: CELLS }, (_, i) => {
-            const f = Math.max(0, Math.min(1, filled - i));
+            const amount = i < fullCells ? 1 : i === fullCells ? partial : 0;
+            const charging = plugged && i === fullCells && partial > 0;
             return (
-              <div key={i} style={{ flex: 1, height: 28, borderRadius: 3, background: t.panel, position: "relative", overflow: "hidden" }}>
-                <div
-                  style={{
-                    position: "absolute",
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: `${f * 100}%`,
-                    background: color,
-                    opacity: f < 1 ? 0.55 : 1,
-                    transition: "height 0.35s ease, background 0.2s ease",
-                  }}
-                />
+              <div
+                key={i}
+                style={{
+                  flex: 1,
+                  height: 52,
+                  borderRadius: 8,
+                  background: t.raised,
+                  backgroundImage: `repeating-linear-gradient(180deg, ${t.line} 0 1px, transparent 1px 7px)`,
+                  position: "relative",
+                  overflow: "hidden",
+                }}
+              >
+                {amount > 0 && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: `${amount * 100}%`,
+                      borderRadius: 8,
+                      background: `linear-gradient(180deg, ${A(t.dark ? 72 : 52)} 0%, ${hue} 100%)`,
+                      boxShadow: i === 0 || charging ? glow : "none",
+                      animation: charging ? "bat-breathe 1.7s ease-in-out infinite" : "none",
+                      opacity: low ? 0.9 : 1,
+                    }}
+                  />
+                )}
               </div>
             );
           })}
         </div>
-        <div style={{ width: 4, height: 14, background: t.muted, borderRadius: "0 2px 2px 0", marginLeft: 1 }} />
+        <div style={{ width: 5, height: 18, borderRadius: 2, background: t.raised, border: `1px solid ${t.line}` }} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 14 }}>
-        {[
-          { k: "Cell", v: `${volts.toFixed(2)} V` },
-          { k: "Cycles", v: String(pack.cycles) },
-          { k: "Temp", v: `${pack.temp}°C` },
-        ].map((m) => (
-          <div key={m.k} style={{ background: t.panel, borderRadius: 8, padding: "8px 10px" }}>
-            <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>{m.k}</div>
-            <div style={{ fontSize: 13, fontWeight: 600, marginTop: 2, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{m.v}</div>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ marginTop: 12, fontSize: 11, color: t.muted }}>
-        {pack.pct <= 20 ? "Low — charge soon · " : "Discharging · "}
-        <span style={{ color: t.ink2, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>~{remainingH.toFixed(1)} h</span> remaining
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 10, fontSize: 11, color: t.ink2 }}>
+        <span>{plugged ? "Charging" : low ? "Low" : "Discharging"}</span>
+        <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted }}>
+          {fullCells} of {CELLS} cells
+        </span>
       </div>
     </div>
   );

@@ -3,148 +3,148 @@
 // Export Job — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/export-job.tsx and render <ExportJob />.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
-const TOTAL_ROWS = 48210;
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Fmt = "CSV" | "XLSX" | "JSON";
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const TOTAL = 12480;
+const START = 2913;
+const STEPS = ["Querying rows...", "Formatting CSV", "Compressing"];
 
-export default function ExportJob({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [fmt, setFmt] = useState<Fmt>("CSV");
-  const [pct, setPct] = useState(0);
-  const [running, setRunning] = useState(false);
-  const done = pct >= 100;
+function Ico({ c, size = 14, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
+
+export default function ExportJob({
+  theme = "dark",
+  accent = { h: 192, s: 0.72, v: 0.92 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [rows, setRows] = useState(START);
+  const [running, setRunning] = useState(true);
+  const done = rows >= TOTAL;
+  const pct = rows === START ? 21 : Math.min(100, Math.round((rows / (TOTAL || 1)) * 100));
+  const left = done ? 0 : Math.max(1, Math.round(((TOTAL - rows) / ((TOTAL - START) || 1)) * 5));
+  const step = done ? 3 : pct >= 78 ? 2 : pct >= 45 ? 1 : 0;
+  const wash = `hsl(${accent.h} ${accent.s * 100}% 55% / 0.18)`;
 
   useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setPct((p) => {
-        const n = Math.min(100, p + 3 + Math.random() * 5);
-        if (n >= 100) setRunning(false);
-        return n;
-      });
-    }, 160);
-    return () => clearInterval(id);
-  }, [running]);
+    if (!running || done) return;
+    const id = window.setInterval(() => setRows((r) => Math.min(TOTAL, r + 340)), 450);
+    return () => window.clearInterval(id);
+  }, [running, done]);
 
-  const start = () => {
-    setPct(0);
-    setRunning(true);
-  };
-  const rows = Math.round((Math.min(pct, 100) / 100) * TOTAL_ROWS);
-  const size = fmt === "CSV" ? 6.4 : fmt === "XLSX" ? 4.1 : 9.8;
-  const c = done ? t.ok : t.accent;
+  const status = !running && !done ? "Cancelled" : done ? "Ready" : "Running";
 
   return (
     <div
       style={{
-        width: 336,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span
-          style={{ width: 34, height: 34, borderRadius: 9, background: `${c}16`, display: "grid", placeItems: "center", flexShrink: 0 }}
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" />
-          </svg>
-        </span>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Export customers</div>
-          <div style={{ fontSize: 10.5, color: t.muted, fontFamily: MONO }}>customers-2026-11.{fmt.toLowerCase()}</div>
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(90% 40% at 50% 115%, ${wash}, transparent 70%)` }} />}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ width: 22, height: 22, borderRadius: 6, background: t.accentSoft, color: t.accent, display: "grid", placeItems: "center", fontFamily: MONO, fontSize: 7, fontWeight: 800, letterSpacing: "0.04em" }}>CSV</span>
+          <span style={{ fontSize: 13.5, fontWeight: 680 }}>Customers export</span>
+          <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 5, borderRadius: 999, padding: "3px 8px", background: t.accentSoft, color: status === "Cancelled" ? t.warn : t.accent, fontSize: 11, fontWeight: 650 }}>
+            <span style={{ width: 6, height: 6, borderRadius: 99, background: "currentColor" }} />
+            {status}
+          </span>
         </div>
-        <span style={{ marginLeft: "auto", fontSize: 18, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: c }}>
-          {Math.floor(pct)}%
-        </span>
-      </div>
 
-      <div style={{ height: 5, borderRadius: 999, background: t.panel, overflow: "hidden", marginTop: 14, border: `1px solid ${t.line}` }}>
-        <div style={{ width: `${pct}%`, height: "100%", background: c, transition: "width 0.16s linear" }} />
-      </div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 14 }}>
+          <span style={{ fontSize: 34, fontWeight: 680, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{pct}%</span>
+          <span style={{ fontSize: 13, color: t.ink2 }}>{done ? "finished" : running ? `about ${left}s left` : "stopped"}</span>
+        </div>
+        <div style={{ position: "relative", marginTop: 10, height: 8 }}>
+          <div aria-hidden style={{ position: "absolute", inset: 0, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 5px)`, opacity: 0.85 }} />
+          <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${pct}%`, background: t.accent, borderRadius: 2, boxShadow: t.accentGlow }} />
+        </div>
+        <div style={{ marginTop: 6, fontFamily: MONO, fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+          {rows.toLocaleString()} of {TOTAL.toLocaleString()} rows
+        </div>
 
-      <div style={{ display: "flex", marginTop: 8, fontSize: 10.5, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-        <span>
-          {rows.toLocaleString()} / {TOTAL_ROWS.toLocaleString()} rows
-        </span>
-        <span style={{ marginLeft: "auto" }}>{done ? `${size.toFixed(1)} MB` : running ? "~ 4s left" : "ready"}</span>
-      </div>
+        <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 7 }}>
+          {STEPS.map((label, i) => {
+            const state = !running && !done ? "wait" : i < step ? "done" : i === step && !done ? "now" : done ? "done" : "wait";
+            return (
+              <div key={label} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: state === "wait" ? t.muted : t.ink }}>
+                <span style={{ width: 14, height: 14, borderRadius: 99, border: `1.5px solid ${state === "wait" ? t.lineStrong : t.accent}`, display: "grid", placeItems: "center", boxShadow: state === "now" ? t.accentGlow : "none" }}>
+                  {state === "done" ? <span style={{ width: 6, height: 6, borderRadius: 99, background: t.accent }} /> : state === "now" ? <span style={{ width: 6, height: 6, borderRadius: 99, background: t.accent }} /> : null}
+                </span>
+                {label.replace("...", state === "done" ? "" : "...")}
+              </div>
+            );
+          })}
+        </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 14 }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted, marginRight: 4 }}>Format</span>
-        {(["CSV", "XLSX", "JSON"] as Fmt[]).map((f) => (
+        {done ? (
           <button
-            key={f}
-            onClick={() => !running && setFmt(f)}
-            aria-label={`Export as ${f}`}
-            style={{
-              border: `1px solid ${fmt === f ? t.ink : t.line}`,
-              background: fmt === f ? t.ink : "transparent",
-              color: fmt === f ? t.bg : t.ink2,
-              borderRadius: 6,
-              padding: "3px 9px",
-              fontSize: 10.5,
-              fontFamily: MONO,
-              cursor: running ? "default" : "pointer",
-              opacity: running && fmt !== f ? 0.5 : 1,
-            }}
+            onClick={() => { setRows(START); setRunning(true); }}
+            style={{ marginTop: 14, width: "100%", height: 40, borderRadius: 12, border: 0, background: t.accent, color: t.dark ? "#062028" : "#fff", font: "inherit", fontSize: 13, fontWeight: 680, cursor: "pointer" }}
           >
-            {f}
+            Download CSV
           </button>
-        ))}
+        ) : (
+          <button
+            onClick={() => setRunning(false)}
+            disabled={!running}
+            style={{ marginTop: 14, width: "100%", height: 40, borderRadius: 12, border: `1px solid ${t.line}`, background: t.raised, color: running ? t.ink : t.muted, font: "inherit", fontSize: 13, fontWeight: 650, cursor: running ? "pointer" : "default", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+          >
+            <Ico c="currentColor" size={12}><path d="M6 6l12 12M18 6 6 18" /></Ico>
+            {running ? "Cancel" : "Cancelled"}
+          </button>
+        )}
+        {!running && !done && (
+          <button onClick={() => setRunning(true)} style={{ marginTop: 8, width: "100%", border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12, fontWeight: 650, cursor: "pointer" }}>
+            Resume
+          </button>
+        )}
       </div>
-
-      <button
-        onClick={done || !running ? start : undefined}
-        disabled={running}
-        aria-label={done ? "Download export" : "Start export"}
-        style={{
-          marginTop: 14,
-          width: "100%",
-          height: 34,
-          borderRadius: 8,
-          border: done ? 0 : `1px solid ${t.ink}`,
-          background: done ? t.ok : running ? "transparent" : t.ink,
-          color: done ? "#fff" : running ? t.muted : t.bg,
-          fontSize: 11.5,
-          fontWeight: 550,
-          fontFamily: "inherit",
-          cursor: running ? "default" : "pointer",
-        }}
-      >
-        {done ? "Download file" : running ? "Preparing…" : "Start export"}
-      </button>
-      {done && (
-        <button
-          onClick={start}
-          aria-label="Export again"
-          style={{ display: "block", margin: "8px auto 0", border: 0, background: "transparent", color: t.muted, fontSize: 10.5, fontFamily: MONO, cursor: "pointer" }}
-        >
-          run again
-        </button>
-      )}
     </div>
   );
 }

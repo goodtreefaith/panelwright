@@ -3,138 +3,217 @@
 // Live Visitors — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/live-visitors.tsx and render <LiveVisitors />.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const COUNTRIES = [
-  ["Philippines", 0.42],
-  ["United States", 0.24],
-  ["Japan", 0.14],
-  ["Germany", 0.11],
-  ["Other", 0.09],
-] as const;
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px hsl(${a.h} ${a.s * 100}% 62% / 0.33)`,
+    tint: (alpha: number, l = dark ? 66 : 46) => `hsl(${a.h} ${a.s * 100}% ${l}% / ${alpha})`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+type Kit = ReturnType<typeof kit>;
 
-const PAGES = ["/", "/pricing", "/docs/quickstart", "/blog/ship-fast", "/changelog"];
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-export default function LiveVisitors({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [count, setCount] = useState(1284);
-  const [bars, setBars] = useState<number[]>(() =>
-    Array.from({ length: 28 }, (_, i) => 30 + Math.sin(i / 2.4) * 18 + Math.random() * 14),
-  );
-
-  useEffect(() => {
-    const id = setInterval(() => {
-      setCount((c) => Math.max(900, c + Math.round((Math.random() - 0.45) * 22)));
-      setBars((b) => [...b.slice(1), Math.max(12, Math.min(88, b[b.length - 1] + (Math.random() - 0.5) * 26))]);
-    }, 2200);
-    return () => clearInterval(id);
-  }, []);
-
+function Card({ t, w = 352, children }: { t: Kit; w?: number; children: ReactNode }) {
   return (
     <div
       style={{
-        width: 348,
-        background: t.bg,
+        width: w,
+        background: t.dark
+          ? `radial-gradient(120% 80% at 50% -20%, ${t.tint(0.08)}, transparent 60%), radial-gradient(110% 45% at 50% 125%, ${t.tint(0.1)}, transparent 70%), ${t.bg}`
+          : t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-        <span
-          style={{
-            width: 7,
-            height: 7,
-            borderRadius: 999,
-            background: t.ok,
-            boxShadow: `0 0 0 3px ${t.ok}22`,
-            animation: "lvp 2s ease-in-out infinite",
-          }}
-        />
-        <span style={{ fontSize: 12, fontWeight: 600 }}>Live right now</span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>
-          updated 2s ago
-        </span>
-      </div>
+      {children}
+    </div>
+  );
+}
 
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 6 }}>
-        <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-          {count.toLocaleString()}
-        </span>
-        <span style={{ fontSize: 11.5, color: t.muted }}>visitors on site</span>
-      </div>
+function Head({ t, icon, title, right }: { t: Kit; icon: ReactNode; title: string; right?: ReactNode }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {icon}
+      </svg>
+      <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>{title}</span>
+      {right && <div style={{ marginLeft: "auto" }}>{right}</div>}
+    </div>
+  );
+}
 
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 40, marginTop: 10 }}>
-        {bars.map((b, i) => (
-          <div
-            key={i}
+const SEED = [
+  1121, 1134, 1152, 1169, 1177, 1166, 1148, 1131, 1119, 1110, 1112, 1108, 1117, 1129, 1141, 1138, 1127, 1109, 1092, 1071, 1054, 1038, 1043, 1031, 1020, 1034, 1049, 1071, 1088, 1099,
+  1112, 1121, 1118, 1102, 1094, 1090, 1107, 1124, 1151, 1198,
+];
+
+const BARS = 40;
+
+export default function LiveVisitors({
+  theme = "dark",
+  accent = { h: 193, s: 0.73, v: 0.92 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [hist, setHist] = useState<number[]>(SEED);
+  const [paused, setPaused] = useState(false);
+  const [peakIdx, setPeakIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (paused) return;
+    const id = setInterval(() => {
+      setHist((h) => {
+        const last = h[h.length - 1];
+        const next = Math.max(900, Math.min(1320, Math.round(last + (Math.random() - 0.48) * 36)));
+        return [...h.slice(1), next];
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [paused]);
+
+  const now = hist[hist.length - 1];
+  const prev = hist[hist.length - 2];
+  const diff = now - prev;
+  const max = Math.max(...hist);
+  const min = Math.min(...hist);
+  const avg = Math.round(hist.reduce((a, b) => a + b, 0) / (hist.length || 1));
+  const span = max - min || 1;
+  const active = peakIdx ?? hist.length - 1;
+
+  const split = [
+    { k: "Mobile", v: 58 },
+    { k: "Desktop", v: 37 },
+    { k: "Tablet", v: 5 },
+  ];
+
+  return (
+    <Card t={t} w={340}>
+      <Head
+        t={t}
+        icon={
+          <>
+            <circle cx="9" cy="8" r="3.2" />
+            <path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 5.2a3.2 3.2 0 0 1 0 5.6M18.5 14.8c1.6.8 2.5 2.5 2.5 5.2" />
+          </>
+        }
+        title="Live on site"
+        right={
+          <button
+            onClick={() => setPaused((p) => !p)}
+            aria-label={paused ? "Resume live updates" : "Pause live updates"}
+            aria-pressed={paused}
             style={{
-              flex: 1,
-              height: `${b}%`,
-              background: i === bars.length - 1 ? t.accent : t.accent,
-              opacity: 0.22 + (i / bars.length) * 0.68,
-              borderRadius: 1.5,
-              transition: "height 0.5s ease",
-            }}
-          />
-        ))}
-      </div>
-
-      <div style={{ marginTop: 14, borderTop: `1px solid ${t.line}`, paddingTop: 11 }}>
-        <div style={{ fontSize: 9.5, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace", marginBottom: 7 }}>
-          Top countries
-        </div>
-        <div style={{ display: "grid", gap: 5 }}>
-          {COUNTRIES.map(([name, share]) => (
-            <div key={name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 11 }}>
-              <span style={{ color: t.ink2, width: 88 }}>{name}</span>
-              <div style={{ flex: 1, height: 3, background: t.panel, borderRadius: 999 }}>
-                <div style={{ width: `${share * 100 * 2}%`, height: "100%", background: t.ink2, opacity: 0.5, borderRadius: 999 }} />
-              </div>
-              <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, width: 34, textAlign: "right" }}>
-                {Math.round(share * 100)}%
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div style={{ marginTop: 11, display: "flex", gap: 5, flexWrap: "wrap" }}>
-        {PAGES.map((p, i) => (
-          <span
-            key={p}
-            style={{
-              fontFamily: "ui-monospace, monospace",
-              fontSize: 9.5,
-              padding: "2px 6px",
-              borderRadius: 4,
-              background: i === 0 ? t.accent : t.panel,
-              color: i === 0 ? "#fff" : t.muted,
-              border: `1px solid ${i === 0 ? t.accent : t.line}`,
+              width: 26,
+              height: 26,
+              borderRadius: 13,
+              border: `1px solid ${t.line}`,
+              background: t.raised,
+              boxShadow: `0 1px 0 ${t.lineStrong}`,
+              display: "grid",
+              placeItems: "center",
+              cursor: "pointer",
+              color: t.ink,
+              padding: 0,
             }}
           >
-            {p}
-          </span>
-        ))}
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+              {paused ? <path d="M7 4.5v15l12-7.5z" /> : <path d="M6 4h4v16H6zM14 4h4v16h-4z" />}
+            </svg>
+          </button>
+        }
+      />
+
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 14 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
+          {(peakIdx === null ? now : hist[active]).toLocaleString()}
+        </span>
+        <span style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 600, color: diff >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
+          {diff >= 0 ? "+" : ""}
+          {diff}
+        </span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 10.5, color: t.muted }}>
+        <span style={{ width: 6, height: 6, borderRadius: 3, background: t.accent, boxShadow: paused ? "none" : t.accentGlow, opacity: paused ? 0.4 : 1 }} />
+        <span>
+          Peak <span style={{ fontVariantNumeric: "tabular-nums", color: t.ink2 }}>{max.toLocaleString()}</span> in the last {hist.length}s
+        </span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: paused ? t.warn : t.muted }}>{paused ? "Paused" : "Live"}</span>
       </div>
 
-      <style>{`@keyframes lvp{0%,100%{opacity:1}50%{opacity:.4}}`}</style>
-    </div>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 64, marginTop: 14, WebkitMaskImage: "linear-gradient(90deg, transparent 0, #000 12%, #000 100%)", maskImage: "linear-gradient(90deg, transparent 0, #000 12%, #000 100%)" }}>
+        {hist.slice(-BARS).map((v, i, arr) => {
+          const h = 10 + ((v - min) / span) * 54;
+          const last = i === arr.length - 1;
+          const sel = i === active;
+          return (
+            <div
+              key={i}
+              onMouseEnter={() => setPeakIdx(i)}
+              onMouseLeave={() => setPeakIdx(null)}
+              style={{ flex: 1, height: "100%", display: "flex", alignItems: "flex-end", cursor: "default" }}
+            >
+              <div
+                style={{
+                  width: "100%",
+                  height: h,
+                  borderRadius: 2,
+                  background: t.accent,
+                  opacity: last || sel ? 1 : 0.18 + (i / arr.length) * 0.27,
+                  boxShadow: last || sel ? t.accentGlow : "none",
+                  transition: "height .35s ease",
+                }}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: t.muted }}>
+        <span>{hist.length}s ago</span>
+        <span>Now</span>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 11, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontFamily: MONO, fontSize: 9.5, color: t.muted }}>
+        {split.map((s) => (
+          <span key={s.k}>
+            {s.k} <b style={{ color: t.ink, fontWeight: 600 }}>{s.v}%</b>
+          </span>
+        ))}
+        <span style={{ marginLeft: "auto" }}>
+          Avg <b style={{ color: t.ink, fontWeight: 600 }}>{avg.toLocaleString()}</b>
+        </span>
+      </div>
+    </Card>
   );
 }

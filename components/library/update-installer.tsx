@@ -5,207 +5,163 @@
 
 import { useEffect, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Phase = "idle" | "installing" | "done" | "later";
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-const NOTES: string[] = [
-  "Faster cold start — 38% quicker on large workspaces",
-  "New keyboard shortcut palette (⌘K)",
-  "Fixes a crash when pasting images over 8 MB",
+type Phase = "ready" | "downloading" | "done" | "skipped";
+
+const NOTES = [
+  { icon: "bolt", text: "Starts 40% faster" },
+  { icon: "moon", text: "A new dark theme" },
+  { icon: "wrench", text: "28 bug fixes" },
 ];
 
-export default function UpdateInstaller({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [phase, setPhase] = useState<Phase>("idle");
+export default function UpdateInstaller({
+  theme = "dark",
+  accent = { h: 222, s: 0.68, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [phase, setPhase] = useState<Phase>("ready");
   const [pct, setPct] = useState(0);
+  const onInk = t.dark ? "#141414" : "#ffffff";
+  const c = 2 * Math.PI * 16;
+  const dash = phase === "ready" || phase === "skipped" ? "3 3" : `${(pct / 100) * c} ${c}`;
 
   useEffect(() => {
-    if (phase !== "installing") return;
-    const id = setInterval(() => setPct((p) => Math.min(100, p + 3 + ((p * 7) % 5))), 120);
-    return () => clearInterval(id);
+    if (phase !== "downloading") return;
+    const id = window.setInterval(() => setPct((p) => Math.min(100, p + 2)), 40);
+    return () => window.clearInterval(id);
   }, [phase]);
 
   useEffect(() => {
-    if (pct >= 100) setPhase("done");
-  }, [pct]);
-
-  const reset = () => {
-    setPct(0);
-    setPhase("idle");
-  };
-
-  const mb = ((pct / 100) * 86.4).toFixed(1);
-
-  if (phase === "later") {
-    return (
-      <div
-        style={{
-          width: 340,
-          padding: 22,
-          border: `1px dashed ${t.line}`,
-          borderRadius: 14,
-          textAlign: "center",
-          color: t.muted,
-          fontSize: 11.5,
-          fontFamily: MONO,
-          boxSizing: "border-box",
-        }}
-      >
-        we&apos;ll remind you tomorrow ·{" "}
-        <button onClick={reset} style={{ border: 0, background: "transparent", color: t.accent, cursor: "pointer", font: "inherit" }}>
-          undo
-        </button>
-      </div>
-    );
-  }
+    if (phase === "downloading" && pct >= 100) setPhase("done");
+  }, [phase, pct]);
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-        <div
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 10,
-            background: phase === "done" ? `${t.ok}1c` : `${t.accent}1c`,
-            color: phase === "done" ? t.ok : t.accent,
-            display: "grid",
-            placeItems: "center",
-            flexShrink: 0,
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-            {phase === "done" ? <path d="M5 12.5l4.5 4.5L19 7.5" /> : <path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 20h14" />}
+      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 48, pointerEvents: "none", background: `linear-gradient(180deg, transparent, hsl(${accent.h} ${accent.s * 100}% 50% / 0.16))` }} />
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+          <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden>
+            <circle cx="20" cy="20" r="16" fill="none" stroke={t.lineStrong} strokeWidth="2" />
+            <circle cx="20" cy="20" r="16" fill="none" stroke={t.accent} strokeWidth="2" strokeDasharray={dash} strokeLinecap="round" transform="rotate(-90 20 20)" />
+            <path d="M20 13v10M16 19l4 4 4-4" fill="none" stroke={t.accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>
-            {phase === "done" ? "Update installed" : "Update available"}
+          <div>
+            <div style={{ fontSize: 14, fontWeight: 680, letterSpacing: "-0.02em" }}>
+              {phase === "done" ? "Version 4.2.0 installed" : phase === "skipped" ? "Update skipped" : "Version 4.2.0 is ready"}
+            </div>
+            <div style={{ marginTop: 2, fontSize: 11.5, color: t.ink2 }}>
+              {phase === "skipped" ? "We'll ask again tomorrow" : "84 MB · released today"}
+            </div>
           </div>
-          <div style={{ fontSize: 10.5, color: t.muted, marginTop: 1 }}>Meridian Desktop · 86.4 MB</div>
         </div>
-      </div>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 10,
-          marginTop: 14,
-          padding: "9px 0",
-          background: t.panel,
-          border: `1px solid ${t.line}`,
-          borderRadius: 9,
-          fontFamily: MONO,
-          fontVariantNumeric: "tabular-nums",
-          fontSize: 13,
-        }}
-      >
-        <span style={{ color: t.muted, textDecoration: phase === "done" ? "none" : "line-through" }}>v4.12.1</span>
-        <span style={{ color: t.muted }}>→</span>
-        <span style={{ color: phase === "done" ? t.ok : t.ink, fontWeight: 600 }}>v4.13.0</span>
-      </div>
-
-      {phase === "installing" || phase === "done" ? (
-        <div style={{ marginTop: 14 }}>
-          <div style={{ height: 5, borderRadius: 999, background: t.panel, overflow: "hidden" }}>
-            <div style={{ width: `${pct}%`, height: "100%", background: phase === "done" ? t.ok : t.accent, borderRadius: 999, transition: "width .12s linear" }} />
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-            <span>{phase === "done" ? "Ready to relaunch" : "Installing…"}</span>
-            <span>
-              {mb} / 86.4 MB · {Math.round(pct)}%
-            </span>
-          </div>
-        </div>
-      ) : (
-        <ul style={{ margin: "14px 0 0", padding: 0, listStyle: "none", display: "grid", gap: 6 }}>
+        <div style={{ display: "grid", gap: 6, marginTop: 12 }}>
           {NOTES.map((n) => (
-            <li key={n} style={{ display: "flex", gap: 8, fontSize: 11, color: t.ink2, lineHeight: 1.45 }}>
-              <span style={{ color: t.accent, fontWeight: 700 }}>+</span>
-              {n}
-            </li>
+            <div key={n.text} style={{ display: "flex", alignItems: "center", gap: 8, borderRadius: 10, border: `1px solid ${t.line}`, background: t.dark ? "rgba(255,255,255,0.03)" : t.sunken, padding: "8px 10px", fontSize: 12.5 }}>
+              <NoteIcon name={n.icon} color={t.accent} />
+              {n.text}
+            </div>
           ))}
-        </ul>
-      )}
+        </div>
 
-      <div style={{ display: "flex", gap: 7, marginTop: 15 }}>
-        {phase === "done" ? (
-          <button
-            onClick={reset}
-            style={{ flex: 1, height: 32, border: 0, borderRadius: 8, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
-          >
-            Relaunch now
-          </button>
-        ) : (
-          <>
+        {phase !== "skipped" && (
+          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+            {phase === "ready" && (
+              <button type="button" onClick={() => setPhase("skipped")} style={{ borderRadius: 10, border: `1px solid ${t.line}`, background: t.raised, color: t.ink, font: "inherit", fontSize: 12.5, fontWeight: 620, padding: "10px 12px", cursor: "pointer" }}>
+                Skip
+              </button>
+            )}
             <button
-              onClick={() => setPhase("installing")}
-              disabled={phase === "installing"}
+              type="button"
+              onClick={() => {
+                if (phase === "ready") {
+                  setPct(0);
+                  setPhase("downloading");
+                }
+                if (phase === "done") setPhase("ready");
+              }}
               style={{
                 flex: 1,
-                height: 32,
                 border: 0,
-                borderRadius: 8,
-                background: t.ink,
-                color: t.bg,
-                fontSize: 11.5,
-                fontWeight: 550,
-                fontFamily: "inherit",
-                cursor: phase === "installing" ? "default" : "pointer",
-                opacity: phase === "installing" ? 0.55 : 1,
+                borderRadius: 10,
+                background: t.accent,
+                color: onInk,
+                font: "inherit",
+                fontSize: 13,
+                fontWeight: 700,
+                padding: "10px 12px",
+                cursor: phase === "downloading" ? "default" : "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
               }}
             >
-              {phase === "installing" ? "Installing…" : "Install now"}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={onInk} strokeWidth="2.2" aria-hidden><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></svg>
+              {phase === "downloading" ? `Downloading ${pct}%` : phase === "done" ? "Restart" : "Download & install"}
             </button>
-            <button
-              onClick={() => setPhase("later")}
-              disabled={phase === "installing"}
-              style={{
-                height: 32,
-                padding: "0 14px",
-                border: `1px solid ${t.line}`,
-                borderRadius: 8,
-                background: "transparent",
-                color: t.ink2,
-                fontSize: 11.5,
-                fontFamily: "inherit",
-                cursor: phase === "installing" ? "default" : "pointer",
-                opacity: phase === "installing" ? 0.5 : 1,
-              }}
-            >
-              Later
-            </button>
-          </>
+          </div>
+        )}
+        {phase === "skipped" && (
+          <button type="button" onClick={() => setPhase("ready")} style={{ marginTop: 12, border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12, cursor: "pointer", padding: 0 }}>
+            Install anyway
+          </button>
         )}
       </div>
     </div>
+  );
+}
+
+function NoteIcon({ name, color }: { name: string; color: string }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {name === "bolt" && <path d="M13 3 5 14h7l-1 7 8-11h-7l1-7z" />}
+      {name === "moon" && <path d="M20 14.5A8 8 0 1 1 9.5 4 6.2 6.2 0 0 0 20 14.5z" />}
+      {name === "wrench" && <path d="M14 7a4 4 0 0 0-5.7 4.5L4 16l4 4 4.5-4.3A4 4 0 0 0 17 10l-3 3-2-2 2-4z" />}
+    </svg>
   );
 }

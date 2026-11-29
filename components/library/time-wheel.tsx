@@ -3,223 +3,321 @@
 // Time Wheel — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/time-wheel.tsx and render <TimeWheel />.
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const ITEM = 36;
-const VISIBLE = 5;
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const HOURS: string[] = Array.from({ length: 12 }, (_, i) => String(i + 1));
-const MINUTES: string[] = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
-const PERIODS: string[] = ["AM", "PM"];
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-function Column({
-  items, index, onIndex, label, t, width,
+const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1));
+const MINS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
+const PERIODS = ["AM", "PM"];
+const NOW_MIN = 13 * 60 + 23;
+const ROW = 34;
+
+const PRESETS = [
+  { label: "6:30", h: 6, m: 30, pm: false },
+  { label: "7:00", h: 7, m: 0, pm: false },
+  { label: "8:15", h: 8, m: 15, pm: false },
+  { label: "12:00 PM", h: 12, m: 0, pm: true },
+  { label: "10:30 PM", h: 10, m: 30, pm: true },
+];
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+function ringsIn(hour: number, minute: number, pm: boolean) {
+  let h = hour % 12;
+  if (pm) h += 12;
+  let diff = h * 60 + minute - NOW_MIN;
+  if (diff <= 0) diff += 24 * 60;
+  return `Rings in ${Math.floor(diff / 60)} h ${diff % 60} min`;
+}
+
+export default function TimeWheel({
+  theme = "dark",
+  accent = { h: 40, s: 0.83, v: 1.0 },
 }: {
-  items: string[]; index: number; onIndex: (i: number) => void; label: string; t: (typeof THEME)["light"]; width: number;
+  theme?: "light" | "dark";
+  accent?: Accent;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
+  const t = kit(theme, accent);
+  const onInk = t.dark ? "#141414" : "#ffffff";
+  const [hour, setHour] = useState(7);
+  const [minute, setMinute] = useState(30);
+  const [pm, setPm] = useState(false);
+  const [enabled, setEnabled] = useState(true);
+  const [saved, setSaved] = useState<string | null>(null);
 
-  // Keep the scroll position in sync when the value changes from outside (presets).
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (Math.round(el.scrollTop / ITEM) !== index) el.scrollTo({ top: index * ITEM, behavior: "smooth" });
-  }, [index]);
+  const key = `${hour}:${minute}:${pm ? "pm" : "am"}`;
+  const armed = saved === key && enabled;
+  const hh = String(hour);
+  const mm = String(minute).padStart(2, "0");
 
-  // Initial position without animation.
-  useEffect(() => {
-    if (ref.current) ref.current.scrollTop = index * ITEM;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const apply = (h: number, m: number, isPm: boolean) => {
+    setHour(h);
+    setMinute(m);
+    setPm(isPm);
+  };
 
   return (
     <div
-      ref={ref}
-      className="tw-col"
-      role="listbox"
-      aria-label={label}
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === "ArrowDown") {
-          e.preventDefault();
-          onIndex(Math.min(items.length - 1, index + 1));
-        }
-        if (e.key === "ArrowUp") {
-          e.preventDefault();
-          onIndex(Math.max(0, index - 1));
-        }
-      }}
-      onScroll={(e) => {
-        const i = Math.max(0, Math.min(items.length - 1, Math.round(e.currentTarget.scrollTop / ITEM)));
-        if (i !== index) onIndex(i);
-      }}
       style={{
-        width,
-        height: ITEM * VISIBLE,
-        overflowY: "auto",
-        scrollSnapType: "y mandatory",
-        scrollbarWidth: "none",
+        width: 360,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 20,
+        padding: 16,
+        color: t.ink,
+        fontFamily: SANS,
+        boxSizing: "border-box",
         position: "relative",
-        outline: "none",
-        zIndex: 1,
+        overflow: "hidden",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <div style={{ height: ITEM * 2 }} />
-      {items.map((it, i) => {
-        const d = Math.abs(i - index);
-        return (
-          <div
-            key={it}
-            role="option"
-            aria-selected={i === index}
-            onClick={() => onIndex(i)}
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="12" cy="13" r="7" />
+          <path d="M12 10v3.5l2 1.5M9 4.5h6" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Alarm</span>
+        <button
+          role="switch"
+          aria-checked={enabled}
+          aria-label="Alarm"
+          onClick={() => setEnabled((v) => !v)}
+          style={{
+            marginLeft: "auto",
+            width: 42,
+            height: 24,
+            borderRadius: 999,
+            border: 0,
+            padding: 2,
+            background: enabled ? t.accent : t.raised,
+            boxShadow: enabled ? t.accentGlow : "none",
+            cursor: "pointer",
+          }}
+        >
+          <span
             style={{
-              height: ITEM,
-              scrollSnapAlign: "center",
-              display: "grid",
-              placeItems: "center",
-              fontSize: d === 0 ? 22 : d === 1 ? 17 : 14,
-              fontWeight: d === 0 ? 600 : 400,
-              fontFamily: MONO,
-              fontVariantNumeric: "tabular-nums",
-              color: d === 0 ? t.ink : t.muted,
-              opacity: d === 0 ? 1 : d === 1 ? 0.7 : 0.35,
-              cursor: "pointer",
-              transition: "font-size 0.12s ease, opacity 0.12s ease",
-              userSelect: "none",
+              display: "block",
+              width: 20,
+              height: 20,
+              borderRadius: 999,
+              background: "#fff",
+              transform: `translateX(${enabled ? 18 : 0}px)`,
+              transition: "transform .18s ease",
+              boxShadow: "0 1px 2px rgba(0,0,0,.3)",
             }}
-          >
-            {it}
-          </div>
-        );
-      })}
-      <div style={{ height: ITEM * 2 }} />
+          />
+        </button>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
+        <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>
+          {hh}:{mm}
+        </span>
+        <span style={{ fontSize: 13, fontWeight: 650, color: t.ink2 }}>{pm ? "PM" : "AM"}</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 6, fontSize: 12.5, color: enabled ? t.ink2 : t.muted }}>
+        {enabled ? ringsIn(hour, minute, pm) : "Off"}
+      </div>
+
+      <div style={{ position: "relative", marginTop: 12, opacity: enabled ? 1 : 0.45 }}>
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: "50%",
+            height: 36,
+            transform: "translateY(-50%)",
+            borderRadius: 10,
+            background: t.accentSoft,
+            border: `1px solid ${t.accent}55`,
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          <span style={{ width: 3, height: 16, marginLeft: 8, borderRadius: 2, background: t.accent }} />
+        </div>
+        <div style={{ position: "relative", display: "flex", alignItems: "center", zIndex: 1 }}>
+          <Wheel items={HOURS} index={hour - 1} onIndex={(i) => setHour(i + 1)} label="Hour" t={t} />
+          <div style={{ width: 18, textAlign: "center", color: t.accent, fontWeight: 700, fontSize: 16 }}>:</div>
+          <Wheel items={MINS} index={minute / 5} onIndex={(i) => setMinute(i * 5)} label="Minute" t={t} />
+          <Wheel items={PERIODS} index={pm ? 1 : 0} onIndex={(i) => setPm(i === 1)} label="AM or PM" t={t} />
+        </div>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
+        {PRESETS.map((p) => {
+          const active = hour === p.h && minute === p.m && pm === p.pm;
+          return (
+            <button
+              key={p.label}
+              aria-pressed={active}
+              onClick={() => apply(p.h, p.m, p.pm)}
+              style={{
+                borderRadius: 999,
+                border: `1px solid ${active ? t.accent : t.line}`,
+                background: active ? t.accentSoft : t.raised,
+                color: active ? t.accent : t.ink2,
+                font: "inherit",
+                fontSize: 11,
+                fontWeight: 580,
+                padding: "5px 8px",
+                cursor: "pointer",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <button
+        onClick={() => {
+          setEnabled(true);
+          setSaved(key);
+        }}
+        style={{
+          position: "relative",
+          width: "100%",
+          height: 42,
+          marginTop: 14,
+          border: 0,
+          borderRadius: 12,
+          background: t.accent,
+          color: onInk,
+          font: "inherit",
+          fontSize: 14,
+          fontWeight: 650,
+          cursor: "pointer",
+          boxShadow: t.accentGlow,
+        }}
+      >
+        {armed ? "Alarm set" : "Set alarm"}
+      </button>
     </div>
   );
 }
 
-type Preset = { label: string; h: number; m: number; p: number };
-const PRESETS: Preset[] = [
-  { label: "Wake up", h: 5, m: 30, p: 0 },
-  { label: "Standup", h: 9, m: 15, p: 0 },
-  { label: "Lunch", h: 11, m: 45, p: 0 },
-  { label: "Wind down", h: 9, m: 30, p: 1 },
-];
+function Wheel({
+  items,
+  index,
+  onIndex,
+  label,
+  t,
+}: {
+  items: string[];
+  index: number;
+  onIndex: (i: number) => void;
+  label: string;
+  t: ReturnType<typeof kit>;
+}) {
+  const start = useRef<{ y: number; i: number } | null>(null);
+  const moved = useRef(false);
 
-export default function TimeWheel({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [h, setH] = useState(6); // index into HOURS → "7"
-  const [m, setM] = useState(25);
-  const [p, setP] = useState(0);
+  const pick = (clientY: number, el: HTMLDivElement) => {
+    const r = el.getBoundingClientRect();
+    const row = Math.floor((clientY - r.top) / ROW);
+    onIndex(clamp(index + (row - 2), 0, items.length - 1));
+  };
 
-  const label = `${HOURS[h]}:${MINUTES[m]} ${PERIODS[p]}`;
-  const hour24 = ((h + 1) % 12) + (p === 1 ? 12 : 0);
-  const now = 8 * 60 + 26;
-  const target = hour24 * 60 + m;
-  let diff = target - now;
-  if (diff < 0) diff += 24 * 60;
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const s = start.current;
+    if (!s || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const dy = e.clientY - s.y;
+    if (Math.abs(dy) > 3) moved.current = true;
+    onIndex(clamp(Math.round(s.i - dy / ROW), 0, items.length - 1));
+  };
 
   return (
     <div
+      role="listbox"
+      aria-label={label}
+      tabIndex={0}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        start.current = { y: e.clientY, i: index };
+        moved.current = false;
+      }}
+      onPointerMove={move}
+      onPointerUp={(e) => {
+        if (!moved.current) pick(e.clientY, e.currentTarget);
+        start.current = null;
+      }}
+      onWheel={(e) => {
+        onIndex(clamp(index + (e.deltaY > 0 ? 1 : -1), 0, items.length - 1));
+      }}
+      onKeyDown={(e) => {
+        const dir = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+        if (!dir) return;
+        e.preventDefault();
+        onIndex(clamp(index + dir, 0, items.length - 1));
+      }}
       style={{
-        width: 300,
-        background: t.bg,
-        border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
-        color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-        boxSizing: "border-box",
+        flex: 1,
+        height: ROW * 5,
+        overflow: "hidden",
+        position: "relative",
+        cursor: "ns-resize",
+        touchAction: "none",
+        outline: "none",
+        userSelect: "none",
       }}
     >
-      <style>{`.tw-col::-webkit-scrollbar { display: none; }`}</style>
-
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Set alarm</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: MONO }}>scroll or arrow keys</span>
-      </div>
-
-      <div style={{ position: "relative", display: "flex", justifyContent: "center", alignItems: "center", gap: 2, marginTop: 12, background: t.panel, borderRadius: 12, padding: "0 10px" }}>
-        <div
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            left: 8,
-            right: 8,
-            top: ITEM * 2,
-            height: ITEM,
-            background: t.bg,
-            border: `1px solid ${t.line}`,
-            borderRadius: 9,
-            zIndex: 0,
-          }}
-        />
-        <Column items={HOURS} index={h} onIndex={setH} label="Hour" t={t} width={78} />
-        <span style={{ fontFamily: MONO, fontSize: 20, fontWeight: 600, zIndex: 1, color: t.ink, paddingBottom: 2 }}>:</span>
-        <Column items={MINUTES} index={m} onIndex={setM} label="Minute" t={t} width={78} />
-        <Column items={PERIODS} index={p} onIndex={setP} label="AM or PM" t={t} width={60} />
-        <div
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            inset: 0,
-            borderRadius: 12,
-            pointerEvents: "none",
-            zIndex: 2,
-            background: `linear-gradient(${t.panel} 0%, transparent 32%, transparent 68%, ${t.panel} 100%)`,
-          }}
-        />
-      </div>
-
-      <div style={{ display: "flex", alignItems: "baseline", marginTop: 14 }}>
-        <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{label}</span>
-        <span style={{ marginLeft: "auto", fontSize: 11, color: t.muted }}>
-          rings in{" "}
-          <span style={{ fontFamily: MONO, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
-            {Math.floor(diff / 60)}h {String(diff % 60).padStart(2, "0")}m
-          </span>
-        </span>
-      </div>
-
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 12 }}>
-        {PRESETS.map((x) => {
-          const on = x.h - 1 === h && x.m === m && x.p === p;
+      <div style={{ transform: `translateY(${(2 - index) * ROW}px)` }}>
+        {items.map((item, i) => {
+          const dist = Math.abs(i - index);
           return (
-            <button
-              key={x.label}
-              aria-label={`Set ${x.label} preset`}
-              onClick={() => {
-                setH(x.h - 1);
-                setM(x.m);
-                setP(x.p);
-              }}
+            <div
+              key={item}
               style={{
-                fontSize: 10.5,
-                padding: "4px 10px",
-                borderRadius: 999,
-                cursor: "pointer",
-                fontFamily: "inherit",
-                border: `1px solid ${on ? t.accent : t.line}`,
-                background: on ? t.accent : "transparent",
-                color: on ? "#fff" : t.ink2,
+                height: ROW,
+                display: "grid",
+                placeItems: "center",
+                fontFamily: MONO,
+                fontSize: dist === 0 ? 16 : 14,
+                fontWeight: dist === 0 ? 650 : 500,
+                fontVariantNumeric: "tabular-nums",
+                color: dist === 0 ? t.ink : t.muted,
+                opacity: dist === 0 ? 1 : dist === 1 ? 0.55 : 0.28,
               }}
             >
-              {x.label}
-            </button>
+              {item}
+            </div>
           );
         })}
       </div>

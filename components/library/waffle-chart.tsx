@@ -5,120 +5,158 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Cat = { label: string; pct: number; color: string };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const CATS: Cat[] = [
-  { label: "Completed", pct: 62, color: "#4b5bd6" },
-  { label: "In review", pct: 21, color: "#b8791a" },
-  { label: "Blocked", pct: 7, color: "#c0453a" },
+const CATS = [
+  { name: "Design tools", mins: 84, pct: 27, light: 66 },
+  { name: "Messaging", mins: 140, pct: 46, light: 50 },
+  { name: "Browser", mins: 22, pct: 7, light: 38 },
+  { name: "Other", mins: 60, pct: 20, light: 28 },
 ];
 
-export default function WaffleChart({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<number | null>(null);
+function clock(mins: number) {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m}m`;
+  return `${h}h ${String(m).padStart(2, "0")}m`;
+}
 
-  const remaining = Math.max(0, 100 - CATS.reduce((a, c) => a + c.pct, 0));
-  // Cell i (0 = bottom-left, filling upward row by row) → category index, or -1 for "not started".
-  const owner: number[] = [];
-  CATS.forEach((c, ci) => {
-    for (let k = 0; k < c.pct; k++) owner.push(ci);
-  });
-  while (owner.length < 100) owner.push(-1);
+const DOTS = CATS.flatMap((c) => Array.from({ length: c.pct }, () => c));
+const TOTAL = CATS.reduce((s, c) => s + c.mins, 0);
 
-  const cell = 18;
-  const gap = 3;
-  const grid = cell * 10 + gap * 9;
+export default function WaffleChart({
+  theme = "dark",
+  accent = { h: 220, s: 0.69, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100) => `hsl(${accent.h} ${s}% ${l}%)`;
+  const [hot, setHot] = useState<string | null>(null);
+  const hours = Math.floor(TOTAL / 60);
+  const mins = TOTAL % 60;
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
-        display: "flex",
-        gap: 16,
-        alignItems: "center",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ width: grid, height: grid, display: "grid", gridTemplateColumns: `repeat(10, ${cell}px)`, gap, flexShrink: 0 }}>
-        {Array.from({ length: 100 }, (_, pos) => {
-          // render top row first; row 0 on screen is the highest fill level
-          const row = Math.floor(pos / 10);
-          const col = pos % 10;
-          const i = (9 - row) * 10 + col;
-          const o = owner[i];
-          const dim = hover !== null && o !== hover;
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="12" cy="13" r="7" />
+          <path d="M12 10v3l2 1.5M9 3h6" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Screen time today</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.08em", color: t.muted }}>1 DOT = 1%</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          {hours}h {String(mins).padStart(2, "0")}m
+        </span>
+        <span style={{ fontSize: 13, color: t.ink2 }}>in total</span>
+      </div>
+
+      <div
+        style={{ position: "relative", display: "grid", gridTemplateColumns: "repeat(10, 1fr)", gap: 6, marginTop: 14 }}
+        onMouseLeave={() => setHot(null)}
+        role="img"
+        aria-label="Waffle of screen time, one dot per percent"
+      >
+        {DOTS.map((dot, i) => {
+          const dim = hot !== null && hot !== dot.name;
+          const hero = dot.name === "Design tools";
           return (
             <div
-              key={pos}
-              onMouseEnter={() => setHover(o)}
-              onMouseLeave={() => setHover(null)}
+              key={`${dot.name}-${i}`}
+              onMouseEnter={() => setHot(dot.name)}
               style={{
-                width: cell,
-                height: cell,
-                borderRadius: 3,
-                background: o >= 0 ? CATS[o].color : t.panel,
-                border: o >= 0 ? "none" : `1px solid ${t.line}`,
-                boxSizing: "border-box",
-                opacity: dim ? 0.2 : 1,
-                transition: "opacity 0.15s ease",
+                aspectRatio: "1",
+                borderRadius: 99,
+                background: hero ? t.accent : A(t.dark ? dot.light : 42),
+                opacity: dim ? 0.18 : 1,
+                boxShadow: hero && !dim ? `0 0 8px ${t.accent}88` : "none",
               }}
             />
           );
         })}
       </div>
 
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-          Sprint 48
-        </div>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 2, marginTop: 2 }}>
-          <span style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums", color: hover === null ? t.ink : hover >= 0 ? CATS[hover].color : t.ink2 }}>
-            {hover === null ? CATS[0].pct : hover >= 0 ? CATS[hover].pct : remaining}
-          </span>
-          <span style={{ fontSize: 14, color: t.muted }}>%</span>
-        </div>
-        <div style={{ fontSize: 11, color: t.muted, height: 15 }}>
-          {hover === null ? "of 100 tasks completed" : hover >= 0 ? `${CATS[hover].label} · ${CATS[hover].pct} tasks` : `Not started · ${remaining} tasks`}
-        </div>
-
-        <div style={{ display: "grid", gap: 6, marginTop: 14 }}>
-          {[...CATS, { label: "Not started", pct: remaining, color: t.line }].map((c, i) => {
-            const idx = i === CATS.length ? -1 : i;
-            return (
-              <div
-                key={c.label}
-                onMouseEnter={() => setHover(idx)}
-                onMouseLeave={() => setHover(null)}
-                style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 11, opacity: hover === null || hover === idx ? 1 : 0.4, transition: "opacity 0.15s ease" }}
-              >
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: c.color, flexShrink: 0 }} />
-                <span style={{ color: t.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{c.label}</span>
-                <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{c.pct}</span>
-              </div>
-            );
-          })}
-        </div>
+      <div style={{ position: "relative", marginTop: 16, display: "flex", flexDirection: "column", gap: 9 }}>
+        {CATS.map((c) => {
+          const on = hot === c.name;
+          return (
+            <button
+              key={c.name}
+              type="button"
+              onMouseEnter={() => setHot(c.name)}
+              onMouseLeave={() => setHot(null)}
+              onClick={() => setHot((h) => (h === c.name ? null : c.name))}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                border: 0,
+                background: "transparent",
+                color: t.ink,
+                font: "inherit",
+                fontSize: 13,
+                padding: 0,
+                cursor: "pointer",
+                opacity: hot && !on ? 0.45 : 1,
+              }}
+            >
+              <span style={{ width: 8, height: 8, borderRadius: 99, background: c.light >= 64 ? t.accent : A(t.dark ? c.light : 42), boxShadow: c.light >= 64 ? t.accentGlow : "none" }} />
+              <span style={{ flex: 1, textAlign: "left", color: t.ink2 }}>{c.name}</span>
+              <span style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontSize: 12 }}>{clock(c.mins)}</span>
+              <span style={{ width: 32, textAlign: "right", fontFamily: MONO, fontSize: 12, color: t.muted }}>{c.pct}%</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

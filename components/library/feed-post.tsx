@@ -5,122 +5,196 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const compact = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-export default function FeedPost({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
+const SLIDES = [
+  "M0 118 L48 78 L96 124 L150 64 L206 120 L258 82 L320 112 L320 200 L0 200 Z",
+  "M0 130 L70 90 L120 140 L190 70 L250 128 L320 96 L320 200 L0 200 Z",
+  "M0 100 L40 140 L110 72 L170 130 L230 60 L290 120 L320 90 L320 200 L0 200 Z",
+];
+
+const CAPTION = "Three hours, one ridge, zero regrets. Chasing light across the valley before the clouds dropped.";
+
+export default function FeedPost({
+  theme = "dark",
+  accent = { h: 341, s: 0.72, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100, alpha?: number) =>
+    alpha === undefined ? `hsl(${accent.h} ${s}% ${l}%)` : `hsl(${accent.h} ${s}% ${l}% / ${alpha})`;
+  const onAccent = t.dark ? "#0a0a0a" : "#ffffff";
+  const [slide, setSlide] = useState(0);
+  const [following, setFollowing] = useState(false);
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [shares, setShares] = useState(41);
-  const likes = 1284 + (liked ? 1 : 0);
-
-  const action = (active: boolean, color: string): React.CSSProperties => ({
-    display: "flex",
-    alignItems: "center",
-    gap: 5,
-    border: 0,
-    background: "transparent",
-    cursor: "pointer",
-    padding: "4px 6px",
-    margin: "0 -6px",
-    borderRadius: 6,
-    color: active ? color : t.muted,
-    fontSize: 10.5,
-    fontFamily: MONO,
-    fontVariantNumeric: "tabular-nums",
-    transition: "color .15s",
-  });
+  const [more, setMore] = useState(false);
+  const [all, setAll] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [comments, setComments] = useState<string[]>([]);
+  const likes = 1248 + (liked ? 1 : 0);
+  const commentCount = 2 + comments.length;
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 14,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-        <div style={{ width: 34, height: 34, borderRadius: 999, background: "hsl(330 52% 54%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
-          SK
-        </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "2px 4px 8px" }}>
+        <span style={{ width: 32, height: 32, borderRadius: "50%", background: t.accent, color: onAccent, display: "grid", placeItems: "center", fontSize: 11, fontWeight: 750 }}>EO</span>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12, fontWeight: 600 }}>Sana Kobayashi</div>
-          <div style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO }}>@sanak · 3h · Kyoto</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12.5, fontWeight: 650 }}>
+            ell.outdoors
+            <svg width="12" height="12" viewBox="0 0 24 24" aria-label="Verified">
+              <path d="M12 2l2.2 1.8 2.8-.2.8 2.7 2.4 1.5-1 2.7 1 2.7-2.4 1.5-.8 2.7-2.8-.2L12 22l-2.2-1.8-2.8.2-.8-2.7L3.8 16l1-2.7-1-2.7 2.4-1.5.8-2.7 2.8.2z" fill={t.accent} />
+              <path d="m8.2 12 2.4 2.4 5-5" fill="none" stroke={onAccent} strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </div>
+          <div style={{ fontSize: 10, color: t.muted, display: "flex", alignItems: "center", gap: 3 }}>
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M12 21s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Z" /></svg>
+            Dolomites, Italy
+          </div>
         </div>
-        <button aria-label="More options" style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 16, letterSpacing: 1, lineHeight: 1 }}>
-          ···
+        <button
+          type="button"
+          onClick={() => setFollowing((v) => !v)}
+          aria-pressed={following}
+          style={{
+            marginLeft: "auto",
+            height: 28,
+            padding: "0 12px",
+            borderRadius: 999,
+            border: following ? `1px solid ${t.lineStrong}` : 0,
+            background: following ? t.raised : t.accent,
+            color: following ? t.ink : onAccent,
+            font: "inherit",
+            fontSize: 11.5,
+            fontWeight: 680,
+            cursor: "pointer",
+          }}
+        >
+          {following ? "Following" : "Follow"}
         </button>
       </div>
 
-      <div style={{ fontSize: 12, color: t.ink2, marginTop: 10, lineHeight: 1.55 }}>
-        Spent the weekend hiking the Kumano Kodo. Six hours, one wrong turn, and the best onigiri of my life at a tiny tea house near Takijiri.
-      </div>
-
-      <div
-        style={{
-          position: "relative",
-          height: 150,
-          marginTop: 10,
-          borderRadius: 10,
-          overflow: "hidden",
-          background: `linear-gradient(180deg, hsl(205 70% 78%) 0%, hsl(30 80% 82%) 55%, hsl(150 30% 38%) 55%, hsl(160 34% 26%) 100%)`,
-          border: `1px solid ${t.line}`,
-        }}
-      >
-        <div style={{ position: "absolute", left: 22, top: 22, width: 24, height: 24, borderRadius: 999, background: "hsl(42 100% 80%)", boxShadow: "0 0 24px hsl(42 100% 80%)" }} />
-        <svg width="100%" height="100%" viewBox="0 0 300 150" preserveAspectRatio="none" style={{ position: "absolute", inset: 0 }}>
-          <path d="M0 83 L60 48 L105 74 L170 28 L235 70 L300 52 L300 150 L0 150 Z" fill="hsl(170 28% 34%)" opacity="0.65" />
-          <path d="M0 100 L70 76 L130 98 L200 70 L300 96 L300 150 L0 150 Z" fill="hsl(160 32% 24%)" />
+      <div style={{ position: "relative", borderRadius: 12, overflow: "hidden", height: 210 }}>
+        <svg viewBox="0 0 320 200" width="100%" height="210" preserveAspectRatio="none" role="img" aria-label={`Photo ${slide + 1} of 3`}>
+          <defs>
+            <linearGradient id="fp-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={A(74)} />
+              <stop offset="48%" stopColor={A(60)} />
+              <stop offset="100%" stopColor={A(46)} />
+            </linearGradient>
+          </defs>
+          <rect width="320" height="200" fill="url(#fp-sky)" />
+          <circle cx="160" cy="70" r="46" fill={A(80, 70, 0.55)} />
+          <polygon points={SLIDES[slide]} fill={A(30)} />
+          <polygon points="0 156 80 124 150 168 230 118 320 150 320 200 0 200" fill={A(22)} opacity="0.95" />
         </svg>
-        <span style={{ position: "absolute", right: 8, bottom: 8, fontSize: 9, fontFamily: MONO, color: "#fff", background: "rgba(0,0,0,.45)", borderRadius: 4, padding: "2px 6px" }}>1 / 4</span>
+        <button type="button" aria-label="Previous" onClick={() => setSlide((s) => (s + 2) % 3)} style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "30%", border: 0, background: "transparent", cursor: "pointer" }} />
+        <button type="button" aria-label="Next" onClick={() => setSlide((s) => (s + 1) % 3)} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: "30%", border: 0, background: "transparent", cursor: "pointer" }} />
+        <span style={{ position: "absolute", top: 8, right: 8, height: 18, padding: "0 6px", borderRadius: 999, background: "rgba(0,0,0,0.45)", color: "#fff", fontFamily: MONO, fontSize: 9.5 }}>{slide + 1}/3</span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 10 }}>
-        <button aria-label={liked ? "Unlike" : "Like"} aria-pressed={liked} onClick={() => setLiked((l) => !l)} style={action(liked, t.bad)}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-            <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
-          </svg>
-          {compact(likes)}
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 4px 0" }}>
+        <button type="button" aria-pressed={liked} aria-label="Like" onClick={() => setLiked((v) => !v)} style={{ border: 0, background: "transparent", color: liked ? t.bad : t.ink, cursor: "pointer", padding: 0 }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M12 19s-6-3.6-6-8a3.4 3.4 0 0 1 6-2 3.4 3.4 0 0 1 6 2c0 4.4-6 8-6 8Z" /></svg>
         </button>
-        <button aria-label="Comments" style={action(false, t.accent)}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-            <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
-          </svg>
-          86
+        <button type="button" aria-label="Comment" onClick={() => setAll(true)} style={{ border: 0, background: "transparent", color: t.ink, cursor: "pointer", padding: 0 }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M6 17 4 20V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8Z" /></svg>
         </button>
-        <button aria-label="Share" onClick={() => setShares((s) => s + 1)} style={action(false, t.ok)}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" />
-          </svg>
-          {shares}
-        </button>
-        <button aria-label={saved ? "Remove bookmark" : "Bookmark"} aria-pressed={saved} onClick={() => setSaved((s) => !s)} style={{ ...action(saved, t.accent), marginLeft: "auto", marginRight: -6 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
-            <path d="M6 3h12v18l-6-4-6 4V3z" />
-          </svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={t.ink} strokeWidth="1.8" aria-hidden><path d="m5 12 14-7-4 16-3.2-6.2L5 12Z" /></svg>
+        <div style={{ marginLeft: 8, display: "flex", alignItems: "center", gap: 4 }}>
+          {[0, 1, 2].map((i) => (
+            <button key={i} type="button" aria-label={`Slide ${i + 1}`} onClick={() => setSlide(i)} style={{ width: i === slide ? 12 : 5, height: 5, borderRadius: 99, border: 0, padding: 0, cursor: "pointer", background: i === slide ? t.accent : t.lineStrong }} />
+          ))}
+        </div>
+        <button type="button" aria-pressed={saved} aria-label="Save" onClick={() => setSaved((v) => !v)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: saved ? t.accent : t.ink, cursor: "pointer", padding: 0 }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.8" aria-hidden><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-3-6 3V5a1 1 0 0 1 1-1Z" /></svg>
         </button>
       </div>
+
+      <div style={{ padding: "6px 4px 0", fontSize: 12.5, fontWeight: 680, fontVariantNumeric: "tabular-nums" }}>{likes.toLocaleString()} <span style={{ fontWeight: 500, color: t.ink2 }}>likes</span></div>
+      <p style={{ margin: "4px 4px 0", fontSize: 12, lineHeight: 1.45, color: t.ink2 }}>
+        <b style={{ color: t.ink, fontWeight: 680 }}>ell.outdoors</b>{" "}
+        {more ? CAPTION : "Three hours, one ridge, zero regrets. Chasing light across the v... "}
+        {!more && (
+          <button type="button" onClick={() => setMore(true)} style={{ border: 0, background: "transparent", color: t.muted, font: "inherit", fontSize: 12, cursor: "pointer", padding: 0 }}>more</button>
+        )}
+      </p>
+      <div style={{ padding: "4px 4px 0", fontSize: 12, color: t.ink2 }}>
+        <b style={{ color: t.ink }}>tobi</b> Which trail is this?
+      </div>
+      {all && (
+        <div style={{ padding: "2px 4px 0", fontSize: 12, color: t.ink2 }}>
+          <b style={{ color: t.ink }}>maya</b> The third ridge. Go before 7.
+          {comments.map((c, i) => (
+            <div key={i}><b style={{ color: t.ink }}>you</b> {c}</div>
+          ))}
+        </div>
+      )}
+      {!all && (
+        <button type="button" onClick={() => setAll(true)} style={{ border: 0, background: "transparent", color: t.muted, font: "inherit", fontSize: 11.5, cursor: "pointer", padding: "4px 4px 0" }}>
+          View all {commentCount} comments
+        </button>
+      )}
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const text = draft.trim();
+          if (!text) return;
+          setComments((list) => [...list, text]);
+          setDraft("");
+          setAll(true);
+        }}
+        style={{ display: "flex", alignItems: "center", gap: 8, margin: "8px 2px 0", padding: "0 10px", height: 32, borderRadius: 10, border: `1px solid ${t.line}`, background: t.sunken }}
+      >
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Add a comment..." aria-label="Add a comment" style={{ flex: 1, border: 0, background: "transparent", color: t.ink, font: "inherit", fontSize: 12, outline: "none" }} />
+        <button type="submit" style={{ border: 0, background: "transparent", color: draft.trim() ? t.accent : t.muted, font: "inherit", fontSize: 12, fontWeight: 680, cursor: "pointer" }}>Post</button>
+      </form>
+      <div style={{ textAlign: "center", marginTop: 8, fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>2 HOURS AGO</div>
     </div>
   );
 }

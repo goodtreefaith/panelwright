@@ -5,117 +5,233 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Row = { name: string; from: number; to: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-// Share of voice (%) in 2025 vs 2026
-const ROWS: Row[] = [
-  { name: "Northwind", from: 31, to: 28 },
-  { name: "Acme Cloud", from: 24, to: 29 },
-  { name: "Globex", from: 19, to: 21 },
-  { name: "Initech", from: 14, to: 9 },
-  { name: "Umbrella", from: 8, to: 7 },
-  { name: "Hooli", from: 4, to: 6 },
+const ITEMS = [
+  { name: "Dashboards", q3: 62, q4: 71 },
+  { name: "Exports", q3: 55, q4: 41 },
+  { name: "Alerts", q3: 48, q4: 66 },
+  { name: "Mobile", q3: 44, q4: 29 },
+  { name: "Integrations", q3: 37, q4: 39 },
+  { name: "AI summary", q3: 18, q4: 52 },
 ];
 
-export default function SlopeChart({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<number | null>(null);
+const ROW = 24;
 
-  const w = 304;
-  const h = 190;
-  const xl = 92;
-  const xr = w - 92;
-  const top = 14;
-  const bottom = h - 8;
-  const lo = 0;
-  const hi = 35;
-  const y = (v: number) => bottom - ((v - lo) / (hi - lo || 1)) * (bottom - top);
+function order(key: "q3" | "q4") {
+  return [...ITEMS].sort((a, b) => b[key] - a[key]);
+}
 
-  // Nudge labels apart so close values don't collide.
-  const spread = (vals: number[]): number[] => {
-    const order = vals.map((v, i) => ({ i, y: y(v) })).sort((a, b) => a.y - b.y);
-    for (let k = 1; k < order.length; k++) if (order[k].y - order[k - 1].y < 13) order[k].y = order[k - 1].y + 13;
-    const out: number[] = new Array(vals.length).fill(0);
-    order.forEach((o) => (out[o.i] = o.y));
-    return out;
-  };
-  const ly = spread(ROWS.map((r) => r.from));
-  const ry = spread(ROWS.map((r) => r.to));
+function rankMap(key: "q3" | "q4") {
+  const map: Record<string, number> = {};
+  order(key).forEach((item, i) => { map[item.name] = i + 1; });
+  return map;
+}
+
+export default function SlopeChart({
+  theme = "dark",
+  accent = { h: 15, s: 0.56, v: 0.91 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [mode, setMode] = useState<"value" | "rank">("value");
+  const left = order("q3");
+  const right = order("q4");
+  const r3 = rankMap("q3");
+  const r4 = rankMap("q4");
+  const yLeft: Record<string, number> = {};
+  const yRight: Record<string, number> = {};
+  left.forEach((item, i) => { yLeft[item.name] = i * ROW + ROW / 2; });
+  right.forEach((item, i) => { yRight[item.name] = i * ROW + ROW / 2; });
+
+  const mover = ITEMS.reduce((best, item) => {
+    const score = mode === "value" ? Math.abs(item.q4 - item.q3) : Math.abs(r3[item.name] - r4[item.name]);
+    const bestScore = mode === "value" ? Math.abs(best.q4 - best.q3) : Math.abs(r3[best.name] - r4[best.name]);
+    return score > bestScore ? item : best;
+  }, ITEMS[0]);
+  const move = mode === "value" ? mover.q4 - mover.q3 : r3[mover.name] - r4[mover.name];
+
+  const rising = ITEMS.filter((item) => item.q4 > item.q3).length;
+  const falling = ITEMS.filter((item) => item.q4 < item.q3).length;
+  const rankRising = ITEMS.filter((item) => r4[item.name] < r3[item.name]).length;
+  const rankFalling = ITEMS.filter((item) => r4[item.name] > r3[item.name]).length;
+
+  const h = ITEMS.length * ROW;
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Share of voice</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: MONO }}>% of mentions</span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.ok} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M4 16l6-6 4 4 6-7" />
+          <path d="M15 7h5v5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Feature usage</span>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            gap: 1,
+            padding: 2,
+            borderRadius: 7,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {(["value", "rank"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setMode(k)}
+              aria-pressed={mode === k}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 8px",
+                font: "inherit",
+                fontSize: 9.5,
+                cursor: "pointer",
+                textTransform: "capitalize",
+                background: mode === k ? t.raised : "transparent",
+                color: mode === k ? t.ink : t.muted,
+                boxShadow: mode === k ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {k === "value" ? "Value" : "Rank"}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", margin: "12px 0 0", padding: `0 ${xl - 16}px`, fontSize: 10, letterSpacing: "0.12em", fontFamily: MONO, color: t.muted }}>
-        <span>2025</span>
-        <span>2026</span>
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          {move >= 0 ? "+" : ""}{move}
+        </span>
+        <span style={{ fontSize: 12.5, color: t.ink2 }}>{mover.name}, biggest move</span>
       </div>
 
-      <svg width={w} height={h} style={{ display: "block", marginTop: 4 }} onMouseLeave={() => setHover(null)}>
-        <line x1={xl} x2={xl} y1={top - 6} y2={bottom + 4} stroke={t.line} />
-        <line x1={xr} x2={xr} y1={top - 6} y2={bottom + 4} stroke={t.line} />
-        {ROWS.map((r, i) => {
-          const up = r.to > r.from;
-          const color = up ? t.ok : r.to < r.from ? t.bad : t.muted;
-          const on = hover === i;
-          const dim = hover !== null && !on;
-          return (
-            <g key={r.name} onMouseEnter={() => setHover(i)} style={{ cursor: "default" }} opacity={dim ? 0.22 : 1}>
-              <line x1={xl} y1={y(r.from)} x2={xr} y2={y(r.to)} stroke={color} strokeWidth={on ? 2.8 : 1.8} strokeLinecap="round" />
-              <line x1={xl} y1={y(r.from)} x2={xr} y2={y(r.to)} stroke="transparent" strokeWidth="12" />
-              <circle cx={xl} cy={y(r.from)} r={on ? 4.2 : 3.2} fill={t.bg} stroke={color} strokeWidth="2" />
-              <circle cx={xr} cy={y(r.to)} r={on ? 4.2 : 3.2} fill={t.bg} stroke={color} strokeWidth="2" />
-              <text x={xl - 9} y={ly[i] + 3} textAnchor="end" fontSize="10.5" fill={on ? t.ink : t.ink2} fontFamily={MONO} style={{ fontVariantNumeric: "tabular-nums" }}>
-                {r.name} {r.from}
-              </text>
-              <text x={xr + 9} y={ry[i] + 3} textAnchor="start" fontSize="10.5" fill={on ? t.ink : t.ink2} fontFamily={MONO} style={{ fontVariantNumeric: "tabular-nums" }}>
-                {r.to} {up ? "▲" : r.to < r.from ? "▼" : "–"}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+      <div style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr 108px 1fr", marginTop: 12, alignItems: "start" }}>
+        <div>
+          {left.map((item) => {
+            const up = item.q4 >= item.q3;
+            return (
+              <div key={item.name} style={{ height: ROW, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 6, fontSize: 11 }}>
+                <span style={{ color: t.ink2 }}>{item.name}</span>
+                <span style={{ fontFamily: MONO, color: up ? t.ok : t.warn, fontVariantNumeric: "tabular-nums", width: 18, textAlign: "right" }}>
+                  {mode === "value" ? item.q3 : r3[item.name]}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+        <svg width="108" height={h} style={{ display: "block", overflow: "visible" }} role="img" aria-label="Slope from Q3 to Q4">
+          <line x1={8} x2={8} y1={4} y2={h - 2} stroke={t.line} strokeDasharray="1.5 3" />
+          <line x1={100} x2={100} y1={4} y2={h - 2} stroke={t.line} strokeDasharray="1.5 3" />
+          {ITEMS.map((item) => {
+            const up = item.q4 >= item.q3;
+            const hero = item.name === mover.name;
+            const color = up ? t.ok : t.warn;
+            return (
+              <g key={item.name}>
+                <line
+                  x1={8}
+                  y1={yLeft[item.name]}
+                  x2={100}
+                  y2={yRight[item.name]}
+                  stroke={color}
+                  strokeWidth={hero ? 2 : 1.4}
+                  opacity={hero ? 1 : 0.72}
+                  style={{ filter: hero ? `drop-shadow(0 0 5px ${color}aa)` : undefined }}
+                />
+                <circle cx={8} cy={yLeft[item.name]} r="3" fill={color} />
+                <circle cx={100} cy={yRight[item.name]} r={hero ? 3.6 : 3} fill={color} />
+              </g>
+            );
+          })}
+        </svg>
+        <div>
+          {right.map((item) => {
+            const up = item.q4 >= item.q3;
+            return (
+              <div key={item.name} style={{ height: ROW, display: "flex", alignItems: "center", gap: 6, fontSize: 11 }}>
+                <span style={{ fontFamily: MONO, color: up ? t.ok : t.warn, fontVariantNumeric: "tabular-nums", width: 18 }}>
+                  {mode === "value" ? item.q4 : r4[item.name]}
+                </span>
+                <span style={{ color: t.ink }}>{item.name}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div />
+        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9, color: t.muted, marginTop: 2 }}>
+          <span>Q3</span>
+          <span>Q4</span>
+        </div>
+        <div />
+      </div>
 
-      <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted, minHeight: 16 }}>
-        {hover === null ? (
-          "Lines cross where rank changed. Hover to isolate one."
-        ) : (
-          <span>
-            <span style={{ color: t.ink2 }}>{ROWS[hover].name}</span> moved{" "}
-            <span style={{ fontFamily: MONO, color: ROWS[hover].to >= ROWS[hover].from ? t.ok : t.bad }}>
-              {ROWS[hover].to - ROWS[hover].from >= 0 ? "+" : "−"}{Math.abs(ROWS[hover].to - ROWS[hover].from)} pts
-            </span>
-          </span>
-        )}
+      <div
+        style={{
+          position: "relative",
+          marginTop: 12,
+          padding: "8px 10px",
+          borderRadius: 8,
+          background: t.sunken,
+          border: `1px solid ${t.line}`,
+          display: "flex",
+          gap: 14,
+          fontSize: 12,
+        }}
+      >
+        <span style={{ color: t.ok, fontWeight: 600 }}>{mode === "value" ? rising : rankRising} rising</span>
+        <span style={{ color: t.warn, fontWeight: 600 }}>{mode === "value" ? falling : rankFalling} falling</span>
       </div>
     </div>
   );

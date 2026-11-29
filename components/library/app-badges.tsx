@@ -3,175 +3,192 @@
 // App Badges — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/app-badges.tsx and render <AppBadges />.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
-
-type Style = "count" | "dot" | "pill";
-type App = { id: string; name: string; glyph: string; hue: number; count: number };
-
-const INITIAL: App[] = [
-  { id: "mail", name: "Mail", glyph: "✉", hue: 212, count: 14 },
-  { id: "chat", name: "Messages", glyph: "☰", hue: 148, count: 3 },
-  { id: "cal", name: "Calendar", glyph: "▦", hue: 8, count: 0 },
-  { id: "tasks", name: "Tasks", glyph: "✓", hue: 36, count: 128 },
-  { id: "files", name: "Files", glyph: "❏", hue: 262, count: 1 },
-];
-
-const LEGEND: { id: Style; label: string; hint: string }[] = [
-  { id: "count", label: "Count", hint: "Exact unread total, caps at 99+" },
-  { id: "dot", label: "Dot", hint: "Something new, no number" },
-  { id: "pill", label: "Pill", hint: "Wider capsule with label" },
-];
-
-export default function AppBadges({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [apps, setApps] = useState<App[]>(INITIAL);
-  const [style, setStyle] = useState<Style>("count");
-
-  const clear = (id: string) => setApps((a) => a.map((x) => (x.id === id ? { ...x, count: 0 } : x)));
-  const total = apps.reduce((n, a) => n + a.count, 0);
-
-  const badge = (a: App) => {
-    if (a.count === 0) return null;
-    const base: React.CSSProperties = {
-      position: "absolute",
-      top: -5,
-      right: -6,
-      background: t.bad,
-      color: "#fff",
-      border: `2px solid ${t.panel}`,
-      boxSizing: "content-box",
-    };
-    if (style === "dot") return <span style={{ ...base, width: 8, height: 8, borderRadius: 999, top: -3, right: -3 }} />;
-    const text = a.count > 99 ? "99+" : String(a.count);
-    return (
-      <span
-        key={`${a.id}-${a.count}`}
-        style={{
-          ...base,
-          minWidth: style === "pill" ? 24 : 14,
-          height: 14,
-          padding: style === "pill" ? "0 5px" : "0 3px",
-          borderRadius: 999,
-          fontSize: 9,
-          fontWeight: 700,
-          fontFamily: MONO,
-          fontVariantNumeric: "tabular-nums",
-          display: "grid",
-          placeItems: "center",
-          animation: "abpop .28s cubic-bezier(.2,1.4,.4,1)",
-        }}
-      >
-        {text}
-      </span>
-    );
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
+}
+
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Counts = { mail: number; chat: number; calendar: number; deploys: number };
+const SEED: Counts = { mail: 12, chat: 3, calendar: 0, deploys: 97 };
+
+function Ico({ c, size = 16, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
+
+function Switch({ on, label, color, off }: { on: boolean; label: string; color: string; off: string }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      style={{
+        width: 38,
+        height: 22,
+        borderRadius: 99,
+        border: 0,
+        padding: 2,
+        cursor: "pointer",
+        background: on ? "#f5f5f4" : off,
+        boxShadow: on ? "none" : `inset 0 0 0 1px ${color}`,
+        display: "flex",
+        justifyContent: on ? "flex-end" : "flex-start",
+      }}
+    >
+      <span style={{ width: 18, height: 18, borderRadius: 99, background: on ? "#141414" : "#f5f5f4", boxShadow: "0 1px 2px rgba(0,0,0,0.35)" }} />
+    </button>
+  );
+}
+
+export default function AppBadges({
+  theme = "dark",
+  accent = { h: 17, s: 0.84, v: 0.97 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [counts, setCounts] = useState<Counts>(SEED);
+  const [dots, setDots] = useState(false);
+  const [dnd, setDnd] = useState(false);
+  const total = counts.mail + counts.chat + counts.calendar + counts.deploys;
+  const wash = `hsl(${accent.h} ${accent.s * 100}% 55% / 0.22)`;
+
+  const apps: { id: keyof Counts; label: string; icon: ReactNode }[] = [
+    { id: "mail", label: "Mail", icon: <path d="M4 6h16v12H4zM4 7l8 6 8-6" /> },
+    { id: "chat", label: "Chat", icon: <path d="M6 17.5 4 20v-4.2A7 7 0 1 1 7.2 18" /> },
+    { id: "calendar", label: "Calendar", icon: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></> },
+    { id: "deploys", label: "Deploys", icon: <><path d="M5 15c-1.3 1-2 4-2 4s3-.4 4.2-1.6" /><path d="M9 15 6.8 12.5 10 6.8C12 4 16.5 3 20 3c0 3.6-.7 8-3.4 10L11 16.2z" /></> },
+  ];
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Dock</div>
-        <span style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{total} unread total</span>
-      </div>
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(90% 42% at 50% 115%, ${wash}, transparent 70%)` }} />}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Ico c={t.accent} size={15}>
+            <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+          </Ico>
+          <span style={{ fontSize: 13, fontWeight: 650 }}>Notifications</span>
+        </div>
 
-      <div
-        style={{
-          marginTop: 12,
-          display: "flex",
-          justifyContent: "space-between",
-          padding: "14px 14px 10px",
-          background: t.panel,
-          border: `1px solid ${t.line}`,
-          borderRadius: 16,
-        }}
-      >
-        {apps.map((a) => (
-          <button
-            key={a.id}
-            aria-label={`${a.name}, ${a.count} unread. Click to clear`}
-            onClick={() => clear(a.id)}
-            style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", textAlign: "center", fontFamily: "inherit" }}
-          >
-            <div style={{ position: "relative", width: 42, height: 42 }}>
-              <div
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 11,
-                  background: `linear-gradient(150deg, hsl(${a.hue} 62% 62%), hsl(${a.hue} 58% 46%))`,
-                  color: "#fff",
-                  display: "grid",
-                  placeItems: "center",
-                  fontSize: 18,
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 4px 10px -5px rgba(0,0,0,.4)",
-                }}
-              >
-                {a.glyph}
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 16 }}>
+          <span style={{ fontSize: 40, fontWeight: 640, letterSpacing: "-0.04em", lineHeight: 1, fontVariantNumeric: "tabular-nums", color: dnd ? t.muted : t.ink }}>{total}</span>
+          <span style={{ fontSize: 14, color: t.ink2 }}>{dnd ? "paused" : "unread"}</span>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, marginTop: 16 }}>
+          {apps.map((app) => {
+            const n = counts[app.id];
+            const show = n > 0 && !dnd;
+            return (
+              <div key={app.id} style={{ textAlign: "center" }}>
+                <div style={{ position: "relative", height: 52, borderRadius: 14, background: t.raised, border: `1px solid ${t.line}`, display: "grid", placeItems: "center" }}>
+                  <Ico c={t.ink2} size={18}>{app.icon}</Ico>
+                  {show && !dots && (
+                    <span style={{ position: "absolute", top: -6, right: -4, minWidth: 16, height: 16, padding: "0 4px", borderRadius: 99, background: t.accent, color: "#fff", fontSize: 9, fontWeight: 700, display: "grid", placeItems: "center", boxShadow: t.accentGlow, fontVariantNumeric: "tabular-nums" }}>
+                      {n}
+                    </span>
+                  )}
+                  {show && dots && (
+                    <span style={{ position: "absolute", top: 6, right: 6, width: 7, height: 7, borderRadius: 99, background: t.accent, boxShadow: t.accentGlow }} />
+                  )}
+                </div>
+                <div style={{ marginTop: 6, fontSize: 11, color: t.ink2 }}>{app.label}</div>
               </div>
-              {badge(a)}
+            );
+          })}
+        </div>
+
+        <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+          {[
+            { label: "Dot-only badges", on: dots, toggle: () => setDots((v) => !v) },
+            { label: "Do not disturb", on: dnd, toggle: () => setDnd((v) => !v) },
+          ].map((row) => (
+            <div key={row.label} style={{ display: "flex", alignItems: "center", padding: "10px 12px", borderRadius: 12, background: t.raised, border: `1px solid ${t.line}` }}>
+              <span style={{ fontSize: 13 }}>{row.label}</span>
+              <span style={{ marginLeft: "auto" }} onClick={row.toggle}>
+                <Switch on={row.on} label={row.label} color={t.lineStrong} off={t.sunken} />
+              </span>
             </div>
-            <div style={{ fontSize: 9, color: t.muted, marginTop: 6 }}>{a.name}</div>
-          </button>
-        ))}
-      </div>
+          ))}
+        </div>
 
-      <div style={{ marginTop: 14, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-        Badge style
-      </div>
-      <div style={{ marginTop: 7, display: "grid", gap: 5 }}>
-        {LEGEND.map((l) => (
+        <button
+          onClick={() => setCounts({ mail: 0, chat: 0, calendar: 0, deploys: 0 })}
+          disabled={total === 0}
+          style={{
+            marginTop: 14,
+            width: "100%",
+            border: 0,
+            background: "transparent",
+            color: total === 0 ? t.muted : t.accent,
+            font: "inherit",
+            fontSize: 12.5,
+            fontWeight: 650,
+            cursor: total === 0 ? "default" : "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+          }}
+        >
+          <Ico c="currentColor" size={13}><path d="M20 6 9 17l-5-5" /></Ico>
+          {total === 0 ? "All caught up" : "Mark all as read"}
+        </button>
+        {total === 0 && (
           <button
-            key={l.id}
-            aria-label={`Use ${l.label} badges`}
-            onClick={() => setStyle(l.id)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 9,
-              padding: "7px 9px",
-              borderRadius: 8,
-              border: `1px solid ${style === l.id ? t.ink : t.line}`,
-              background: style === l.id ? t.panel : "transparent",
-              cursor: "pointer",
-              textAlign: "left",
-              fontFamily: "inherit",
-              color: t.ink,
-            }}
+            onClick={() => setCounts(SEED)}
+            style={{ display: "block", margin: "4px auto 0", border: 0, background: "transparent", color: t.muted, font: "inherit", fontFamily: MONO, fontSize: 10, cursor: "pointer" }}
           >
-            <span style={{ width: l.id === "dot" ? 8 : l.id === "pill" ? 24 : 16, height: l.id === "dot" ? 8 : 14, borderRadius: 999, background: t.bad, flexShrink: 0 }} />
-            <span style={{ fontSize: 11, fontWeight: 550, width: 44 }}>{l.label}</span>
-            <span style={{ fontSize: 10, color: t.muted }}>{l.hint}</span>
+            Restore sample
           </button>
-        ))}
+        )}
       </div>
-
-      <style>{`@keyframes abpop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}`}</style>
     </div>
   );
 }

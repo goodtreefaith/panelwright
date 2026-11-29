@@ -5,123 +5,217 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Track = { title: string; artist: string; len: string; by: string; hue: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const TRACKS: Track[] = [
-  { title: "Midnight City", artist: "M83", len: "4:03", by: "Lena", hue: 262 },
-  { title: "Dreams", artist: "Fleetwood Mac", len: "4:17", by: "Omar", hue: 28 },
-  { title: "Get Lucky", artist: "Daft Punk", len: "6:09", by: "Jo", hue: 168 },
-  { title: "Electric Feel", artist: "MGMT", len: "3:49", by: "Lena", hue: 262 },
-  { title: "Redbone", artist: "Childish Gambino", len: "5:27", by: "Omar", hue: 28 },
+type Track = { id: string; title: string; artist: string; time: string; votes: number; by: string; shift: number; mine?: boolean };
+
+const QUEUE: Track[] = [
+  { id: "neon", title: "Neon Rivers", artist: "Luman Park", time: "3:34", votes: 6, by: "M", shift: 0 },
+  { id: "paper", title: "Paper Planes", artist: "The Overcasts", time: "3:07", votes: 4, by: "J", shift: 16, mine: true },
+  { id: "slow", title: "Slow Burn", artist: "Kala", time: "4:01", votes: 3, by: "R", shift: 28 },
+  { id: "glass", title: "Glasshouse", artist: "Moss & Echo", time: "3:18", votes: 1, by: "T", shift: 8 },
 ];
 
-export default function CollabPlaylist({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [now, setNow] = useState(2);
-  const [playing, setPlaying] = useState(true);
+const SUGGESTED: Track[] = [
+  { id: "after", title: "Afterglow", artist: "Nova Lines", time: "3:22", votes: 0, by: "A", shift: 12 },
+  { id: "copper", title: "Copper Sky", artist: "Delta June", time: "2:58", votes: 0, by: "C", shift: 22 },
+];
 
-  const pick = (i: number) => {
-    if (i === now) setPlaying((p) => !p);
-    else {
-      setNow(i);
-      setPlaying(true);
-    }
-  };
+export default function CollabPlaylist({
+  theme = "dark",
+  accent = { h: 17, s: 0.85, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100, alpha?: number) =>
+    alpha === undefined ? `hsl(${accent.h} ${s}% ${l}%)` : `hsl(${accent.h} ${s}% ${l}% / ${alpha})`;
+  const onAccent = t.dark ? "#0a0a0a" : "#ffffff";
+  const [playing, setPlaying] = useState(true);
+  const [queue, setQueue] = useState<Track[]>(QUEUE);
+  const [suggested, setSuggested] = useState<Track[]>(SUGGESTED);
+  const [voted, setVoted] = useState("paper");
+
+  function vote(id: string) {
+    setVoted(id);
+    setQueue((list) => {
+      const next = list.map((tr) => (tr.id === id ? { ...tr, votes: tr.votes + 1, mine: true } : tr));
+      next.sort((a, b) => b.votes - a.votes);
+      return next;
+    });
+  }
+
+  function add(id: string) {
+    const track = suggested.find((s) => s.id === id);
+    if (!track) return;
+    setSuggested((list) => list.filter((s) => s.id !== id));
+    setQueue((list) => [...list, track]);
+  }
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-        <div style={{ width: 44, height: 44, borderRadius: 10, background: `linear-gradient(135deg, ${t.accent}, hsl(320 60% 60%))`, display: "grid", placeItems: "center", color: "#fff", fontSize: 18, flexShrink: 0 }}>
-          ♫
-        </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(80% 40% at 50% 110%, ${A(62, accent.s * 100, 0.14)}, transparent 70%)` }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M9 18V6l10-2v12" />
+          <circle cx="7" cy="18" r="2.2" />
+          <circle cx="17" cy="16" r="2.2" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Friday office mix</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>{queue.length} QUEUED</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 12, padding: 10, borderRadius: 14, background: t.sunken, border: `1px solid ${t.line}`, display: "grid", gridTemplateColumns: "44px 1fr auto", gap: 10, alignItems: "center" }}>
+        <span style={{ width: 44, height: 44, borderRadius: 10, background: `linear-gradient(145deg, ${A(68)}, ${A(36)})`, display: "grid", placeItems: "center", boxShadow: `0 0 14px ${A(62, accent.s * 100, 0.35)}` }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={onAccent} strokeWidth="1.7" aria-hidden>
+            <circle cx="12" cy="12" r="8" />
+            <circle cx="12" cy="12" r="2.2" fill={onAccent} />
+          </svg>
+        </span>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Roadtrip Friday</div>
-          <div style={{ fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{TRACKS.length} tracks · 24 min · 3 collaborators</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 5, fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.08em", color: t.accent }}>
+            <span style={{ width: 6, height: 8, display: "inline-flex", alignItems: "flex-end", gap: 1 }}>
+              <span style={{ width: 2, height: playing ? 8 : 3, background: t.accent, borderRadius: 1 }} />
+              <span style={{ width: 2, height: playing ? 5 : 3, background: t.accent, borderRadius: 1 }} />
+            </span>
+            NOW PLAYING
+          </div>
+          <div style={{ fontSize: 13, fontWeight: 650, letterSpacing: "-0.02em", marginTop: 2 }}>Midnight Static</div>
+          <div style={{ fontSize: 10, color: t.muted }}>Vela · added by You</div>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <button type="button" aria-label={playing ? "Pause" : "Play"} onClick={() => setPlaying((v) => !v)} style={{ width: 32, height: 32, borderRadius: "50%", border: 0, background: t.accent, color: onAccent, cursor: "pointer", display: "grid", placeItems: "center", boxShadow: `0 0 12px ${A(62, accent.s * 100, 0.45)}` }}>
+            {playing ? (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+            ) : (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M8 5v14l12-7L8 5Z" /></svg>
+            )}
+          </button>
+          <button type="button" aria-label="Next" style={{ width: 26, height: 26, borderRadius: "50%", border: `1px solid ${t.lineStrong}`, background: "transparent", color: t.ink, cursor: "pointer", display: "grid", placeItems: "center" }}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d="M6 5v14l9-7L6 5Z" /><rect x="17" y="5" width="2" height="14" /></svg>
+          </button>
+        </div>
+        <div style={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>1:05</span>
+          <div style={{ flex: 1, height: 4, borderRadius: 3, background: t.raised, position: "relative", overflow: "hidden" }}>
+            <div aria-hidden style={{ position: "absolute", inset: 0, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 4px)` }} />
+            <div style={{ position: "relative", width: "34%", height: "100%", background: t.accent, borderRadius: 3 }} />
+          </div>
+          <span style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>3:12</span>
         </div>
       </div>
 
-      <div style={{ marginTop: 12, display: "grid", gap: 2 }}>
-        {TRACKS.map((tr, i) => {
-          const on = i === now;
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 14, fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+        <span>UP NEXT</span>
+        <span style={{ letterSpacing: "0.04em", textTransform: "none", fontFamily: SANS, fontSize: 10 }}>vote to move tracks up</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 6 }}>
+        {queue.map((tr, i) => {
+          const hot = voted === tr.id;
           return (
-            <button
-              key={tr.title}
-              aria-label={`${on && playing ? "Pause" : "Play"} ${tr.title}`}
-              onClick={() => pick(i)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 9,
-                width: "100%",
-                textAlign: "left",
-                padding: "7px 8px",
-                borderRadius: 8,
-                border: `1px solid ${on ? `${t.accent}44` : "transparent"}`,
-                background: on ? `${t.accent}10` : "transparent",
-                cursor: "pointer",
-                fontFamily: "inherit",
-                color: t.ink,
-              }}
-            >
-              <span style={{ width: 16, display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 1.5, height: 12, flexShrink: 0 }}>
-                {on ? (
-                  [0, 1, 2].map((b) => (
-                    <span key={b} style={{ width: 2.5, background: t.accent, borderRadius: 1, height: "100%", transformOrigin: "bottom", animation: playing ? `cpbar .9s ease-in-out ${b * 0.15}s infinite` : "none", transform: playing ? undefined : "scaleY(.35)" }} />
-                  ))
-                ) : (
-                  <span style={{ fontSize: 10, fontFamily: MONO, color: t.muted, alignSelf: "center" }}>{i + 1}</span>
-                )}
+            <div key={tr.id} style={{ display: "grid", gridTemplateColumns: "16px 36px 1fr auto", gap: 8, alignItems: "center", padding: "6px 2px" }}>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: t.muted }}>{i + 1}</span>
+              <span style={{ position: "relative", width: 34, height: 34 }}>
+                <span style={{ width: 34, height: 34, borderRadius: 8, display: "block", background: `linear-gradient(150deg, ${A(64, Math.max(40, accent.s * 100 - tr.shift))}, ${A(34)})` }} />
+                <span style={{ position: "absolute", right: -4, bottom: -3, width: 14, height: 14, borderRadius: "50%", background: A(58, Math.max(40, accent.s * 100 - tr.shift)), color: onAccent, border: `2px solid ${t.bg}`, fontSize: 7, fontWeight: 750, display: "grid", placeItems: "center" }}>{tr.by}</span>
               </span>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 11.5, fontWeight: on ? 600 : 500, color: on ? t.accent : t.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tr.title}</div>
-                <div style={{ fontSize: 10, color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tr.artist}</div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 12, fontWeight: 620 }}>{tr.title}</div>
+                <div style={{ fontSize: 10, color: t.muted }}>{tr.artist} · {tr.time}</div>
               </div>
-              <span
-                title={`Added by ${tr.by}`}
-                style={{ width: 20, height: 20, borderRadius: 999, background: `hsl(${tr.hue} 48% 52%)`, color: "#fff", display: "grid", placeItems: "center", fontSize: 8.5, fontWeight: 700, flexShrink: 0 }}
+              <button
+                type="button"
+                onClick={() => vote(tr.id)}
+                aria-label={`Vote ${tr.title}`}
+                style={{
+                  minWidth: 28,
+                  height: 32,
+                  borderRadius: 8,
+                  border: hot ? "none" : `1px solid ${t.line}`,
+                  background: hot ? t.accent : "transparent",
+                  color: hot ? onAccent : t.ink2,
+                  cursor: "pointer",
+                  font: "inherit",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 0,
+                  boxShadow: hot ? `0 0 10px ${A(62, accent.s * 100, 0.4)}` : "none",
+                }}
               >
-                {tr.by[0]}
-              </span>
-              <span style={{ fontSize: 10, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.muted, width: 28, textAlign: "right" }}>{tr.len}</span>
-            </button>
+                <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="m6 14 6-6 6 6" /></svg>
+                <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 700 }}>{tr.votes}</span>
+              </button>
+            </div>
           );
         })}
       </div>
 
-      <button
-        style={{ marginTop: 10, width: "100%", height: 30, borderRadius: 8, border: `1px dashed ${t.line}`, background: "transparent", color: t.muted, fontSize: 11, fontFamily: "inherit", cursor: "pointer" }}
-      >
-        + Add a track
-      </button>
-
-      <style>{`@keyframes cpbar{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}`}</style>
+      {suggested.length > 0 && (
+        <>
+          <div style={{ position: "relative", marginTop: 8, fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>SUGGESTED</div>
+          <div style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 }}>
+            {suggested.map((s) => (
+              <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 8px", borderRadius: 10, border: `1px solid ${t.line}`, background: t.sunken }}>
+                <span style={{ width: 26, height: 26, borderRadius: 6, background: `linear-gradient(150deg, ${A(64)}, ${A(36)})`, flex: "0 0 auto" }} />
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 11, fontWeight: 620 }}>{s.title}</div>
+                  <div style={{ fontSize: 9.5, color: t.muted }}>{s.artist}</div>
+                </div>
+                <button type="button" aria-label={`Add ${s.title}`} onClick={() => add(s.id)} style={{ width: 20, height: 20, borderRadius: 6, border: `1px solid ${t.lineStrong}`, background: "transparent", color: t.ink, cursor: "pointer", fontSize: 14, lineHeight: 1 }}>+</button>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

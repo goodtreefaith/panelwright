@@ -54,23 +54,27 @@ export default function Page() {
 
       <Section id="anatomy" title="Anatomy of a component">
         <p>
-          Each file follows the same shape: a local <code>THEME</code> object holding
-          light and dark tokens, a default-exported function component, and a single
-          <code> theme</code> prop. No imports from a shared package, so there is
-          nothing to break when you edit one component.
+          Each file follows the same shape: a local palette derived from one accent
+          hue, a default-exported function component, and <code>theme</code> plus{" "}
+          <code>accent</code> props. No imports from a shared package, so there is
+          nothing to break when you edit one component. Dark is the default.
         </p>
-        <pre className="doc-code">{`const THEME = {
-  light: { bg: "#ffffff", ink: "#141312", line: "#e4e0d8", accent: "#4b5bd6" },
-  dark:  { bg: "#171716", ink: "#f4f2ed", line: "#2e2c29", accent: "#8b95ff" },
-};
+        <pre className="doc-code">{`type Accent = { h: number; s: number; v: number };
 
-export default function MyWidget({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
+export default function MyWidget({
+  theme = "dark",
+  accent = { h: 200, s: 0.7, v: 0.95 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
   return <div style={{ background: t.bg, color: t.ink }}>…</div>;
 }`}</pre>
         <p>
-          That is the whole contract. To retheme a component, change the hex values in
-          the <code>THEME</code> object at the top of the file.
+          The card background stays neutral graphite. Colour comes from{" "}
+          <code>accent.h</code>, so each component keeps its own hue. Pass{" "}
+          <code>theme=&quot;light&quot;</code> for the light palette.
         </p>
       </Section>
 

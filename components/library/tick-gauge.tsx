@@ -5,139 +5,147 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Metric = { label: string; unit: string; min: number; max: number; value: number; warnAt: number; badAt: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const METRICS: Metric[] = [
-  { label: "CPU load", unit: "%", min: 0, max: 100, value: 64, warnAt: 70, badAt: 90 },
-  { label: "Latency p95", unit: "ms", min: 0, max: 400, value: 212, warnAt: 250, badAt: 340 },
-  { label: "Error rate", unit: "‰", min: 0, max: 20, value: 3.4, warnAt: 8, badAt: 14 },
-];
+const TICKS = 42;
+const SIZE = 230;
 
-export default function TickGauge({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [idx, setIdx] = useState(0);
-  const [values, setValues] = useState<number[]>(() => METRICS.map((m) => m.value));
-  const m = METRICS[idx];
-  const v = values[idx];
+function readValue(clientX: number, clientY: number, el: SVGSVGElement) {
+  const rec = el.getBoundingClientRect();
+  const cx = rec.left + rec.width / 2;
+  const cy = rec.top + rec.height * 0.58;
+  const dx = clientX - cx;
+  const dy = clientY - cy;
+  if (dy > 18) return dx < 0 ? 0 : 100;
+  const ang = Math.atan2(dy, dx);
+  const clamped = Math.min(0, Math.max(-Math.PI, ang));
+  return Math.round(((clamped + Math.PI) / Math.PI) * 100);
+}
 
-  const w = 288;
-  const pad = 6;
-  const span = m.max - m.min || 1;
-  const px = (n: number) => pad + ((n - m.min) / span) * (w - pad * 2);
-  const major = 10;
-  const minorPer = 4;
-  const total = major * minorPer;
-  const state = v >= m.badAt ? "bad" : v >= m.warnAt ? "warn" : "ok";
-  const color = state === "bad" ? t.bad : state === "warn" ? t.warn : t.ok;
-  const step = span / 200;
+export default function TickGauge({
+  theme = "dark",
+  accent = { h: 15, s: 0.8, v: 0.98 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100) => `hsl(${accent.h} ${s}% ${l}%)`;
+  const [value, setValue] = useState(72);
+  const label = value < 40 ? "Low" : value < 80 ? "Steady" : "Pushing";
+  const cx = SIZE / 2;
+  const cy = SIZE * 0.58;
 
   return (
     <div
       style={{
-        width: 320,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", gap: 4, background: t.panel, padding: 3, borderRadius: 8 }}>
-        {METRICS.map((x, i) => (
-          <button
-            key={x.label}
-            aria-label={`Show ${x.label}`}
-            onClick={() => setIdx(i)}
-            style={{
-              flex: 1,
-              border: "none",
-              borderRadius: 6,
-              padding: "5px 0",
-              fontSize: 10.5,
-              cursor: "pointer",
-              fontFamily: "inherit",
-              background: idx === i ? t.bg : "transparent",
-              color: idx === i ? t.ink : t.muted,
-              boxShadow: idx === i ? `0 0 0 1px ${t.line}` : "none",
-            }}
-          >
-            {x.label}
-          </button>
-        ))}
-      </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 55% at 50% 100%, ${t.accent}28, transparent 62%)`, pointerEvents: "none" }} />
+      )}
 
-      <div style={{ display: "flex", alignItems: "baseline", gap: 4, marginTop: 16 }}>
-        <span style={{ fontSize: 36, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums", color }}>
-          {Number.isInteger(v) ? v : v.toFixed(1)}
-        </span>
-        <span style={{ fontSize: 14, color: t.muted }}>{m.unit}</span>
-        <span style={{ marginLeft: "auto", fontSize: 10.5, fontFamily: MONO, color }}>
-          {state === "bad" ? "critical" : state === "warn" ? "elevated" : "nominal"}
-        </span>
-      </div>
-
-      <div style={{ position: "relative", height: 70, marginTop: 6 }}>
-        <svg width={w} height={70} style={{ display: "block" }}>
-          {/* zone band */}
-          <rect x={px(m.min)} y="30" width={px(m.warnAt) - px(m.min)} height="4" rx="2" fill={t.ok} opacity="0.55" />
-          <rect x={px(m.warnAt)} y="30" width={px(m.badAt) - px(m.warnAt)} height="4" fill={t.warn} opacity="0.55" />
-          <rect x={px(m.badAt)} y="30" width={px(m.max) - px(m.badAt)} height="4" rx="2" fill={t.bad} opacity="0.55" />
-          {Array.from({ length: total + 1 }, (_, i) => {
-            const isMajor = i % minorPer === 0;
-            const xx = pad + (i / total) * (w - pad * 2);
-            return <line key={i} x1={xx} x2={xx} y1={isMajor ? 40 : 40} y2={isMajor ? 56 : 48} stroke={isMajor ? t.muted : t.line} strokeWidth={isMajor ? 1.3 : 1} />;
-          })}
-          {Array.from({ length: major + 1 }, (_, i) => {
-            const val = m.min + (i / major) * span;
-            if (i % 2 !== 0) return null;
-            return (
-              <text key={i} x={pad + (i / major) * (w - pad * 2)} y="68" textAnchor="middle" fontSize="9" fill={t.muted} fontFamily={MONO}>
-                {Number.isInteger(val) ? val : val.toFixed(0)}
-              </text>
-            );
-          })}
-          {/* pointer */}
-          <g style={{ transform: `translateX(${px(v)}px)`, transition: "transform 0.15s ease" }}>
-            <path d="M -6 2 L 6 2 L 0 14 Z" fill={color} />
-            <line x1="0" x2="0" y1="14" y2="36" stroke={color} strokeWidth="1.6" />
-          </g>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
         </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Performance</span>
+        <span style={{ marginLeft: "auto", padding: "3px 8px", borderRadius: 999, border: `1px solid ${t.accent}`, color: t.accent, fontSize: 10.5, fontWeight: 650 }}>
+          {label}
+        </span>
       </div>
 
-      <input
-        type="range"
-        min={m.min}
-        max={m.max}
-        step={step}
-        value={v}
-        onChange={(e) => {
-          const n = Number(e.target.value);
-          setValues((p) => p.map((x, i) => (i === idx ? n : x)));
+      <svg
+        width="100%"
+        viewBox={`0 0 ${SIZE} 188`}
+        style={{ display: "block", marginTop: 4, cursor: "grab", touchAction: "none" }}
+        role="slider"
+        aria-label="Performance"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={value}
+        tabIndex={0}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setValue(readValue(e.clientX, e.clientY, e.currentTarget)); }}
+        onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) setValue(readValue(e.clientX, e.clientY, e.currentTarget)); }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight" || e.key === "ArrowUp") setValue((v) => Math.min(100, v + 1));
+          if (e.key === "ArrowLeft" || e.key === "ArrowDown") setValue((v) => Math.max(0, v - 1));
         }}
-        aria-label={`${m.label} value`}
-        style={{ width: "100%", marginTop: 4, accentColor: t.accent }}
-      />
+      >
+        {Array.from({ length: TICKS }, (_, i) => {
+          const f = i / (TICKS - 1);
+          const ang = Math.PI + f * Math.PI;
+          const on = f <= value / 100 + 0.0001;
+          const head = Math.abs(f * 100 - value) <= 100 / TICKS;
+          const r0 = 62;
+          const r1 = head ? 86 : 80;
+          const x0 = cx + Math.cos(ang) * r0;
+          const y0 = cy + Math.sin(ang) * r0;
+          const x1 = cx + Math.cos(ang) * r1;
+          const y1 = cy + Math.sin(ang) * r1;
+          const color = on ? (head ? t.accent : A(38 + f * 28)) : (t.dark ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.14)");
+          return (
+            <line
+              key={i}
+              x1={x0}
+              y1={y0}
+              x2={x1}
+              y2={y1}
+              stroke={color}
+              strokeWidth={head ? 3.2 : 2.4}
+              strokeLinecap="round"
+              opacity={on ? 1 : 0.85}
+              style={{ filter: head ? `drop-shadow(0 0 6px ${t.accent})` : undefined }}
+            />
+          );
+        })}
+        <text x={cx} y={cy - 2} textAnchor="middle" fontSize="40" fontWeight="600" fill={t.ink} fontFamily={SANS} letterSpacing="-0.04em">{value}</text>
+        <text x={cx} y={cy + 16} textAnchor="middle" fontSize="12" fill={t.muted} fontFamily={SANS}>%</text>
+        <text x={36} y={176} fontSize="11" fontFamily={MONO} fill={t.muted}>0</text>
+        <text x={SIZE - 36} y={176} textAnchor="end" fontSize="11" fontFamily={MONO} fill={t.muted}>100</text>
+      </svg>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-        <span>warn ≥ {m.warnAt}{m.unit}</span>
-        <span>crit ≥ {m.badAt}{m.unit}</span>
+      <div style={{ position: "relative", textAlign: "center", fontSize: 12, color: t.muted, marginTop: 2 }}>
+        Drag the dial to adjust
       </div>
     </div>
   );

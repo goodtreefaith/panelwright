@@ -3,199 +3,390 @@
 // Date Range Picker — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/date-range-picker.tsx and render <DateRangePicker />.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const DOW: string[] = ["S", "M", "T", "W", "T", "F", "S"];
-const MONTH_NAMES: string[] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const day = (y: number, m: number, d: number) => new Date(y, m, d).getTime();
-const TODAY = day(2026, 10, 29);
-const DAY_MS = 86400000;
-const fmt = (ms: number) => {
-  const d = new Date(ms);
-  return `${MONTH_NAMES[d.getMonth()].slice(0, 3)} ${d.getDate()}`;
-};
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MO = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const HEADS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
 
-type Preset = { label: string; from: number; to: number };
-const PRESETS: Preset[] = [
-  { label: "Last 7 days", from: TODAY - 6 * DAY_MS, to: TODAY },
-  { label: "Last 14 days", from: TODAY - 13 * DAY_MS, to: TODAY },
-  { label: "This month", from: day(2026, 10, 1), to: day(2026, 10, 30) },
-  { label: "Next 14 days", from: TODAY, to: TODAY + 13 * DAY_MS },
-];
+function strip(d: Date) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+function addDays(d: Date, n: number) {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+}
+function keyOf(d: Date) {
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+function nightsBetween(a: Date, b: Date) {
+  return Math.round((strip(b).getTime() - strip(a).getTime()) / 86400000);
+}
+function longDate(d: Date) {
+  return `${WD[d.getDay()]}, ${MO[d.getMonth()]} ${d.getDate()}`;
+}
+function shortDate(d: Date) {
+  return `${MO[d.getMonth()]} ${d.getDate()}`;
+}
 
-function Month({
-  year, month, from, to, hover, onPick, onHover, t,
+function thisWeekend(today: Date) {
+  const day = today.getDay();
+  const toFri = day === 6 ? -1 : day === 0 ? 5 : (5 - day + 7) % 7;
+  const fri = addDays(today, toFri);
+  return [fri, addDays(fri, 2)] as const;
+}
+function nextWeek(today: Date) {
+  const day = today.getDay();
+  const toMon = day === 1 ? 7 : (8 - day) % 7 || 7;
+  const mon = addDays(today, toMon);
+  return [mon, addDays(mon, 7)] as const;
+}
+
+const DEFAULT_START = new Date(2026, 10, 30);
+const DEFAULT_END = new Date(2026, 11, 5);
+
+export default function DateRangePicker({
+  theme = "dark",
+  accent = { h: 40, s: 0.84, v: 1.0 },
 }: {
-  year: number; month: number; from: number | null; to: number | null; hover: number | null;
-  onPick: (ms: number) => void; onHover: (ms: number | null) => void; t: (typeof THEME)["light"];
+  theme?: "light" | "dark";
+  accent?: Accent;
 }) {
-  const first = new Date(year, month, 1).getDay();
-  const count = new Date(year, month + 1, 0).getDate();
-  const cells: (number | null)[] = [...Array(first).fill(null), ...Array.from({ length: count }, (_, i) => i + 1)];
-  // Preview range while choosing the end date
-  const endPreview = to ?? hover;
-  const lo = from !== null && endPreview !== null ? Math.min(from, endPreview) : from;
-  const hi = from !== null && endPreview !== null ? Math.max(from, endPreview) : from;
+  const t = kit(theme, accent);
+  const onAccent = t.dark ? "#141414" : "#ffffff";
+  const today = strip(new Date());
+  const [cursor, setCursor] = useState(() => new Date(2026, 10, 1));
+  const [start, setStart] = useState<Date | null>(DEFAULT_START);
+  const [end, setEnd] = useState<Date | null>(DEFAULT_END);
+  const [picking, setPicking] = useState<"start" | "end" | null>(null);
+  const [hover, setHover] = useState<Date | null>(null);
+  const [applied, setApplied] = useState(false);
+
+  useEffect(() => {
+    if (!applied) return;
+    const id = window.setTimeout(() => setApplied(false), 1200);
+    return () => window.clearTimeout(id);
+  }, [applied]);
+
+  const previewEnd = picking === "end" && start && hover ? hover : end;
+  const lo = start && previewEnd ? (keyOf(start) <= keyOf(previewEnd) ? start : previewEnd) : start;
+  const hi = start && previewEnd ? (keyOf(start) <= keyOf(previewEnd) ? previewEnd : start) : null;
+  const stay = lo && hi ? Math.max(0, nightsBetween(lo, hi)) : 0;
+  const ready = !!(lo && hi && stay > 0);
+
+  const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+  const offset = (first.getDay() + 6) % 7;
+  const gridStart = addDays(first, -offset);
+  const days = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
+
+  const pick = (day: Date) => {
+    setApplied(false);
+    if (!start || (start && end) || picking === "start") {
+      setStart(strip(day));
+      setEnd(null);
+      setPicking("end");
+      return;
+    }
+    const next = strip(day);
+    if (keyOf(next) < keyOf(start)) {
+      setEnd(start);
+      setStart(next);
+    } else if (keyOf(next) === keyOf(start)) {
+      setEnd(null);
+    } else {
+      setEnd(next);
+    }
+    setPicking(null);
+  };
+
+  const applyPreset = (a: Date, b: Date) => {
+    setStart(a);
+    setEnd(b);
+    setPicking(null);
+    setApplied(false);
+    setCursor(new Date(a.getFullYear(), a.getMonth(), 1));
+  };
+
+  const presets = [
+    { id: "weekend", label: "This weekend", range: thisWeekend(today) },
+    { id: "next", label: "Next week", range: nextWeek(today) },
+    { id: "two", label: "Two weeks", range: [nextWeek(today)[0], addDays(nextWeek(today)[0], 14)] as const },
+  ];
+
+  const presetOn = (a: Date, b: Date) => !!(start && end && keyOf(start) === keyOf(a) && keyOf(end) === keyOf(b));
 
   return (
-    <div style={{ width: 140 }}>
-      <div style={{ fontSize: 11.5, fontWeight: 600, textAlign: "center", marginBottom: 6 }}>
-        {MONTH_NAMES[month].slice(0, 3)} {year}
+    <div
+      style={{
+        width: 360,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 20,
+        padding: 14,
+        color: t.ink,
+        fontFamily: SANS,
+        boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
+      }}
+    >
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <rect x="4" y="5" width="16" height="15" rx="2" />
+          <path d="M8 3v4M16 3v4M4 10h16" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Your stay</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+          {ready ? `${stay} NIGHT${stay === 1 ? "" : "S"}` : "SELECT DATES"}
+        </span>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 20px)" }}>
-        {DOW.map((d, i) => (
-          <div key={i} style={{ height: 18, fontSize: 9, fontFamily: MONO, color: t.muted, textAlign: "center", lineHeight: "18px" }}>{d}</div>
-        ))}
-        {cells.map((d, i) => {
-          if (d === null) return <div key={i} style={{ height: 22 }} />;
-          const ms = day(year, month, d);
-          const isStart = lo !== null && ms === lo;
-          const isEnd = hi !== null && ms === hi;
-          const inside = lo !== null && hi !== null && ms > lo && ms < hi;
-          const edge = isStart || isEnd;
-          const isToday = ms === TODAY;
-          const col = i % 7;
+
+      <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, position: "relative" }}>
+        {([
+          ["CHECK-IN", start, "start"],
+          ["CHECK-OUT", end, "end"],
+        ] as const).map(([label, value, which]) => {
+          const active = picking === which;
           return (
             <button
-              key={i}
-              aria-label={`${MONTH_NAMES[month]} ${d}, ${year}`}
-              onClick={() => onPick(ms)}
-              onMouseEnter={() => onHover(ms)}
+              key={label}
+              type="button"
+              onClick={() => setPicking(which)}
               style={{
-                height: 22,
-                padding: 0,
-                border: "none",
+                textAlign: "left",
+                borderRadius: 10,
+                border: `1px solid ${active ? t.accent : t.line}`,
+                background: t.sunken,
+                color: t.ink,
+                font: "inherit",
+                padding: "8px 10px",
                 cursor: "pointer",
-                fontFamily: "inherit",
-                fontSize: 10,
-                fontVariantNumeric: "tabular-nums",
-                position: "relative",
-                background: inside || (edge && lo !== hi) ? t.panel : "transparent",
-                borderRadius:
-                  edge && lo !== hi ? (isStart ? "11px 0 0 11px" : "0 11px 11px 0") : inside ? (col === 0 ? "11px 0 0 11px" : col === 6 ? "0 11px 11px 0" : 0) : 11,
-                color: edge ? "#fff" : isToday ? t.accent : t.ink2,
-                fontWeight: isToday || edge ? 600 : 400,
+                boxShadow: active ? t.accentGlow : "none",
               }}
             >
-              {edge && <span style={{ position: "absolute", left: 1, top: 1, width: 20, height: 20, borderRadius: 999, background: t.accent, zIndex: 0 }} />}
-              <span style={{ position: "relative", zIndex: 1 }}>{d}</span>
+              <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>{label}</div>
+              <div style={{ marginTop: 3, fontSize: 13, fontWeight: 620, letterSpacing: "-0.01em" }}>
+                {value ? longDate(value) : "Add date"}
+              </div>
             </button>
           );
         })}
+      </div>
+
+      <div style={{ marginTop: 12, display: "flex", alignItems: "center", position: "relative" }}>
+        <button
+          type="button"
+          aria-label="Previous month"
+          onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}
+          style={navStyle(t)}
+        >
+          ‹
+        </button>
+        <div style={{ flex: 1, textAlign: "center", fontSize: 13, fontWeight: 650, letterSpacing: "-0.01em" }}>
+          {MONTH[cursor.getMonth()]} {cursor.getFullYear()}
+        </div>
+        <button
+          type="button"
+          aria-label="Next month"
+          onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1))}
+          style={navStyle(t)}
+        >
+          ›
+        </button>
+      </div>
+
+      <div style={{ marginTop: 8, display: "grid", gridTemplateColumns: "repeat(7, 1fr)", position: "relative" }}>
+        {HEADS.map((d) => (
+          <div key={d} style={{ textAlign: "center", fontFamily: MONO, fontSize: 9, letterSpacing: "0.08em", color: t.muted, padding: "4px 0" }}>
+            {d}
+          </div>
+        ))}
+        {days.map((day) => {
+          const outside = day.getMonth() !== cursor.getMonth();
+          const k = keyOf(day);
+          const isStart = !!(lo && k === keyOf(lo));
+          const isEnd = !!(hi && lo && k === keyOf(hi) && keyOf(hi) !== keyOf(lo));
+          const inside = !!(lo && hi && k > Math.min(keyOf(lo), keyOf(hi)) && k < Math.max(keyOf(lo), keyOf(hi)));
+          const edge = isStart || isEnd;
+          const isToday = k === keyOf(today);
+          return (
+            <div key={k} style={{ position: "relative", height: 32 }}>
+              {(inside || isStart || isEnd) && hi && keyOf(hi) !== keyOf(lo || hi) && (
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 3,
+                    bottom: 3,
+                    left: isStart ? "50%" : 0,
+                    right: isEnd ? "50%" : 0,
+                    background: t.accent,
+                    opacity: 0.32,
+                  }}
+                />
+              )}
+              <button
+                type="button"
+                onMouseEnter={() => setHover(day)}
+                onMouseLeave={() => setHover(null)}
+                onClick={() => pick(day)}
+                aria-pressed={edge || (isStart && !hi)}
+                aria-label={longDate(day)}
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  width: 28,
+                  height: 28,
+                  margin: "2px auto",
+                  display: "grid",
+                  placeItems: "center",
+                  borderRadius: 14,
+                  border: isToday && !edge ? `1.5px solid ${t.ink2}` : 0,
+                  background: edge || (isStart && !hi) ? t.accent : "transparent",
+                  color: edge || (isStart && !hi) ? onAccent : inside ? t.ink : outside ? t.muted : t.ink,
+                  font: "inherit",
+                  fontSize: 12,
+                  fontWeight: edge || isToday ? 650 : 500,
+                  fontVariantNumeric: "tabular-nums",
+                  cursor: "pointer",
+                  boxShadow: edge ? t.accentGlow : "none",
+                  padding: 0,
+                }}
+              >
+                {day.getDate()}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ marginTop: 8, display: "flex", gap: 6, position: "relative" }}>
+        {presets.map((p) => {
+          const on = presetOn(p.range[0], p.range[1]);
+          return (
+            <button
+              key={p.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => applyPreset(p.range[0], p.range[1])}
+              style={{
+                flex: 1,
+                borderRadius: 8,
+                border: `1px solid ${on ? t.accent : t.line}`,
+                background: on ? t.accentSoft : t.sunken,
+                color: on ? t.ink : t.ink2,
+                font: "inherit",
+                fontSize: 10.5,
+                fontWeight: 600,
+                padding: "6px 4px",
+                cursor: "pointer",
+              }}
+            >
+              {p.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <div style={{ fontSize: 12.5, fontWeight: 650, letterSpacing: "-0.01em" }}>
+          {ready && lo && hi ? (
+            <>
+              {stay} night{stay === 1 ? "" : "s"}
+              <span style={{ fontWeight: 500, color: t.ink2 }}> · {shortDate(lo)} – {shortDate(hi)}</span>
+            </>
+          ) : (
+            <span style={{ color: t.muted, fontWeight: 500 }}>Select dates</span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setStart(null);
+            setEnd(null);
+            setPicking("start");
+            setApplied(false);
+          }}
+          style={{
+            marginLeft: "auto",
+            border: 0,
+            background: "transparent",
+            color: t.ink2,
+            font: "inherit",
+            fontSize: 12,
+            cursor: "pointer",
+            padding: "6px 8px",
+          }}
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          disabled={!ready}
+          onClick={() => ready && setApplied(true)}
+          style={{
+            border: 0,
+            borderRadius: 8,
+            padding: "7px 14px",
+            font: "inherit",
+            fontSize: 12.5,
+            fontWeight: 700,
+            cursor: ready ? "pointer" : "default",
+            background: ready ? t.accent : t.raised,
+            color: ready ? onAccent : t.muted,
+            boxShadow: ready ? t.accentGlow : "none",
+          }}
+        >
+          {applied ? "Applied" : "Apply"}
+        </button>
       </div>
     </div>
   );
 }
 
-export default function DateRangePicker({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [from, setFrom] = useState<number | null>(day(2026, 10, 23));
-  const [to, setTo] = useState<number | null>(day(2026, 11, 4));
-  const [hover, setHover] = useState<number | null>(null);
-
-  const pick = (ms: number) => {
-    if (from === null || to !== null) {
-      setFrom(ms);
-      setTo(null);
-    } else if (ms < from) {
-      setTo(from);
-      setFrom(ms);
-    } else {
-      setTo(ms);
-    }
-  };
-
-  const nights = from !== null && to !== null ? Math.round((to - from) / DAY_MS) : 0;
-  const activePreset = PRESETS.findIndex((p) => p.from === from && p.to === to);
-
-  return (
-    <div
-      style={{
-        width: 340,
-        background: t.bg,
-        border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
-        color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-        boxSizing: "border-box",
-      }}
-      onMouseLeave={() => setHover(null)}
-    >
-      <div style={{ display: "flex", gap: 8 }}>
-        {[
-          { k: "From", v: from },
-          { k: "To", v: to },
-        ].map((f) => (
-          <div key={f.k} style={{ flex: 1, background: t.panel, border: `1px solid ${f.v === null ? t.accent : t.line}`, borderRadius: 9, padding: "7px 10px" }}>
-            <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>{f.k}</div>
-            <div style={{ fontSize: 13, fontWeight: 600, marginTop: 1, color: f.v === null ? t.muted : t.ink, fontVariantNumeric: "tabular-nums" }}>
-              {f.v === null ? "Select…" : fmt(f.v)}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div style={{ display: "flex", gap: 12, marginTop: 14, justifyContent: "center" }}>
-        <Month year={2026} month={10} from={from} to={to} hover={hover} onPick={pick} onHover={setHover} t={t} />
-        <Month year={2026} month={11} from={from} to={to} hover={hover} onPick={pick} onHover={setHover} t={t} />
-      </div>
-
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 14 }}>
-        {PRESETS.map((p, i) => (
-          <button
-            key={p.label}
-            aria-label={`Select ${p.label}`}
-            onClick={() => {
-              setFrom(p.from);
-              setTo(p.to);
-            }}
-            style={{
-              fontSize: 10.5,
-              padding: "4px 10px",
-              borderRadius: 999,
-              cursor: "pointer",
-              fontFamily: "inherit",
-              border: `1px solid ${activePreset === i ? t.accent : t.line}`,
-              background: activePreset === i ? t.accent : "transparent",
-              color: activePreset === i ? "#fff" : t.ink2,
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontSize: 11, color: t.muted }}>
-        <span style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ink2 }}>
-          {to === null ? "Pick an end date" : `${nights + 1} days · ${nights} nights`}
-        </span>
-        <button
-          aria-label="Clear selection"
-          onClick={() => {
-            setFrom(null);
-            setTo(null);
-          }}
-          style={{ marginLeft: "auto", background: "none", border: "none", cursor: "pointer", fontSize: 11, color: t.accent, fontFamily: "inherit", padding: 0 }}
-        >
-          Clear
-        </button>
-      </div>
-    </div>
-  );
+function navStyle(t: ReturnType<typeof kit>) {
+  return {
+    width: 26,
+    height: 26,
+    borderRadius: 8,
+    border: `1px solid ${t.line}`,
+    background: t.raised,
+    color: t.ink,
+    font: "inherit",
+    fontSize: 16,
+    lineHeight: 1,
+    cursor: "pointer",
+  } as const;
 }

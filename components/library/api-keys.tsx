@@ -5,158 +5,172 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Key = { id: string; name: string; prefix: string; created: string; lastUsed: string; scopes: string[] };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const KEYS: Key[] = [
-  { id: "k1", name: "Production backend", prefix: "sk_live_4fA9…c21e", created: "Mar 14, 2026", lastUsed: "2 min ago", scopes: ["read", "write", "billing"] },
-  { id: "k2", name: "CI deploy bot", prefix: "sk_live_82Kq…09bd", created: "Jan 29, 2026", lastUsed: "3 h ago", scopes: ["read", "deploy"] },
-  { id: "k3", name: "Analytics export", prefix: "sk_live_Zr31…77af", created: "Nov 02, 2025", lastUsed: "6 days ago", scopes: ["read"] },
-  { id: "k4", name: "Staging sandbox", prefix: "sk_test_91Lm…e4c0", created: "Aug 18, 2025", lastUsed: "41 days ago", scopes: ["read", "write"] },
+type Scope = "read" | "write";
+type KeyRow = { id: string; name: string; token: string; scopes: Scope[]; used: string; revoked: boolean };
+
+const SEED: KeyRow[] = [
+  { id: "prod", name: "Production server", token: "ow_live_6f2a…", scopes: ["read", "write"], used: "used 2m ago", revoked: false },
+  { id: "analytics", name: "Analytics export", token: "ow_live_19cd…", scopes: ["read"], used: "used 3d ago", revoked: false },
+  { id: "ci", name: "Old CI runner", token: "ow_live_04be…", scopes: ["read", "write"], used: "used 2mo ago", revoked: true },
 ];
 
-export default function ApiKeys({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [revoked, setRevoked] = useState<Record<string, boolean>>({});
-  const [confirm, setConfirm] = useState<string | null>(null);
-
-  const scopeColor = (s: string) => (s === "billing" || s === "deploy" ? t.warn : s === "write" ? t.accent : t.ink2);
-  const active = KEYS.filter((k) => !revoked[k.id]).length;
+export default function ApiKeys({
+  theme = "dark",
+  accent = { h: 221, s: 0.69, v: 0.99 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [rows, setRows] = useState<KeyRow[]>(SEED);
+  const active = rows.filter((r) => !r.revoked).length;
+  const revoked = rows.length - active;
 
   return (
     <div
       style={{
-        width: 380,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
         fontFamily: SANS,
-        fontSize: 12,
-        overflow: "hidden",
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", background: t.panel, borderBottom: `1px solid ${t.line}` }}>
-        <span style={{ fontWeight: 600, fontSize: 13 }}>API keys</span>
-        <span style={{ fontFamily: MONO, fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{active} active</span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="8" cy="15" r="4" />
+          <path d="M11 12l9-9M16 6l3 3M14 8l2 2" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>API keys</span>
         <button
-          aria-label="Create new key"
+          type="button"
+          onClick={() =>
+            setRows((list) => [
+              {
+                id: `k${list.length}`,
+                name: "Checkout webhook",
+                token: "ow_live_91ae…",
+                scopes: ["read"],
+                used: "used just now",
+                revoked: false,
+              },
+              ...list,
+            ])
+          }
           style={{
             marginLeft: "auto",
-            border: "none",
-            background: t.ink,
-            color: t.bg,
-            borderRadius: 6,
-            fontSize: 10.5,
-            fontWeight: 600,
-            padding: "4px 9px",
+            border: 0,
+            borderRadius: 999,
+            background: t.accent,
+            color: t.dark ? "#0e1524" : "#fff",
+            font: "inherit",
+            fontSize: 11.5,
+            fontWeight: 620,
+            padding: "5px 10px",
             cursor: "pointer",
-            fontFamily: SANS,
+            boxShadow: t.accentGlow,
           }}
         >
           + New key
         </button>
       </div>
 
-      {KEYS.map((k, i) => {
-        const dead = revoked[k.id];
-        return (
-          <div
-            key={k.id}
-            style={{
-              padding: "12px 16px",
-              borderTop: i === 0 ? "none" : `1px solid ${t.line}`,
-              opacity: dead ? 0.45 : 1,
-            }}
-          >
+      <div style={{ position: "relative", marginTop: 14, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{active}</span>
+        <span style={{ fontSize: 11.5, color: t.ink2 }}>
+          active key{active === 1 ? "" : "s"} · {revoked} revoked
+        </span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 8 }}>
+        {rows.map((row) => (
+          <div key={row.id} style={{ padding: "10px 0", borderTop: `1px solid ${t.line}`, opacity: row.revoked ? 0.55 : 1 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontWeight: 600, fontSize: 12, textDecoration: dead ? "line-through" : "none" }}>{k.name}</span>
-              {dead && (
-                <span style={{ fontFamily: MONO, fontSize: 9, textTransform: "uppercase", letterSpacing: "0.08em", color: t.bad }}>revoked</span>
-              )}
-              {!dead && confirm === k.id ? (
-                <span style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
-                  <button
-                    aria-label={`Confirm revoke ${k.name}`}
-                    onClick={() => {
-                      setRevoked((r) => ({ ...r, [k.id]: true }));
-                      setConfirm(null);
-                    }}
-                    style={{ border: "none", background: t.bad, color: "#ffffff", borderRadius: 5, fontSize: 10, padding: "3px 8px", cursor: "pointer", fontFamily: SANS }}
-                  >
-                    Confirm
-                  </button>
-                  <button
-                    aria-label="Cancel revoke"
-                    onClick={() => setConfirm(null)}
-                    style={{ border: `1px solid ${t.line}`, background: "transparent", color: t.muted, borderRadius: 5, fontSize: 10, padding: "3px 8px", cursor: "pointer", fontFamily: SANS }}
-                  >
-                    Cancel
-                  </button>
-                </span>
+              <span style={{ fontSize: 12.5, fontWeight: 600 }}>{row.name}</span>
+              {row.revoked ? (
+                <span style={{ marginLeft: "auto", fontSize: 11, color: t.muted }}>Revoked</span>
               ) : (
-                !dead && (
-                  <button
-                    aria-label={`Revoke ${k.name}`}
-                    onClick={() => setConfirm(k.id)}
-                    style={{
-                      marginLeft: "auto",
-                      border: `1px solid ${t.line}`,
-                      background: "transparent",
-                      color: t.bad,
-                      borderRadius: 5,
-                      fontSize: 10,
-                      padding: "3px 8px",
-                      cursor: "pointer",
-                      fontFamily: SANS,
-                    }}
-                  >
-                    Revoke
-                  </button>
-                )
+                <button
+                  type="button"
+                  onClick={() => setRows((list) => list.map((r) => (r.id === row.id ? { ...r, revoked: true } : r)))}
+                  style={{
+                    marginLeft: "auto",
+                    border: 0,
+                    background: "transparent",
+                    color: t.bad,
+                    font: "inherit",
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    padding: 0,
+                  }}
+                >
+                  Revoke
+                </button>
               )}
             </div>
-            <div style={{ marginTop: 5, fontFamily: MONO, fontSize: 10.5, color: t.ink2 }}>{k.prefix}</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 8, flexWrap: "wrap" }}>
-              {k.scopes.map((s) => (
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 5 }}>
+              <span style={{ fontFamily: MONO, fontSize: 11, color: t.muted }}>{row.token}</span>
+              {row.scopes.map((s) => (
                 <span
                   key={s}
                   style={{
                     fontFamily: MONO,
                     fontSize: 9.5,
-                    color: scopeColor(s),
-                    border: `1px solid ${t.line}`,
-                    background: t.panel,
-                    borderRadius: 999,
-                    padding: "1px 7px",
+                    color: t.accent,
+                    background: t.accentSoft,
+                    borderRadius: 5,
+                    padding: "1px 5px",
                   }}
                 >
                   {s}
                 </span>
               ))}
-              <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9.5, color: t.muted }}>
-                created {k.created} · used {k.lastUsed}
-              </span>
+              <span style={{ marginLeft: "auto", fontSize: 10.5, color: t.muted }}>{row.used}</span>
             </div>
           </div>
-        );
-      })}
+        ))}
+      </div>
     </div>
   );
 }

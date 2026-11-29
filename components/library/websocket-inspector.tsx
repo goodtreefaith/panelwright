@@ -3,150 +3,195 @@
 // WebSocket Inspector — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/websocket-inspector.tsx and render <WebsocketInspector />.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Frame = { id: number; dir: "up" | "down"; type: "text" | "ping" | "pong" | "close"; size: number; at: string; payload: string };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const FRAMES: Frame[] = [
-  { id: 1, dir: "up", type: "text", size: 74, at: "14:20:01.112", payload: '{"op":"subscribe","channel":"orders.eu","since":1789352400}' },
-  { id: 2, dir: "down", type: "text", size: 52, at: "14:20:01.148", payload: '{"op":"ack","channel":"orders.eu","seq":0}' },
-  { id: 3, dir: "down", type: "text", size: 188, at: "14:20:02.903", payload: '{"op":"event","seq":1,"data":{"order":"ord_8f3a","total":12900,"currency":"eur"}}' },
-  { id: 4, dir: "up", type: "ping", size: 0, at: "14:20:15.002", payload: "(empty)" },
-  { id: 5, dir: "down", type: "pong", size: 0, at: "14:20:15.031", payload: "(empty)" },
-  { id: 6, dir: "down", type: "text", size: 164, at: "14:20:17.540", payload: '{"op":"event","seq":2,"data":{"order":"ord_8f3b","total":4900,"currency":"eur"}}' },
+type Dir = "in" | "out" | "ping";
+type Frame = { id: number; dir: Dir; text: string; bytes: number };
+
+const SEED: Frame[] = [
+  { id: 1, dir: "in", text: '{"type":"welcome","session":"ws_8f2a91"}', bytes: 40 },
+  { id: 2, dir: "out", text: '{"type":"subscribe","channel":"presence"}', bytes: 41 },
+  { id: 3, dir: "in", text: '{"type":"ack","for":"subscribe","ok":true}', bytes: 42 },
+  { id: 4, dir: "in", text: '{"type":"presence","user":"maya","status":"online"}', bytes: 51 },
+  { id: 5, dir: "in", text: '{"type":"token","delta":" is","seq":540}', bytes: 40 },
+  { id: 6, dir: "ping", text: '{"type":"ping"}', bytes: 15 },
+  { id: 7, dir: "in", text: '{"type":"metric","name":"queue_depth","value":16}', bytes: 49 },
+  { id: 8, dir: "in", text: '{"type":"metric","name":"queue_depth","value":18}', bytes: 49 },
 ];
 
-export default function WebsocketInspector({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sel, setSel] = useState<number>(3);
-  const selected = FRAMES.find((f) => f.id === sel) ?? FRAMES[0];
+export default function WebsocketInspector({
+  theme = "dark",
+  accent = { h: 190, s: 0.79, v: 0.92 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [frames, setFrames] = useState<Frame[]>(SEED);
+  const [dir, setDir] = useState<Dir | "all">("all");
+  const [q, setQ] = useState("");
+  const [paused, setPaused] = useState(false);
+  const [draft, setDraft] = useState('{"type":"subscribe","channel":"runs"}');
+  const [error, setError] = useState("");
+  const [open, setOpen] = useState<number | null>(null);
+  const [status, setStatus] = useState<"open" | "wait" | "closed">("open");
+  const [backoff, setBackoff] = useState(0);
+  const [seq, setSeq] = useState(9);
 
-  const up = FRAMES.filter((f) => f.dir === "up").reduce((a, f) => a + f.size, 0);
-  const down = FRAMES.filter((f) => f.dir === "down").reduce((a, f) => a + f.size, 0);
+  useEffect(() => {
+    if (status !== "wait") return;
+    const id = window.setTimeout(() => {
+      setBackoff((n) => n - 1);
+    }, 1000);
+    return () => window.clearTimeout(id);
+  }, [status, backoff]);
+
+  useEffect(() => {
+    if (status === "wait" && backoff <= 0) setStatus("open");
+  }, [status, backoff]);
+
+  const shown = frames.filter((f) => (dir === "all" || f.dir === dir) && f.text.toLowerCase().includes(q.toLowerCase()));
+  const ins = frames.filter((f) => f.dir === "in").length;
+  const outs = frames.filter((f) => f.dir === "out").length;
+
+  function send() {
+    if (status !== "open") {
+      setError("Socket is down");
+      return;
+    }
+    try {
+      const parsed = JSON.parse(draft) as unknown;
+      const text = JSON.stringify(parsed);
+      const frame: Frame = { id: seq, dir: "out", text, bytes: text.length };
+      setSeq((n) => n + 1);
+      setFrames((prev) => [...prev, frame]);
+      setError("");
+      if (!paused) {
+        const echo: Frame = { id: seq + 1, dir: "in", text: JSON.stringify({ type: "ack", for: "client", ok: true }), bytes: 36 };
+        setSeq((n) => n + 1);
+        window.setTimeout(() => setFrames((prev) => [...prev, echo]), 280);
+      }
+    } catch {
+      setError("Invalid JSON");
+    }
+  }
+
+  function drop() {
+    setStatus("wait");
+    setBackoff(3);
+    setFrames((prev) => [...prev, { id: seq, dir: "in", text: '{"type":"close","reason":"dropped"}', bytes: 32 }]);
+    setSeq((n) => n + 1);
+  }
 
   return (
     <div
       style={{
-        width: 380,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
         fontFamily: SANS,
-        fontSize: 12,
-        overflow: "hidden",
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "12px 16px", background: t.panel, borderBottom: `1px solid ${t.line}` }}>
-        <span style={{ fontWeight: 600, fontSize: 13 }}>WebSocket</span>
-        <span
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 5,
-            fontFamily: MONO,
-            fontSize: 9.5,
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-            color: t.ok,
-            background: `${t.ok}18`,
-            borderRadius: 999,
-            padding: "2px 8px",
-          }}
-        >
-          <span style={{ width: 5, height: 5, borderRadius: 999, background: t.ok, animation: "ws 1.8s ease-in-out infinite" }} />
-          connected
-        </span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 140 }}>
-          wss://stream.acme.io/v2
-        </span>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "18px 44px 1fr 44px", gap: 8, padding: "7px 16px", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-        <span />
-        <span>type</span>
-        <span>time</span>
-        <span style={{ textAlign: "right" }}>size</span>
-      </div>
-
-      {FRAMES.map((f) => {
-        const on = sel === f.id;
-        const c = f.dir === "up" ? t.warn : t.ok;
-        return (
-          <button
-            key={f.id}
-            aria-label={`Inspect frame ${f.id}`}
-            onClick={() => setSel(f.id)}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "18px 44px 1fr 44px",
-              gap: 8,
-              alignItems: "center",
-              width: "100%",
-              border: "none",
-              borderTop: `1px solid ${t.line}`,
-              background: on ? `${t.accent}12` : "transparent",
-              boxShadow: on ? `inset 2px 0 0 ${t.accent}` : "none",
-              color: "inherit",
-              font: "inherit",
-              textAlign: "left",
-              padding: "7px 16px",
-              cursor: "pointer",
-              fontFamily: MONO,
-              fontSize: 10.5,
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            <span style={{ color: c, fontSize: 12, fontWeight: 700 }}>{f.dir === "up" ? "↑" : "↓"}</span>
-            <span style={{ color: t.ink2 }}>{f.type}</span>
-            <span style={{ color: t.muted }}>{f.at}</span>
-            <span style={{ textAlign: "right", color: t.ink2 }}>{f.size} B</span>
-          </button>
-        );
-      })}
-
-      <div style={{ borderTop: `1px solid ${t.line}`, padding: "10px 16px 12px", background: t.panel }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9.5, color: t.muted, marginBottom: 6 }}>
-          <span>
-            frame #{selected.id} · {selected.dir === "up" ? "sent" : "received"}
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+            <path d="M4 8c4-4 12-4 16 0M7 12c2.5-2.5 7.5-2.5 10 0M10 16c1.2-1.2 2.8-1.2 4 0" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Realtime</span>
+          <span style={{ marginLeft: "auto", borderRadius: 8, background: status === "open" ? t.accent : status === "wait" ? t.warn : t.bad, color: "#141414", fontSize: 10, fontWeight: 650, padding: "3px 8px" }}>
+            {status === "open" ? "Open" : status === "wait" ? `Retry ${backoff}s` : "Closed"}
           </span>
-          <span style={{ fontVariantNumeric: "tabular-nums" }}>↑ {up} B · ↓ {down} B</span>
         </div>
-        <div
-          style={{
-            background: theme === "dark" ? "#121211" : t.bg,
-            border: `1px solid ${t.line}`,
-            borderRadius: 8,
-            padding: "8px 10px",
-            fontFamily: MONO,
-            fontSize: 10.5,
-            lineHeight: 1.6,
-            color: t.ink2,
-            wordBreak: "break-all",
-          }}
-        >
-          {selected.payload}
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontFamily: MONO, fontSize: 10 }}>
+          <span style={{ width: 6, height: 6, borderRadius: 99, background: status === "open" ? t.accent : t.warn }} />
+          <span style={{ color: t.ink2, flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>wss://api.oversight.app/v1/realtime</span>
+          <span style={{ color: t.muted }}>42 ms</span>
+          <button type="button" onClick={drop} style={{ border: 0, background: "transparent", color: t.bad, font: "inherit", fontSize: 11, cursor: "pointer" }}>Drop</button>
         </div>
-      </div>
 
-      <style>{`@keyframes ws{0%,100%{opacity:1}50%{opacity:.3}}`}</style>
+        <div style={{ display: "flex", gap: 4, marginTop: 8, alignItems: "center" }}>
+          {(["in", "out", "ping"] as const).map((k) => (
+            <button key={k} type="button" onClick={() => setDir(dir === k ? "all" : k)} style={{ border: `1px solid ${dir === k ? t.accent : t.line}`, background: dir === k ? t.accentSoft : "transparent", color: t.ink, borderRadius: 6, font: "inherit", fontSize: 10, padding: "3px 6px", cursor: "pointer" }}>
+              {k === "in" ? "↓ In" : k === "out" ? "↑ Out" : "○ Ping"}
+            </button>
+          ))}
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter frames" style={{ flex: 1, minWidth: 0, border: `1px solid ${t.line}`, background: t.sunken, color: t.ink, borderRadius: 6, font: "inherit", fontSize: 10, padding: "4px 6px" }} />
+          <button type="button" aria-label="Pause" onClick={() => setPaused((v) => !v)} style={{ border: `1px solid ${t.line}`, background: paused ? t.accentSoft : "transparent", color: t.ink, borderRadius: 6, width: 22, height: 22, cursor: "pointer" }}>{paused ? "▶" : "❚❚"}</button>
+          <button type="button" aria-label="Clear" onClick={() => setFrames([])} style={{ border: `1px solid ${t.line}`, background: "transparent", color: t.muted, borderRadius: 6, width: 22, height: 22, cursor: "pointer" }}>⌫</button>
+        </div>
+
+        <div style={{ marginTop: 8, background: t.sunken, border: `1px solid ${t.line}`, borderRadius: 10, maxHeight: 168, overflow: "auto" }}>
+          {shown.map((f) => {
+            const color = f.dir === "in" ? t.ok : f.dir === "out" ? t.accent : t.warn;
+            return (
+              <button key={f.id} type="button" onClick={() => setOpen(open === f.id ? null : f.id)} style={{ width: "100%", display: "block", textAlign: "left", border: 0, borderBottom: `1px solid ${t.line}`, background: "transparent", color: t.ink, font: "inherit", padding: "5px 8px", cursor: "pointer" }}>
+                <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                  <span style={{ color, width: 12 }}>{f.dir === "in" ? "↓" : f.dir === "out" ? "↑" : "○"}</span>
+                  <span style={{ flex: 1, fontFamily: MONO, fontSize: 10, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.text}</span>
+                  <span style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>{f.bytes} B</span>
+                </div>
+                {open === f.id && <pre style={{ margin: "4px 0 0 18px", fontFamily: MONO, fontSize: 10, color: t.accent, whiteSpace: "pre-wrap" }}>{pretty(f.text)}</pre>}
+              </button>
+            );
+          })}
+          {shown.length === 0 && <div style={{ padding: 10, fontSize: 11, color: t.muted }}>No frames</div>}
+        </div>
+
+        <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+          <input value={draft} onChange={(e) => { setDraft(e.target.value); setError(""); }} onKeyDown={(e) => { if (e.key === "Enter") send(); }} style={{ flex: 1, border: `1px solid ${error ? t.bad : t.line}`, background: t.sunken, color: t.ink, borderRadius: 8, fontFamily: MONO, fontSize: 11, padding: "7px 8px" }} />
+          <button type="button" onClick={send} style={{ border: 0, borderRadius: 8, background: t.accent, color: "#141414", font: "inherit", fontSize: 12, fontWeight: 650, padding: "0 12px", cursor: "pointer", boxShadow: t.accentGlow }}>Send</button>
+        </div>
+        {error && <div style={{ marginTop: 4, fontSize: 10, color: t.bad }}>{error}</div>}
+        <div style={{ marginTop: 6, fontFamily: MONO, fontSize: 10, color: t.muted }}>{frames.length} frames · {ins} in · {outs} out{paused ? " · paused" : ""}</div>
+      </div>
     </div>
   );
+}
+
+function pretty(text: string) {
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text;
+  }
 }

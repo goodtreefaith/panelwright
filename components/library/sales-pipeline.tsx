@@ -5,178 +5,285 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Deal = { id: string; company: string; amount: number; owner: string; age: number };
-type Stage = { key: string; label: string; prob: number; deals: Deal[] };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const STAGES: Stage[] = [
-  {
-    key: "qualified",
-    label: "Qualified",
-    prob: 0.2,
-    deals: [
-      { id: "d1", company: "Arbor Labs", amount: 18400, owner: "MK", age: 3 },
-      { id: "d2", company: "Tidewater", amount: 9200, owner: "JR", age: 6 },
-      { id: "d3", company: "Quill", amount: 6800, owner: "MK", age: 9 },
-    ],
-  },
-  {
-    key: "demo",
-    label: "Demo",
-    prob: 0.4,
-    deals: [
-      { id: "d4", company: "Kestrel", amount: 32000, owner: "AS", age: 11 },
-      { id: "d5", company: "Mosaic", amount: 21500, owner: "JR", age: 8 },
-    ],
-  },
-  {
-    key: "proposal",
-    label: "Proposal",
-    prob: 0.65,
-    deals: [
-      { id: "d6", company: "Foundry 9", amount: 48000, owner: "AS", age: 14 },
-      { id: "d7", company: "Redwood", amount: 12600, owner: "MK", age: 5 },
-    ],
-  },
-  {
-    key: "negotiation",
-    label: "Negotiate",
-    prob: 0.85,
-    deals: [{ id: "d8", company: "Vertex Labs", amount: 54000, owner: "AS", age: 19 }],
-  },
+const STAGES = [
+  { id: "lead", label: "Lead", p: 0.1 },
+  { id: "qualified", label: "Qualified", p: 0.25 },
+  { id: "proposal", label: "Proposal", p: 0.5 },
+  { id: "negotiation", label: "Negotiation", p: 0.75 },
+  { id: "won", label: "Won", p: 1 },
+] as const;
+
+type StageId = (typeof STAGES)[number]["id"] | "lost";
+
+type Deal = { id: string; name: string; value: number; stage: StageId };
+
+const INITIAL: Deal[] = [
+  { id: "nw", name: "Northwind", value: 24000, stage: "lead" },
+  { id: "br", name: "Brightline", value: 40000, stage: "qualified" },
+  { id: "ha", name: "Harbor", value: 30000, stage: "qualified" },
+  { id: "um", name: "Umbrella", value: 96000, stage: "proposal" },
+  { id: "in", name: "Initech", value: 31000, stage: "negotiation" },
+  { id: "gl", name: "Globex", value: 44000, stage: "won" },
 ];
 
-export default function SalesPipeline({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sel, setSel] = useState<string | null>("d6");
+function kDollars(n: number) {
+  return `$${Math.round(n / 1000)}k`;
+}
 
-  const k = (n: number) => (n >= 1000 ? `$${(n / 1000).toFixed(n % 1000 === 0 ? 0 : 1)}k` : `$${n}`);
-  const totals = STAGES.map((s) => s.deals.reduce((a, d) => a + d.amount, 0));
-  const totalAll = totals.reduce((a, b) => a + b, 0);
-  const weighted = STAGES.reduce((a, s, i) => a + totals[i] * s.prob, 0);
-  const maxTotal = Math.max(...totals, 1);
-  const dealCount = STAGES.reduce((a, s) => a + s.deals.length, 0);
-  const selected = STAGES.flatMap((s) => s.deals.map((d) => ({ ...d, stage: s.label }))).find((d) => d.id === sel);
+export default function SalesPipeline({
+  theme = "dark",
+  accent = { h: 147, s: 0.77, v: 0.87 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [deals, setDeals] = useState<Deal[]>(INITIAL);
+  const [selected, setSelected] = useState("um");
+
+  const live = deals.filter((d) => d.stage !== "lost");
+  const open = live.filter((d) => d.stage !== "won");
+  const won = live.filter((d) => d.stage === "won").reduce((a, d) => a + d.value, 0);
+  const weighted = live.reduce((a, d) => {
+    const stage = STAGES.find((s) => s.id === d.stage);
+    return a + d.value * (stage?.p ?? 0);
+  }, 0);
+  const totals = STAGES.map((s) => ({
+    ...s,
+    value: live.filter((d) => d.stage === s.id).reduce((a, d) => a + d.value, 0),
+  }));
+  const max = Math.max(...totals.map((s) => s.value), 1);
+  const deal = deals.find((d) => d.id === selected && d.stage !== "lost") ?? open[0] ?? live[0];
+  const stageIdx = deal ? STAGES.findIndex((s) => s.id === deal.stage) : -1;
+  const stage = stageIdx >= 0 ? STAGES[stageIdx] : undefined;
+  const next = stageIdx >= 0 && stageIdx < STAGES.length - 1 ? STAGES[stageIdx + 1] : undefined;
+
+  function move(dir: -1 | 1) {
+    if (!deal) return;
+    const i = STAGES.findIndex((s) => s.id === deal.stage);
+    const dest = STAGES[i + dir];
+    if (!dest) return;
+    setDeals((cur) => cur.map((d) => (d.id === deal.id ? { ...d, stage: dest.id } : d)));
+  }
+
+  function lose() {
+    if (!deal || deal.stage === "won") return;
+    setDeals((cur) => cur.map((d) => (d.id === deal.id ? { ...d, stage: "lost" } : d)));
+    const fallback = deals.find((d) => d.id !== deal.id && d.stage !== "lost" && d.stage !== "won");
+    if (fallback) setSelected(fallback.id);
+  }
 
   return (
     <div
       style={{
-        width: 380,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Open pipeline</div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
-            <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{k(totalAll)}</span>
-            <span style={{ fontSize: 11.5, color: t.muted }}>{dealCount} deals</span>
-          </div>
-        </div>
-        <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Weighted</div>
-          <div style={{ fontSize: 15, fontWeight: 600, marginTop: 3, color: t.accent, fontVariantNumeric: "tabular-nums" }}>{k(Math.round(weighted))}</div>
-        </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(90% 40% at 50% 120%, ${t.accent}20, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Pipeline</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+          {open.length} OPEN DEAL{open.length === 1 ? "" : "S"}
+        </span>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginTop: 14, alignItems: "start" }}>
-        {STAGES.map((s, i) => (
-          <div key={s.key} style={{ minWidth: 0 }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 3, marginBottom: 4 }}>
-              <span style={{ fontSize: 9.5, fontFamily: MONO, letterSpacing: "0.06em", textTransform: "uppercase", color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {s.label}
+      <div style={{ position: "relative", display: "flex", alignItems: "baseline", gap: 6, marginTop: 10 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          {kDollars(weighted)}
+        </span>
+        <span style={{ fontSize: 12, color: t.ink2 }}>weighted</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 2, fontSize: 12, color: t.muted }}>{kDollars(won)} closed won</div>
+
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+        {totals.map((s) => {
+          const on = deal?.stage === s.id;
+          const width = (s.value / max) * 100;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              onClick={() => {
+                const pick = live.filter((d) => d.stage === s.id).sort((a, b) => b.value - a.value)[0];
+                if (pick) setSelected(pick.id);
+              }}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "92px 1fr 42px",
+                gap: 8,
+                alignItems: "center",
+                border: 0,
+                background: "transparent",
+                padding: 0,
+                cursor: "pointer",
+                font: "inherit",
+                color: t.ink,
+                textAlign: "left",
+              }}
+            >
+              <span style={{ fontSize: 11.5 }}>
+                {s.label}{" "}
+                <span style={{ color: t.muted, fontFamily: MONO, fontSize: 10 }}>{Math.round(s.p * 100)}%</span>
               </span>
-              <span style={{ fontSize: 9, fontFamily: MONO, color: t.muted, opacity: 0.7 }}>{s.deals.length}</span>
-            </div>
-            <div style={{ height: 3, borderRadius: 999, background: t.panel, marginBottom: 6, overflow: "hidden" }}>
-              <div style={{ width: `${(totals[i] / maxTotal) * 100}%`, height: "100%", background: t.accent, opacity: 0.4 + s.prob * 0.6 }} />
-            </div>
-            <div style={{ display: "grid", gap: 5, background: t.panel, borderRadius: 9, padding: 5, minHeight: 142 }}>
-              {s.deals.map((d) => {
-                const isSel = sel === d.id;
-                return (
-                  <button
-                    key={d.id}
-                    aria-label={`${d.company}, ${k(d.amount)}, ${s.label}`}
-                    aria-pressed={isSel}
-                    onClick={() => setSel(isSel ? null : d.id)}
-                    style={{
-                      all: "unset",
-                      boxSizing: "border-box",
-                      cursor: "pointer",
-                      background: t.bg,
-                      border: `1px solid ${isSel ? t.accent : t.line}`,
-                      borderRadius: 7,
-                      padding: "6px 6px 5px",
-                      boxShadow: isSel ? `0 0 0 2px ${t.accent}22` : "none",
-                      transition: "border-color .12s ease",
-                      display: "block",
-                      minWidth: 0,
-                    }}
-                  >
-                    <div style={{ fontSize: 10.5, fontWeight: 550, color: t.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{d.company}</div>
-                    <div style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, color: t.ink, marginTop: 3, fontVariantNumeric: "tabular-nums" }}>{k(d.amount)}</div>
-                    <div style={{ display: "flex", alignItems: "center", marginTop: 4, fontFamily: MONO, fontSize: 8.5, color: t.muted }}>
-                      <span
-                        style={{
-                          width: 14,
-                          height: 14,
-                          borderRadius: 999,
-                          background: t.line,
-                          display: "grid",
-                          placeItems: "center",
-                          color: t.ink2,
-                          fontSize: 7.5,
-                          fontWeight: 600,
-                        }}
-                      >
-                        {d.owner}
-                      </span>
-                      <span style={{ marginLeft: "auto", color: d.age > 14 ? t.warn : t.muted }}>{d.age}d</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-            <div style={{ marginTop: 6, fontFamily: MONO, fontSize: 10.5, fontWeight: 600, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{k(totals[i])}</div>
-            <div style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>{Math.round(s.prob * 100)}% win</div>
-          </div>
-        ))}
+              <span style={{ height: 8, borderRadius: 4, background: t.raised, overflow: "hidden" }}>
+                <span
+                  style={{
+                    display: "block",
+                    height: "100%",
+                    width: `${width}%`,
+                    borderRadius: 4,
+                    background: t.accent,
+                    opacity: on ? 1 : 0.45,
+                    boxShadow: on ? t.accentGlow : "none",
+                  }}
+                />
+              </span>
+              <span style={{ fontFamily: MONO, fontSize: 11, textAlign: "right", color: t.ink2 }}>
+                {s.value ? kDollars(s.value) : "—"}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", marginTop: 13, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted, minHeight: 16 }}>
-        {selected ? (
-          <>
-            <b style={{ color: t.ink2, fontWeight: 550 }}>{selected.company}</b>
-            <span style={{ marginLeft: 6 }}>· {selected.stage}</span>
-            <span style={{ marginLeft: "auto", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-              {k(selected.amount)} · {selected.age}d in stage
+      {deal && stage && (
+        <div
+          style={{
+            position: "relative",
+            marginTop: 14,
+            padding: 10,
+            borderRadius: 12,
+            border: `1px solid ${t.line}`,
+            background: t.sunken,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "baseline" }}>
+            <span style={{ fontSize: 13, fontWeight: 650 }}>{deal.name}</span>
+            <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 12, fontWeight: 650 }}>
+              {kDollars(deal.value)}
             </span>
-          </>
-        ) : (
-          <span>Select a deal card for details</span>
-        )}
-      </div>
+          </div>
+          <div style={{ marginTop: 2, fontSize: 11, color: t.muted }}>
+            {stage.label} · weighted {kDollars(deal.value * stage.p)}
+          </div>
+          <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
+            <button
+              type="button"
+              aria-label="Move back a stage"
+              disabled={stageIdx <= 0}
+              onClick={() => move(-1)}
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 8,
+                border: `1px solid ${t.line}`,
+                background: t.raised,
+                color: t.ink,
+                cursor: stageIdx <= 0 ? "default" : "pointer",
+                opacity: stageIdx <= 0 ? 0.35 : 1,
+                font: "inherit",
+              }}
+            >
+              ←
+            </button>
+            {next && (
+              <button
+                type="button"
+                onClick={() => move(1)}
+                style={{
+                  flex: 1,
+                  border: 0,
+                  borderRadius: 8,
+                  background: t.accent,
+                  color: "#101010",
+                  font: "inherit",
+                  fontSize: 12,
+                  fontWeight: 650,
+                  cursor: "pointer",
+                  boxShadow: t.accentGlow,
+                }}
+              >
+                Move to {next.label} →
+              </button>
+            )}
+            {deal.stage !== "won" && (
+              <button
+                type="button"
+                onClick={lose}
+                style={{
+                  border: `1px solid ${t.line}`,
+                  borderRadius: 8,
+                  background: "transparent",
+                  color: t.ink2,
+                  font: "inherit",
+                  fontSize: 12,
+                  padding: "0 10px",
+                  cursor: "pointer",
+                }}
+              >
+                Lost
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

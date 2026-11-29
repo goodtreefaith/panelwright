@@ -3,155 +3,116 @@
 // Reply Toast — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/reply-toast.tsx and render <ReplyToast />.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
-
-const QUICK: string[] = ["On it 👍", "Give me 10 min", "Let's sync at 3"];
-
-export default function ReplyToast({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [draft, setDraft] = useState("");
-  const [sent, setSent] = useState<string | null>(null);
-  const [closed, setClosed] = useState(false);
-
-  const send = (text: string) => {
-    const v = text.trim();
-    if (!v) return;
-    setSent(v);
-    setDraft("");
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
+}
 
-  const reset = () => {
-    setSent(null);
-    setClosed(false);
-  };
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-  if (closed) {
-    return (
-      <div style={{ width: 340, padding: 22, border: `1px dashed ${t.line}`, borderRadius: 14, textAlign: "center", color: t.muted, fontSize: 11.5, fontFamily: MONO, boxSizing: "border-box" }}>
-        notification dismissed ·{" "}
-        <button onClick={reset} style={{ border: 0, background: "transparent", color: t.accent, cursor: "pointer", font: "inherit" }}>
-          show again
-        </button>
-      </div>
-    );
-  }
+export default function ReplyToast({
+  theme = "dark",
+  accent = { h: 342, s: 0.73, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [live, setLive] = useState(true);
+  const [open, setOpen] = useState(true);
+  const [left, setLeft] = useState(72);
+  const onInk = t.dark ? "#141414" : "#ffffff";
+
+  useEffect(() => {
+    if (!live || !open || left <= 0) return;
+    const id = window.setInterval(() => setLeft((n) => (n <= 0 ? 0 : n - 1)), 80);
+    return () => window.clearInterval(id);
+  }, [live, open, left]);
+
+  useEffect(() => {
+    if (left <= 0 && open) setOpen(false);
+  }, [left, open]);
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 13,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
-        boxShadow: "0 14px 32px -20px rgba(0,0,0,.45)",
-        animation: "rtin .32s cubic-bezier(.2,.9,.25,1)",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
       }}
     >
-      <div style={{ display: "flex", gap: 10 }}>
-        <div style={{ position: "relative", flexShrink: 0 }}>
-          <div style={{ width: 34, height: 34, borderRadius: 999, background: "hsl(196 54% 46%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700 }}>
-            JP
-          </div>
-          <span style={{ position: "absolute", right: -1, bottom: -1, width: 10, height: 10, borderRadius: 999, background: t.ok, border: `2px solid ${t.bg}`, boxSizing: "content-box" }} />
-        </div>
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-            <span style={{ fontSize: 12, fontWeight: 600 }}>Jonah Park</span>
-            <span style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO }}>#design-crit · now</span>
-          </div>
-          <div style={{ fontSize: 11.5, color: t.ink2, marginTop: 2, lineHeight: 1.45 }}>
-            Can you take a look at the new onboarding flow before standup? I moved the plan picker to step 2.
-          </div>
-        </div>
-        <button aria-label="Dismiss notification" onClick={() => setClosed(true)} style={{ alignSelf: "flex-start", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}>
-          ×
-        </button>
-      </div>
-
-      {sent ? (
-        <div style={{ marginTop: 11, display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", background: `${t.ok}12`, border: `1px solid ${t.ok}40`, borderRadius: 9 }}>
-          <span style={{ color: t.ok, fontWeight: 700, fontSize: 12 }}>✓</span>
-          <span style={{ fontSize: 11, color: t.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>
-            Sent: {sent}
-          </span>
-          <button onClick={reset} style={{ border: 0, background: "transparent", color: t.muted, fontFamily: MONO, fontSize: 10, cursor: "pointer" }}>
-            reset
+      <div style={{ display: "grid", gap: 8 }}>
+        <div style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 8, borderRadius: 999, border: `1px solid ${t.line}`, background: t.dark ? "#1c1c1c" : t.sunken, padding: "8px 10px 10px" }}>
+          <div aria-hidden style={{ position: "absolute", left: 12, right: 12, bottom: 0, height: 8, background: `radial-gradient(50% 100% at 50% 100%, hsl(${accent.h} ${accent.s * 100}% 60% / 0.55), transparent 70%)`, pointerEvents: "none" }} />
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <path d="M5 6h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 640 }}>Messages</span>
+          <span style={{ borderRadius: 99, background: t.accent, color: onInk, fontSize: 10, fontWeight: 700, padding: "2px 6px" }}>{open ? "1 new" : "0 new"}</span>
+          <span style={{ marginLeft: "auto", fontSize: 11, color: t.ink2 }}>Live</span>
+          <button type="button" aria-pressed={live} aria-label="Live" onClick={() => setLive((v) => !v)} style={{ width: 32, height: 18, borderRadius: 99, border: 0, padding: 2, background: live ? t.accent : t.raised, cursor: "pointer" }}>
+            <span style={{ display: "block", width: 14, height: 14, borderRadius: 99, background: "#fff", transform: live ? "translateX(14px)" : "none" }} />
           </button>
         </div>
-      ) : (
-        <>
-          <div style={{ display: "flex", gap: 5, marginTop: 10, flexWrap: "wrap" }}>
-            {QUICK.map((q) => (
-              <button
-                key={q}
-                aria-label={`Quick reply: ${q}`}
-                onClick={() => send(q)}
-                style={{ border: `1px solid ${t.line}`, background: t.panel, color: t.ink2, borderRadius: 999, padding: "3px 9px", fontSize: 10.5, fontFamily: "inherit", cursor: "pointer" }}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              send(draft);
-            }}
-            style={{ display: "flex", gap: 6, marginTop: 8 }}
-          >
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="Reply to Jonah…"
-              aria-label="Reply message"
-              style={{ flex: 1, minWidth: 0, height: 30, boxSizing: "border-box", borderRadius: 8, border: `1px solid ${t.line}`, background: t.panel, color: t.ink, padding: "0 10px", fontSize: 11.5, fontFamily: "inherit", outline: "none" }}
-            />
-            <button
-              type="submit"
-              aria-label="Send reply"
-              disabled={!draft.trim()}
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 8,
-                border: 0,
-                background: draft.trim() ? t.ink : t.line,
-                color: draft.trim() ? t.bg : t.muted,
-                cursor: draft.trim() ? "pointer" : "default",
-                display: "grid",
-                placeItems: "center",
-                transition: "background .15s",
-              }}
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 19V5m0 0l-6 6m6-6l6 6" />
-              </svg>
-            </button>
-          </form>
-        </>
-      )}
 
-      <style>{`@keyframes rtin{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}`}</style>
+        {open && live && (
+          <div style={{ position: "relative", overflow: "hidden", borderRadius: 16, border: `1px solid ${t.line}`, background: t.dark ? "#1c1c1c" : t.sunken, padding: "10px 10px 12px" }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+              <span style={{ width: 28, height: 28, borderRadius: 99, background: t.accent, color: onInk, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 750, flex: "none" }}>M</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 12.5, fontWeight: 670 }}>
+                  Maya Chen <span style={{ fontWeight: 450, color: t.muted, fontSize: 11 }}>Slack · now</span>
+                </div>
+                <div style={{ marginTop: 2, fontSize: 11.5, color: t.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                  Can you review the onboarding flow befor…
+                </div>
+              </div>
+              <button type="button" aria-label="Dismiss" onClick={() => setOpen(false)} style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 2 }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            </div>
+            <div style={{ marginTop: 8, height: 3, borderRadius: 99, background: t.sunken }}>
+              <div style={{ width: `${left}%`, height: "100%", borderRadius: 99, background: t.accent, boxShadow: `0 0 10px hsl(${accent.h} ${accent.s * 100}% 62% / 0.6)` }} />
+            </div>
+          </div>
+        )}
+        {!open && (
+          <button type="button" onClick={() => { setOpen(true); setLeft(72); }} style={{ border: `1px dashed ${t.lineStrong}`, background: "transparent", color: t.muted, borderRadius: 12, padding: "12px", font: "inherit", fontSize: 11.5, cursor: "pointer" }}>
+            Message dismissed. Show it again.
+          </button>
+        )}
+        {open && !live && <div style={{ fontSize: 11.5, color: t.muted, padding: "4px 6px" }}>Live is off. Messages are held.</div>}
+      </div>
     </div>
   );
 }

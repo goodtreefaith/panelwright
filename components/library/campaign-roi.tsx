@@ -1,162 +1,229 @@
 "use client";
 
 // Campaign ROI — single file, no dependencies besides React 18+.
-// Copy this file into your app as components/campaign-roi.tsx and render <CampaignROI />.
+// Copy this file into your app as components/campaign-roi.tsx and render <CampaignRoi />.
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Campaign = { name: string; channel: string; spend: number; revenue: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const CAMPAIGNS: Campaign[] = [
-  { name: "Brand search", channel: "Google Ads", spend: 4200, revenue: 31800 },
-  { name: "Retargeting 30d", channel: "Meta", spend: 3100, revenue: 17400 },
-  { name: "Webinar: Q4 planning", channel: "Email", spend: 900, revenue: 6200 },
-  { name: "Competitor conquest", channel: "Google Ads", spend: 5600, revenue: 9800 },
-  { name: "LinkedIn ABM", channel: "LinkedIn", spend: 7400, revenue: 8900 },
-  { name: "Podcast sponsorship", channel: "Audio", spend: 3800, revenue: 2700 },
+const CAMPAIGNS = [
+  { id: "news", name: "Newsletter send", channel: "Email", spend: 600, rev: 3900 },
+  { id: "brand", name: "Brand search", channel: "Search", spend: 2400, rev: 14600 },
+  { id: "ret", name: "Retargeting", channel: "Display", spend: 1800, rev: 6100 },
+  { id: "video", name: "Launch video", channel: "Social", spend: 5200, rev: 7300 },
+  { id: "pod", name: "Podcast spots", channel: "Audio", spend: 3100, rev: 2400 },
 ];
 
-type SortKey = "roas" | "spend";
+function usd(n: number) {
+  if (n >= 1000) {
+    const k = n / 1000;
+    return `$${k.toFixed(1)}k`;
+  }
+  return `$${n.toLocaleString()}`;
+}
 
-export default function CampaignROI({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sort, setSort] = useState<SortKey>("roas");
-  const [hover, setHover] = useState<string | null>(null);
+export default function CampaignRoi({
+  theme = "dark",
+  accent = { h: 151, s: 0.76, v: 0.86 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [live, setLive] = useState<Record<string, boolean>>({
+    news: true,
+    brand: true,
+    ret: true,
+    video: true,
+    pod: true,
+  });
+  const [desc, setDesc] = useState(true);
 
-  const rows = CAMPAIGNS.map((c) => ({ ...c, roas: c.revenue / (c.spend || 1) })).sort((a, b) => (sort === "roas" ? b.roas - a.roas : b.spend - a.spend));
-  const spend = CAMPAIGNS.reduce((a, c) => a + c.spend, 0);
-  const revenue = CAMPAIGNS.reduce((a, c) => a + c.revenue, 0);
-  const blended = revenue / (spend || 1);
-  const maxRoas = Math.max(...rows.map((r) => r.roas), 1);
-
-  const color = (r: number) => (r >= 3 ? t.ok : r >= 1.5 ? t.warn : t.bad);
-  const k = (n: number) => `$${(n / 1000).toFixed(1)}k`;
+  const rows = CAMPAIGNS.map((c) => ({ ...c, on: live[c.id], roas: c.rev / (c.spend || 1) })).sort((a, b) =>
+    desc ? b.roas - a.roas : a.roas - b.roas,
+  );
+  const onRows = rows.filter((r) => r.on);
+  const spend = onRows.reduce((a, r) => a + r.spend, 0);
+  const rev = onRows.reduce((a, r) => a + r.rev, 0);
+  const blended = rev / (spend || 1);
 
   return (
     <div
       style={{
-        width: 364,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            Blended ROAS · Nov
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
-            <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", color: color(blended), fontVariantNumeric: "tabular-nums" }}>
-              {blended.toFixed(2)}×
-            </span>
-            <span style={{ fontSize: 11.5, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-              {k(spend)} → {k(revenue)}
-            </span>
-          </div>
-        </div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 2, background: t.panel, padding: 2, borderRadius: 7 }}>
-          {(["roas", "spend"] as const).map((s) => (
-            <button
-              key={s}
-              aria-label={`Sort by ${s}`}
-              onClick={() => setSort(s)}
-              style={{
-                border: 0,
-                borderRadius: 5,
-                padding: "3px 7px",
-                fontSize: 10,
-                fontFamily: MONO,
-                cursor: "pointer",
-                background: sort === s ? t.bg : "transparent",
-                color: sort === s ? t.ink : t.muted,
-                boxShadow: sort === s ? "0 1px 2px rgba(0,0,0,.08)" : "none",
-              }}
-            >
-              {s === "roas" ? "ROAS" : "Spend"}
-            </button>
-          ))}
-        </div>
-      </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 70% at 50% -20%, ${t.accent}12, transparent 55%), radial-gradient(90% 48% at 50% 125%, ${t.accent}28, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
-      <div
-        style={{
-          display: "flex",
-          marginTop: 14,
-          paddingBottom: 6,
-          borderBottom: `1px solid ${t.line}`,
-          fontSize: 9.5,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          fontFamily: MONO,
-          color: t.muted,
-        }}
-      >
-        <span style={{ flex: 1 }}>Campaign</span>
-        <span style={{ width: 50, textAlign: "right" }}>Spend</span>
-        <span style={{ width: 56, textAlign: "right" }}>Revenue</span>
-        <span style={{ width: 46, textAlign: "right" }}>ROAS</span>
-      </div>
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+            <path d="M8 5.5v13l11-6.5L8 5.5z" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Campaigns</span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+            {onRows.length} OF {CAMPAIGNS.length} LIVE
+          </span>
+        </div>
 
-      {rows.map((r) => {
-        const c = color(r.roas);
-        const active = hover === r.name;
-        return (
-          <div
-            key={r.name}
-            onMouseEnter={() => setHover(r.name)}
-            onMouseLeave={() => setHover(null)}
-            style={{
-              padding: "8px 6px 7px",
-              margin: "0 -6px",
-              borderBottom: `1px solid ${t.line}`,
-              background: active ? t.panel : "transparent",
-              transition: "background .12s ease",
-            }}
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 12 }}>
+          <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+            {spend ? blended.toFixed(2) : "0.00"}×
+          </span>
+          <span style={{ fontSize: 12.5, color: t.ink2 }}>blended ROAS</span>
+        </div>
+        <div style={{ marginTop: 3, fontSize: 11.5, color: t.muted }}>
+          {usd(spend)} spent, {usd(rev)} back
+        </div>
+
+        <div
+          style={{
+            marginTop: 12,
+            display: "grid",
+            gridTemplateColumns: "1fr 46px 46px 62px",
+            gap: 4,
+            padding: "0 2px 6px",
+            fontFamily: MONO,
+            fontSize: 8,
+            letterSpacing: "0.08em",
+            color: t.muted,
+          }}
+        >
+          <span>CAMPAIGN</span>
+          <span style={{ textAlign: "right" }}>SPEND</span>
+          <span style={{ textAlign: "right" }}>REV</span>
+          <button
+            type="button"
+            onClick={() => setDesc((v) => !v)}
+            style={{ border: 0, background: "transparent", color: t.ink, font: "inherit", fontSize: 8, letterSpacing: "0.08em", textAlign: "right", cursor: "pointer", padding: 0 }}
           >
-            <div style={{ display: "flex", alignItems: "baseline" }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 11.5, color: t.ink, fontWeight: 550, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.name}</div>
-                <div style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO, marginTop: 1 }}>{r.channel}</div>
-              </div>
-              <span style={{ width: 50, textAlign: "right", fontFamily: MONO, fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{k(r.spend)}</span>
-              <span style={{ width: 56, textAlign: "right", fontFamily: MONO, fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>{k(r.revenue)}</span>
-              <span style={{ width: 46, textAlign: "right", fontFamily: MONO, fontSize: 11.5, fontWeight: 600, color: c, fontVariantNumeric: "tabular-nums" }}>
-                {r.roas.toFixed(1)}×
-              </span>
-            </div>
-            <div style={{ position: "relative", height: 4, borderRadius: 999, background: t.line, marginTop: 6 }}>
-              <div style={{ width: `${(r.roas / maxRoas) * 100}%`, height: "100%", borderRadius: 999, background: c, opacity: active ? 1 : 0.75, transition: "opacity .12s ease" }} />
-              <div style={{ position: "absolute", top: -2, bottom: -2, left: `${(1 / maxRoas) * 100}%`, width: 1, background: t.ink2, opacity: 0.55 }} />
-            </div>
-          </div>
-        );
-      })}
+            ROAS {desc ? "↓" : "↑"}
+          </button>
+        </div>
 
-      <div style={{ display: "flex", gap: 12, marginTop: 11, fontSize: 10.5, color: t.muted }}>
-        <span style={{ fontFamily: MONO }}>| = break-even (1.0×)</span>
-        <span style={{ marginLeft: "auto" }}>
-          <b style={{ color: t.bad, fontWeight: 600 }}>{rows.filter((r) => r.roas < 1.5).length}</b> under 1.5×
-        </span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          {rows.map((row) => {
+            const ticks = row.roas >= 5 ? 4 : row.roas >= 3 ? 3 : 2;
+            const weak = row.roas < 1;
+            return (
+              <div
+                key={row.id}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "1fr 46px 46px 62px",
+                  gap: 4,
+                  alignItems: "center",
+                  padding: "6px 2px",
+                  opacity: row.on ? 1 : 0.38,
+                }}
+              >
+                <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                  <button
+                    type="button"
+                    aria-pressed={row.on}
+                    aria-label={`${row.on ? "Pause" : "Enable"} ${row.name}`}
+                    onClick={() => setLive((s) => ({ ...s, [row.id]: !s[row.id] }))}
+                    style={{
+                      width: 28,
+                      height: 16,
+                      borderRadius: 999,
+                      border: 0,
+                      padding: 2,
+                      background: row.on ? t.accent : t.dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.12)",
+                      display: "flex",
+                      justifyContent: row.on ? "flex-end" : "flex-start",
+                      cursor: "pointer",
+                      flexShrink: 0,
+                      boxShadow: row.on ? t.accentGlow : "none",
+                    }}
+                  >
+                    <span style={{ width: 12, height: 12, borderRadius: 999, background: "#fff", display: "block" }} />
+                  </button>
+                  <span style={{ minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {row.name}
+                    </span>
+                    <span style={{ display: "block", fontSize: 10, color: t.muted, marginTop: 1 }}>{row.channel}</span>
+                  </span>
+                </span>
+                <span style={{ fontFamily: MONO, fontSize: 10.5, color: t.ink2, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                  {usd(row.spend)}
+                </span>
+                <span style={{ fontFamily: MONO, fontSize: 10.5, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                  {usd(row.rev)}
+                </span>
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 5 }}>
+                  <span style={{ display: "flex", gap: 2, alignItems: "flex-end", height: 12 }}>
+                    {[0, 1, 2, 3].map((i) => (
+                      <span
+                        key={i}
+                        style={{
+                          width: 3,
+                          height: 6 + i * 1.5,
+                          borderRadius: 1,
+                          background: i < ticks ? (weak ? t.bad : t.accent) : t.lineStrong,
+                          opacity: i < ticks ? 1 : 0.7,
+                        }}
+                      />
+                    ))}
+                  </span>
+                  <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 650, color: weak ? t.bad : t.ink, fontVariantNumeric: "tabular-nums" }}>
+                    {row.roas.toFixed(1)}×
+                  </span>
+                </span>
+              </div>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

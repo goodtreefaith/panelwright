@@ -5,160 +5,217 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type ProjectId = "Northwind" | "Ridgeline" | "Bluebird";
+
+const START = 9;
+const END = 16;
+const NOW = 13.25;
+
+const DAYS: { label: string; blocks: { id: ProjectId; start: number; end: number }[] }[] = [
+  {
+    label: "Thu 28",
+    blocks: [
+      { id: "Northwind", start: 10.4, end: 11.5 },
+      { id: "Ridgeline", start: 12.0, end: 13.4 },
+      { id: "Bluebird", start: 13.55, end: 15.05 },
+    ],
   },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+  {
+    label: "Wed 27",
+    blocks: [
+      { id: "Northwind", start: 9.65, end: 11.55 },
+      { id: "Ridgeline", start: 12.2, end: 13.2 },
+    ],
   },
-};
-
-const MONO = "ui-monospace, monospace";
-
-type Task = { name: string; owner: string; start: number; end: number; done: number; color: string };
-
-// start/end are days from Mar 1 (0-based, 0..27)
-const TASKS: Task[] = [
-  { name: "Discovery", owner: "MK", start: 0, end: 6, done: 1, color: "#4b5bd6" },
-  { name: "Design system", owner: "LR", start: 3, end: 12, done: 1, color: "#7a6fd6" },
-  { name: "API v2", owner: "JT", start: 7, end: 19, done: 0.6, color: "#1f8a5b" },
-  { name: "Web client", owner: "AS", start: 10, end: 23, done: 0.35, color: "#3f9aa8" },
-  { name: "QA & hardening", owner: "PN", start: 18, end: 26, done: 0.05, color: "#b8791a" },
-  { name: "Launch", owner: "MK", start: 25, end: 27, done: 0, color: "#c0453a" },
+  {
+    label: "Tue 26",
+    blocks: [
+      { id: "Bluebird", start: 11.85, end: 13.85 },
+      { id: "Northwind", start: 14.55, end: 15.15 },
+      { id: "Ridgeline", start: 15.2, end: 16 },
+    ],
+  },
 ];
 
-const DAYS = 28;
-const TODAY = 15;
+const BASE: Record<ProjectId, number> = { Northwind: 1, Ridgeline: 0.55, Bluebird: 0.36 };
 
-export default function ProjectTimeline({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<number | null>(null);
-  const labelW = 86;
-  const trackW = 340 - 32 - labelW; // root inner width minus label column
+function fmt(mins: number) {
+  const h = Math.floor(mins / 60);
+  const m = Math.round(mins % 60);
+  return `${h}h ${m}m`;
+}
 
-  const dayLabel = (d: number) => `Mar ${d + 1}`;
-  const overallDone = TASKS.reduce((a, k) => a + k.done * (k.end - k.start + 1), 0) /
-    (TASKS.reduce((a, k) => a + (k.end - k.start + 1), 0) || 1);
+function hourLabel(h: number) {
+  const suffix = h < 12 ? "AM" : "PM";
+  const hr = h % 12 === 0 ? 12 : h % 12;
+  return `${hr} ${suffix}`;
+}
+
+export default function ProjectTimeline({
+  theme = "dark",
+  accent = { h: 221, s: 0.67, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [active, setActive] = useState<ProjectId>("Bluebird");
+
+  const totals: Record<ProjectId, number> = { Northwind: 0, Ridgeline: 0, Bluebird: 0 };
+  DAYS.forEach((d) => d.blocks.forEach((b) => { totals[b.id] += (b.end - b.start) * 60; }));
+  const all = totals.Northwind + totals.Ridgeline + totals.Bluebird;
+  const hours = Math.floor(all / 60);
+  const mins = Math.round(all % 60);
+  const x = (hour: number) => ((hour - START) / (END - START || 1)) * 100;
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Atlas rollout</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-          {Math.round(overallDone * 100)}% complete
-        </span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M5 3v18M5 4h12l-2.4 3.5L17 11H5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Project time</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>3 DAYS</span>
       </div>
 
-      <div style={{ display: "flex", marginTop: 12, paddingLeft: labelW, fontSize: 9.5, fontFamily: MONO, color: t.muted }}>
-        {["Mar 1", "Mar 8", "Mar 15", "Mar 22"].map((l) => (
-          <span key={l} style={{ width: trackW / 4 }}>{l}</span>
-        ))}
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 5 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{hours}</span>
+        <span style={{ fontSize: 13, color: t.ink2 }}>h</span>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{mins}</span>
+        <span style={{ fontSize: 13, color: t.ink2 }}>m</span>
       </div>
+      <div style={{ position: "relative", marginTop: 2, fontSize: 11, color: t.muted }}>tracked across all projects</div>
 
-      <div style={{ position: "relative", marginTop: 4 }}>
-        {/* week gridlines + today marker */}
-        <div style={{ position: "absolute", left: labelW, top: 0, bottom: 0, width: trackW, pointerEvents: "none" }}>
-          {[0, 7, 14, 21].map((d) => (
-            <div key={d} style={{ position: "absolute", left: (d / DAYS) * trackW, top: 0, bottom: 0, borderLeft: `1px dashed ${t.line}` }} />
-          ))}
-          <div style={{ position: "absolute", left: ((TODAY + 0.5) / DAYS) * trackW, top: -2, bottom: 0, borderLeft: `1.5px solid ${t.accent}` }}>
-            <span
-              style={{
-                position: "absolute",
-                top: -2,
-                left: -13,
-                fontSize: 8.5,
-                padding: "1px 4px",
-                borderRadius: 3,
-                background: t.accent,
-                color: "#fff",
-                fontFamily: MONO,
-                transform: "translateY(-100%)",
-              }}
-            >
-              today
-            </span>
-          </div>
-        </div>
-
-        <div style={{ display: "grid", gap: 6, paddingTop: 8 }}>
-          {TASKS.map((k, i) => {
-            const left = (k.start / DAYS) * trackW;
-            const width = ((k.end - k.start + 1) / DAYS) * trackW;
-            const active = hover === i;
-            return (
-              <div
-                key={k.name}
-                onMouseEnter={() => setHover(i)}
-                onMouseLeave={() => setHover(null)}
-                style={{ display: "flex", alignItems: "center", height: 24, opacity: hover === null || active ? 1 : 0.5, transition: "opacity 0.15s ease" }}
-              >
-                <div style={{ width: labelW, fontSize: 11, color: t.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingRight: 6 }}>
-                  {k.name}
-                </div>
-                <div style={{ position: "relative", width: trackW, height: 16 }}>
+      <div style={{ position: "relative", marginTop: 14 }}>
+        {DAYS.map((day) => (
+          <div key={day.label} style={{ display: "flex", alignItems: "center", gap: 8, height: 32 }}>
+            <span style={{ width: 46, flex: "0 0 auto", fontSize: 11, color: t.ink2 }}>{day.label}</span>
+            <div style={{ position: "relative", flex: 1, height: 18 }}>
+              <div style={{ position: "absolute", left: 0, right: 0, top: 4, height: 10, borderRadius: 6, background: t.sunken }} />
+              {day.blocks.map((b) => {
+                const on = b.id === active;
+                return (
                   <div
+                    key={`${day.label}-${b.id}-${b.start}`}
+                    title={`${b.id} · ${fmt((b.end - b.start) * 60)}`}
                     style={{
                       position: "absolute",
-                      left,
-                      width,
-                      height: 16,
-                      borderRadius: 5,
-                      background: k.color,
-                      opacity: 0.22,
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: "absolute",
-                      left,
-                      width: Math.max(0, width * k.done),
-                      height: 16,
-                      borderRadius: 5,
-                      background: k.color,
-                    }}
-                  />
-                  <span
-                    style={{
-                      position: "absolute",
-                      left: left + width + 4,
                       top: 2,
-                      fontSize: 9,
-                      fontFamily: MONO,
-                      color: t.muted,
-                      whiteSpace: "nowrap",
-                      display: left + width + 24 > trackW ? "none" : "block",
+                      height: 14,
+                      left: `${x(b.start)}%`,
+                      width: `${Math.max(1.5, x(b.end) - x(b.start))}%`,
+                      borderRadius: 8,
+                      background: t.accent,
+                      opacity: on ? 1 : BASE[b.id] * 0.85,
+                      boxShadow: on ? t.accentGlow : "none",
                     }}
                   >
-                    {k.owner}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+                    <span style={{ position: "absolute", left: 3, top: 4, width: 6, height: 6, borderRadius: 99, background: t.dark ? "#f5f5f4" : "#101010" }} />
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            left: `calc(46px + 8px + (100% - 54px) * ${NOW - START} / ${END - START})`,
+            top: 0,
+            bottom: 18,
+            width: 1.5,
+            background: t.ink,
+            pointerEvents: "none",
+          }}
+        >
+          <span style={{ position: "absolute", top: -2, left: -2.5, width: 6, height: 6, borderRadius: 99, background: t.ink }} />
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginLeft: 54, marginTop: 2, fontFamily: MONO, fontSize: 8, color: t.muted }}>
+          {Array.from({ length: END - START + 1 }, (_, i) => (
+            <span key={i}>{hourLabel(START + i)}</span>
+          ))}
         </div>
       </div>
 
-      <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted, minHeight: 16, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-        {hover === null
-          ? "Hover a bar for dates"
-          : `${TASKS[hover].name} · ${dayLabel(TASKS[hover].start)} → ${dayLabel(TASKS[hover].end)} · ${Math.round(TASKS[hover].done * 100)}%`}
+      <div style={{ position: "relative", display: "flex", gap: 6, marginTop: 12, flexWrap: "wrap" }}>
+        {(Object.keys(totals) as ProjectId[]).map((id) => {
+          const on = active === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActive(id)}
+              aria-pressed={on}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 5,
+                border: `1px solid ${on ? t.accent : t.line}`,
+                background: on ? t.accentSoft : t.raised,
+                color: t.ink,
+                borderRadius: 8,
+                padding: "4px 8px",
+                font: "inherit",
+                fontSize: 10.5,
+                cursor: "pointer",
+                boxShadow: on ? t.accentGlow : "none",
+              }}
+            >
+              <span style={{ width: 6, height: 6, borderRadius: 99, background: t.accent, opacity: on ? 1 : BASE[id] }} />
+              <b style={{ fontWeight: 600 }}>{id}</b>
+              <span style={{ fontFamily: MONO, color: t.muted, fontSize: 9.5 }}>{fmt(totals[id])}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

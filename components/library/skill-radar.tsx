@@ -5,133 +5,184 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Axis = { label: string; you: number; team: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const AXES: Axis[] = [
-  { label: "Frontend", you: 88, team: 72 },
-  { label: "Backend", you: 62, team: 70 },
-  { label: "Design", you: 74, team: 55 },
-  { label: "Data", you: 51, team: 64 },
-  { label: "DevOps", you: 43, team: 58 },
-  { label: "Leadership", you: 79, team: 66 },
-];
+const AXES = ["Commits", "Code review", "Issues", "Pull requests", "Docs"];
+const YOU = [74, 92, 68, 60, 51];
+const TEAM = [62, 55, 74, 66, 71];
 
-export default function SkillRadar({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
+const SIZE = 250;
+const CX = 125;
+const CY = 118;
+const R = 74;
+
+function at(i: number, value: number, radius = R) {
+  const a = -Math.PI / 2 + (i / AXES.length) * Math.PI * 2;
+  const rr = (value / 100) * radius;
+  return [CX + Math.cos(a) * rr, CY + Math.sin(a) * rr] as const;
+}
+
+function poly(values: number[]) {
+  return values.map((v, i) => at(i, v).join(",")).join(" ");
+}
+
+export default function SkillRadar({
+  theme = "dark",
+  accent = { h: 340, s: 0.7, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
   const [hover, setHover] = useState<number | null>(null);
+  const [showYou, setShowYou] = useState(true);
   const [showTeam, setShowTeam] = useState(true);
-
-  const size = 220;
-  const c = size / 2;
-  const R = 78;
-  const n = AXES.length;
-  const ang = (i: number) => (i / n) * Math.PI * 2 - Math.PI / 2;
-  const pt = (i: number, v: number): [number, number] => [c + Math.cos(ang(i)) * R * (v / 100), c + Math.sin(ang(i)) * R * (v / 100)];
-  const poly = (key: "you" | "team") => AXES.map((a, i) => pt(i, a[key]).map((q) => q.toFixed(1)).join(",")).join(" ");
-  const avg = AXES.reduce((a, x) => a + x.you, 0) / (n || 1);
-  const best = [...AXES].sort((a, b) => b.you - a.you)[0];
+  const avg = Math.round(YOU.reduce((s, n) => s + n, 0) / (YOU.length || 1));
+  const peak = YOU.indexOf(Math.max(...YOU));
 
   return (
     <div
       style={{
-        width: 330,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Skill profile</div>
-        <button
-          aria-label="Toggle team average overlay"
-          onClick={() => setShowTeam((s) => !s)}
-          style={{
-            marginLeft: "auto",
-            fontSize: 10,
-            fontFamily: MONO,
-            padding: "3px 8px",
-            borderRadius: 999,
-            cursor: "pointer",
-            border: `1px solid ${showTeam ? t.accent : t.line}`,
-            background: showTeam ? t.panel : "transparent",
-            color: showTeam ? t.accent : t.muted,
-          }}
-        >
-          team avg
-        </button>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <circle cx="12" cy="12" r="8" />
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Engineering profile</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>AVG {avg}</span>
       </div>
 
-      <svg width={size} height={size} style={{ display: "block", margin: "4px auto 0" }}>
-        {[0.25, 0.5, 0.75, 1].map((g) => (
-          <polygon
-            key={g}
-            points={AXES.map((_, i) => pt(i, g * 100).map((q) => q.toFixed(1)).join(",")).join(" ")}
-            fill={g === 1 ? t.panel : "none"}
-            stroke={t.line}
-            strokeWidth="1"
-            strokeDasharray={g === 1 ? undefined : "2 3"}
-          />
+      <svg width="100%" viewBox={`0 0 ${SIZE} 228`} style={{ display: "block", marginTop: 4 }} role="img" aria-label="Radar of your engineering profile against the team average" onMouseLeave={() => setHover(null)}>
+        {[25, 50, 75, 100].map((level) => (
+          <polygon key={level} points={poly(AXES.map(() => level))} fill="none" stroke={t.line} strokeDasharray="1.5 3" />
         ))}
         {AXES.map((_, i) => {
-          const [x, y] = pt(i, 100);
-          return <line key={i} x1={c} y1={c} x2={x} y2={y} stroke={t.line} strokeWidth="1" />;
+          const [x, y] = at(i, 100);
+          return <line key={i} x1={CX} y1={CY} x2={x} y2={y} stroke={hover === i ? t.lineStrong : t.line} />;
         })}
-        {showTeam && <polygon points={poly("team")} fill="none" stroke={t.muted} strokeWidth="1.3" strokeDasharray="3 3" />}
-        <polygon points={poly("you")} fill={t.accent} fillOpacity="0.2" stroke={t.accent} strokeWidth="2" strokeLinejoin="round" />
-        {AXES.map((a, i) => {
-          const [x, y] = pt(i, a.you);
-          const [lx, ly] = pt(i, 122);
-          const anchor = Math.abs(lx - c) < 6 ? "middle" : lx > c ? "start" : "end";
+        {showTeam && (
+          <polygon points={poly(TEAM)} fill="none" stroke={t.ink2} strokeWidth="1.3" strokeDasharray="3 3" opacity="0.85" />
+        )}
+        {showYou && (
+          <>
+            <polygon points={poly(YOU)} fill={t.accent} opacity="0.18" stroke={t.accent} strokeWidth="1.6" style={{ filter: `drop-shadow(0 0 6px ${t.accent}88)` }} />
+            {YOU.map((v, i) => {
+              const [x, y] = at(i, v);
+              const hot = i === peak;
+              return <circle key={i} cx={x} cy={y} r={hot ? 3.4 : 2.6} fill={t.accent} opacity={hot ? 1 : 0.7} style={{ filter: hot ? `drop-shadow(0 0 5px ${t.accent})` : undefined }} />;
+            })}
+          </>
+        )}
+        {AXES.map((name, i) => {
+          const [x, y] = at(i, 100, R + 22);
+          const anchor = Math.abs(x - CX) < 8 ? "middle" : x < CX ? "end" : "start";
           return (
-            <g key={a.label} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} style={{ cursor: "default" }}>
-              <circle cx={x} cy={y} r={hover === i ? 5 : 3.2} fill={t.bg} stroke={t.accent} strokeWidth="2" style={{ transition: "r 0.12s ease" }} />
-              <circle cx={x} cy={y} r="12" fill="transparent" />
-              <text
-                x={lx}
-                y={ly + 3}
-                textAnchor={anchor}
-                fontSize="10"
-                fill={hover === i ? t.ink : t.ink2}
-                fontWeight={hover === i ? 600 : 400}
-                fontFamily='ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'
-              >
-                {a.label}
-              </text>
-            </g>
+            <text key={name} x={x} y={y + 3} textAnchor={anchor} fontSize="10" fontFamily={SANS} fill={hover === i ? t.ink : t.ink2} style={{ cursor: "pointer" }} onMouseEnter={() => setHover(i)}>
+              {name}
+            </text>
+          );
+        })}
+        {AXES.map((_, i) => {
+          const [x, y] = at(i, 100);
+          return (
+            <line key={`hit-${i}`} x1={CX} y1={CY} x2={x} y2={y} stroke="transparent" strokeWidth="16" style={{ cursor: "pointer" }} onMouseEnter={() => setHover(i)} />
           );
         })}
       </svg>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 8 }}>
-        {[
-          { k: hover === null ? "Average" : AXES[hover].label, v: hover === null ? avg.toFixed(0) : String(AXES[hover].you) },
-          { k: hover === null ? "Strongest" : "Team", v: hover === null ? best.label : String(AXES[hover].team) },
-          { k: hover === null ? "Axes" : "Gap", v: hover === null ? String(n) : `${AXES[hover].you - AXES[hover].team >= 0 ? "+" : "−"}${Math.abs(AXES[hover].you - AXES[hover].team)}` },
-        ].map((m) => (
-          <div key={m.k} style={{ background: t.panel, borderRadius: 8, padding: "7px 10px", minWidth: 0 }}>
-            <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.k}</div>
-            <div style={{ fontSize: 13, fontWeight: 600, marginTop: 2, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.v}</div>
-          </div>
-        ))}
+      <div style={{ position: "relative", textAlign: "center", fontSize: 11, color: t.muted, minHeight: 16 }}>
+        {hover === null ? "Hover an axis to compare" : `${AXES[hover]} · You ${YOU[hover]} · Team ${TEAM[hover]}`}
+      </div>
+
+      <div style={{ position: "relative", display: "flex", justifyContent: "center", gap: 8, marginTop: 10 }}>
+        <button
+          type="button"
+          onClick={() => setShowYou((v) => !v)}
+          aria-pressed={showYou}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            border: `1px solid ${t.line}`,
+            background: showYou ? t.raised : "transparent",
+            color: showYou ? t.ink : t.muted,
+            borderRadius: 8,
+            padding: "4px 10px",
+            font: "inherit",
+            fontSize: 11,
+            cursor: "pointer",
+          }}
+        >
+          <span style={{ width: 7, height: 7, borderRadius: 99, background: t.accent, boxShadow: showYou ? t.accentGlow : "none", opacity: showYou ? 1 : 0.4 }} />
+          You
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowTeam((v) => !v)}
+          aria-pressed={showTeam}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            border: `1px solid ${t.line}`,
+            background: showTeam ? t.raised : "transparent",
+            color: showTeam ? t.ink : t.muted,
+            borderRadius: 8,
+            padding: "4px 10px",
+            font: "inherit",
+            fontSize: 11,
+            cursor: "pointer",
+          }}
+        >
+          <span style={{ width: 12, height: 0, borderTop: `1.5px dashed ${t.ink2}` }} />
+          Team avg
+        </button>
       </div>
     </div>
   );

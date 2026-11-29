@@ -5,146 +5,193 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Row = { label: string; value: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const ROWS: Row[] = [
-  { label: "Pull requests merged", value: 142 },
-  { label: "Code reviews", value: 118 },
-  { label: "Issues closed", value: 97 },
-  { label: "Deploys", value: 64 },
-  { label: "Docs updated", value: 41 },
-  { label: "Incidents handled", value: 12 },
+const CITIES: { name: string; score: number }[] = [
+  { name: "Lisbon", score: 94 },
+  { name: "Berlin", score: 81 },
+  { name: "Austin", score: 77 },
+  { name: "Tokyo", score: 72 },
+  { name: "Toronto", score: 66 },
+  { name: "Seoul", score: 61 },
+  { name: "Mexico City", score: 58 },
+  { name: "Denver", score: 52 },
+  { name: "Chicago", score: 44 },
+  { name: "Mumbai", score: 35 },
 ];
 
-export default function LollipopChart({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<number | null>(null);
-  const [asc, setAsc] = useState(false);
+const AVG = Math.round(CITIES.reduce((s, c) => s + c.score, 0) / CITIES.length);
 
-  const rows = [...ROWS].sort((a, b) => (asc ? a.value - b.value : b.value - a.value));
-  const max = Math.max(...ROWS.map((r) => r.value), 1);
-  const total = ROWS.reduce((a, r) => a + r.value, 0);
-  const labelW = 118;
-  const valW = 30;
-  const plotW = 340 - 32 - labelW - valW;
-  const rowH = 28;
+export default function LollipopChart({
+  theme = "dark",
+  accent = { h: 342, s: 0.72, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [high, setHigh] = useState(true);
+  const [all, setAll] = useState(false);
+
+  const sorted = [...CITIES].sort((a, b) => (high ? b.score - a.score : a.score - b.score));
+  const rows = all ? sorted : sorted.slice(0, 6);
+  const top = sorted[0];
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-end" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            Team output · Nov
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.04em", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
-            {total.toLocaleString("en-US")}
-            <span style={{ fontSize: 12, color: t.muted, fontWeight: 400, letterSpacing: 0 }}> actions</span>
-          </div>
-        </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(80% 40% at 50% 100%, ${t.accent}20, transparent 70%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <path d="M12 3l1.6 4.2L18 8.2l-3.2 2.6.9 4.4L12 13.2 8.3 15.2l.9-4.4L6 8.2l4.4-1z" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Office satisfaction</span>
         <button
-          aria-label="Toggle sort order"
-          onClick={() => setAsc((a) => !a)}
+          onClick={() => setHigh((h) => !h)}
           style={{
             marginLeft: "auto",
-            fontSize: 10,
-            fontFamily: MONO,
-            padding: "3px 9px",
-            borderRadius: 999,
-            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: 4,
             border: `1px solid ${t.line}`,
-            background: t.panel,
+            background: t.dark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)",
             color: t.ink2,
+            borderRadius: 20,
+            padding: "3px 8px",
+            font: "inherit",
+            fontSize: 10.5,
+            cursor: "pointer",
           }}
         >
-          {asc ? "low → high" : "high → low"}
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d={high ? "M6 14l6-6 6 6" : "M6 10l6 6 6-6"} />
+          </svg>
+          {high ? "Highest" : "Lowest"}
         </button>
       </div>
 
-      <div style={{ marginTop: 12 }}>
-        {rows.map((r) => {
-          const i = ROWS.indexOf(r);
-          const on = hover === i;
-          const len = (r.value / max) * (plotW - 10);
+      <div style={{ position: "relative", marginTop: 10, display: "flex", alignItems: "baseline", gap: 6 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em" }}>{AVG}</span>
+        <span style={{ fontSize: 12, color: t.ink2 }}>average score · {CITIES.length} items</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 8 }}>
+        <div style={{ position: "relative", marginLeft: 78, height: 14 }}>
+          <span style={{ position: "absolute", left: `${AVG}%`, transform: "translateX(-50%)", fontFamily: MONO, fontSize: 8, color: t.muted }}>
+            AVG {AVG}
+          </span>
+        </div>
+        {rows.map((row) => {
+          const above = row.score >= AVG;
+          const hero = row.name === (high ? top?.name : sorted[sorted.length - 1]?.name) && above;
           return (
-            <div
-              key={r.label}
-              onMouseEnter={() => setHover(i)}
-              onMouseLeave={() => setHover(null)}
-              style={{ display: "flex", alignItems: "center", height: rowH, opacity: hover === null || on ? 1 : 0.4, transition: "opacity 0.15s ease" }}
-            >
-              <span style={{ width: labelW, fontSize: 11, color: on ? t.ink : t.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", paddingRight: 8 }}>
-                {r.label}
-              </span>
-              <div style={{ position: "relative", width: plotW, height: rowH }}>
-                <div style={{ position: "absolute", left: 0, right: 0, top: rowH / 2, borderTop: `1px dashed ${t.line}` }} />
+            <div key={row.name} style={{ display: "grid", gridTemplateColumns: "78px 1fr 28px", alignItems: "center", height: 26 }}>
+              <span style={{ fontSize: 12, color: t.ink2 }}>{row.name}</span>
+              <div style={{ position: "relative", height: 16 }}>
+                <div
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    inset: "6px 0",
+                    backgroundImage: `repeating-linear-gradient(90deg, ${t.line} 0 1px, transparent 1px 8px)`,
+                  }}
+                />
+                <div style={{ position: "absolute", left: `${AVG}%`, top: 0, bottom: 0, width: 1, borderLeft: `1px dashed ${t.lineStrong}` }} />
                 <div
                   style={{
                     position: "absolute",
                     left: 0,
-                    top: rowH / 2 - 1,
+                    top: 7,
                     height: 2,
-                    width: len,
-                    background: t.accent,
-                    opacity: on ? 1 : 0.55,
-                    transition: "width 0.4s ease, opacity 0.15s ease",
+                    width: `${row.score}%`,
+                    background: above ? t.accent : t.ink2,
+                    opacity: above ? 0.85 : 0.45,
                   }}
                 />
-                <div
+                <span
                   style={{
                     position: "absolute",
-                    left: len - 5,
-                    top: rowH / 2 - (on ? 7 : 6),
-                    width: on ? 14 : 12,
-                    height: on ? 14 : 12,
-                    borderRadius: 999,
-                    background: on ? t.accent : t.bg,
-                    border: `2.5px solid ${t.accent}`,
-                    boxSizing: "border-box",
-                    transition: "left 0.4s ease, all 0.15s ease",
+                    left: `calc(${row.score}% - 5px)`,
+                    top: 3,
+                    width: 10,
+                    height: 10,
+                    borderRadius: 5,
+                    background: above ? t.accent : t.muted,
+                    boxShadow: hero ? t.accentGlow : "none",
                   }}
                 />
               </div>
-              <span style={{ width: valW, textAlign: "right", fontFamily: MONO, fontSize: 11, color: on ? t.ink : t.ink2, fontVariantNumeric: "tabular-nums" }}>
-                {r.value}
-              </span>
+              <span style={{ fontFamily: MONO, fontSize: 12, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{row.score}</span>
             </div>
           );
         })}
       </div>
 
-      <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted }}>
-        {hover === null ? "Hover a row for its share of output" : (
-          <span>
-            <span style={{ color: t.ink2 }}>{ROWS[hover].label}</span> ·{" "}
-            <span style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{((ROWS[hover].value / (total || 1)) * 100).toFixed(1)}%</span> of total
-          </span>
-        )}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", marginTop: 8 }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 10, color: t.muted }}>
+          <span style={{ width: 7, height: 7, borderRadius: 4, background: t.accent }} />
+          at or above average
+        </span>
+        <button
+          onClick={() => setAll((v) => !v)}
+          style={{
+            marginLeft: "auto",
+            border: `1px solid ${t.line}`,
+            background: "transparent",
+            color: t.ink2,
+            borderRadius: 8,
+            padding: "3px 8px",
+            font: "inherit",
+            fontSize: 10.5,
+            cursor: "pointer",
+          }}
+        >
+          {all ? "Top 6" : `All ${CITIES.length}`} ▾
+        </button>
       </div>
     </div>
   );

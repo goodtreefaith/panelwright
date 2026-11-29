@@ -5,141 +5,158 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-
-type Item = { label: string; value: number; color: string };
-type Rect = { x: number; y: number; w: number; h: number; item: Item };
-
-const ITEMS: Item[] = [
-  { label: "Compute", value: 48200, color: "#4b5bd6" },
-  { label: "Storage", value: 27400, color: "#3f9aa8" },
-  { label: "Bandwidth", value: 19800, color: "#7a6fd6" },
-  { label: "Databases", value: 16300, color: "#1f8a5b" },
-  { label: "Monitoring", value: 8900, color: "#b8791a" },
-  { label: "Support", value: 6400, color: "#c0453a" },
-  { label: "Other", value: 3100, color: "#8a857c" },
-];
-
-// Balanced binary split: divide sorted items into two groups of near-equal weight,
-// cut the longer side of the box, recurse.
-function layout(items: Item[], x: number, y: number, w: number, h: number): Rect[] {
-  if (items.length === 0) return [];
-  if (items.length === 1) return [{ x, y, w, h, item: items[0] }];
-  const total = items.reduce((a, i) => a + i.value, 0) || 1;
-  let acc = 0;
-  let split = 1;
-  for (let i = 0; i < items.length - 1; i++) {
-    acc += items[i].value;
-    split = i + 1;
-    if (acc >= total / 2) break;
-  }
-  const a = items.slice(0, split);
-  const b = items.slice(split);
-  const frac = a.reduce((s, i) => s + i.value, 0) / total;
-  if (w >= h) {
-    const aw = w * frac;
-    return [...layout(a, x, y, aw, h), ...layout(b, x + aw, y, w - aw, h)];
-  }
-  const ah = h * frac;
-  return [...layout(a, x, y, w, ah), ...layout(b, x, y + ah, w, h - ah)];
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
 }
 
-export default function Treemap({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<string | null>(null);
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-  const W = 300;
-  const H = 190;
-  const total = ITEMS.reduce((a, i) => a + i.value, 0) || 1;
-  const rects = layout(ITEMS, 0, 0, W, H);
-  const fmt = (n: number) => `$${(n / 1000).toFixed(1)}k`;
-  const sel = ITEMS.find((i) => i.label === hover) ?? null;
+type Node = { name: string; value: number; children?: Node[] };
+
+const GROUPS: Node[] = [
+  { name: "Media", value: 309, children: [{ name: "Video", value: 140 }, { name: "Audio", value: 92 }, { name: "Images", value: 77 }] },
+  { name: "Datasets", value: 212, children: [{ name: "Events", value: 110 }, { name: "Users", value: 62 }, { name: "Product", value: 40 }] },
+  { name: "Backups", value: 104, children: [{ name: "Daily", value: 64 }, { name: "Weekly", value: 40 }] },
+  { name: "Builds", value: 68, children: [{ name: "iOS", value: 30 }, { name: "Android", value: 22 }, { name: "Web", value: 16 }] },
+  { name: "Logs", value: 21, children: [{ name: "API", value: 12 }, { name: "Jobs", value: 9 }] },
+];
+
+const TOTAL = GROUPS.reduce((s, g) => s + g.value, 0);
+
+export default function Treemap({
+  theme = "dark",
+  accent = { h: 222, s: 0.68, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100) => `hsl(${accent.h} ${s}% ${l}%)`;
+  const [open, setOpen] = useState<string | null>(null);
+  const group = GROUPS.find((g) => g.name === open) ?? null;
+  const headline = group ? group.value : TOTAL;
+  const shades = [66, 50, 42, 34, 28];
+
+  const tile = (node: Node, shade: number, glow: boolean, canOpen: boolean) => (
+    <button
+      key={node.name}
+      type="button"
+      onClick={() => { if (canOpen) setOpen(node.name); }}
+      style={{
+        flex: node.value,
+        position: "relative",
+        minWidth: 0,
+        border: 0,
+        borderRadius: 8,
+        padding: 0,
+        cursor: canOpen ? "pointer" : "default",
+        background: shade >= 64 ? t.accent : A(t.dark ? shade : Math.max(36, shade - 8)),
+        color: "#f5f5f4",
+        textAlign: "left",
+        boxShadow: glow ? t.accentGlow : "none",
+      }}
+    >
+      <span style={{ position: "absolute", left: 10, right: 8, bottom: 10 }}>
+        <span style={{ display: "block", fontSize: node.value < 30 ? 11 : 13, fontWeight: 650 }}>{node.name}</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, marginTop: 2, fontSize: 12, fontVariantNumeric: "tabular-nums", opacity: 0.92 }}>
+          {node.value} GB
+          {canOpen && (
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+              <path d="M3 2h5v5M8 2 2.5 7.5" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+            </svg>
+          )}
+        </span>
+      </span>
+    </button>
+  );
 
   return (
     <div
       style={{
-        width: 332,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-end" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            Cloud spend · Nov
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.04em", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
-            {fmt(sel ? sel.value : total)}
-          </div>
-        </div>
-        <span style={{ marginLeft: "auto", fontSize: 10.5, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-          {sel ? `${((sel.value / total) * 100).toFixed(1)}% · ${sel.label}` : "7 services"}
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <rect x="3" y="3" width="8" height="18" rx="1.4" />
+          <rect x="13" y="3" width="8" height="8" rx="1.4" />
+          <rect x="13" y="13" width="8" height="8" rx="1.4" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Workspace</span>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace', fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+          {group ? `${group.children?.length ?? 0} ITEMS` : `${GROUPS.length} GROUPS`}
         </span>
       </div>
 
-      <div style={{ position: "relative", width: W, height: H, marginTop: 12 }}>
-        {rects.map((r) => {
-          const pct = (r.item.value / total) * 100;
-          const big = r.w > 70 && r.h > 44;
-          const mid = r.w > 44 && r.h > 28;
-          const dim = hover !== null && hover !== r.item.label;
-          return (
-            <div
-              key={r.item.label}
-              onMouseEnter={() => setHover(r.item.label)}
-              onMouseLeave={() => setHover(null)}
-              style={{
-                position: "absolute",
-                left: r.x + 1,
-                top: r.y + 1,
-                width: Math.max(0, r.w - 2),
-                height: Math.max(0, r.h - 2),
-                borderRadius: 6,
-                background: r.item.color,
-                opacity: dim ? 0.3 : 1,
-                transition: "opacity 0.15s ease",
-                color: "#fff",
-                padding: mid ? "6px 8px" : 0,
-                boxSizing: "border-box",
-                overflow: "hidden",
-                cursor: "default",
-              }}
-            >
-              {mid && (
-                <>
-                  <div style={{ fontSize: big ? 11.5 : 10, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                    {r.item.label}
-                  </div>
-                  <div style={{ fontSize: big ? 10.5 : 9.5, fontFamily: MONO, opacity: 0.85, fontVariantNumeric: "tabular-nums", marginTop: 1 }}>
-                    {pct.toFixed(0)}%
-                  </div>
-                </>
-              )}
-            </div>
-          );
-        })}
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{headline}</span>
+        <span style={{ fontSize: 13, color: t.ink2 }}>GB {group ? `in ${group.name}` : "in total"}</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 4, display: "flex", alignItems: "center", gap: 8 }}>
+        {group ? (
+          <button type="button" onClick={() => setOpen(null)} style={{ border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12, cursor: "pointer", padding: 0 }}>
+            ← All groups
+          </button>
+        ) : (
+          <span style={{ fontSize: 12, color: t.muted }}>Click a group to open it</span>
+        )}
       </div>
 
-      <div style={{ marginTop: 10, fontSize: 10.5, color: t.muted }}>
-        Area is proportional to monthly cost. Hover a tile for its share.
+      <div style={{ position: "relative", marginTop: 12, height: 220 }}>
+        {group ? (
+          <div style={{ display: "flex", gap: 4, height: "100%" }}>
+            {(group.children ?? []).map((child, i) => tile(child, Math.max(30, 62 - i * 10), i === 0, false))}
+          </div>
+        ) : (
+          <div style={{ display: "flex", gap: 4, height: "100%" }}>
+            {tile(GROUPS[0], shades[0], true, true)}
+            {tile(GROUPS[1], shades[1], false, true)}
+            <div style={{ flex: GROUPS[2].value + GROUPS[3].value + GROUPS[4].value, display: "flex", flexDirection: "column", gap: 4 }}>
+              <div style={{ flex: GROUPS[2].value, display: "flex" }}>{tile(GROUPS[2], shades[2], false, true)}</div>
+              <div style={{ flex: GROUPS[3].value + GROUPS[4].value, display: "flex", gap: 4 }}>
+                {tile(GROUPS[3], shades[3], false, true)}
+                {tile(GROUPS[4], shades[4], false, true)}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

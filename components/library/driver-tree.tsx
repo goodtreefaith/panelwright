@@ -3,161 +3,338 @@
 // Driver Tree — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/driver-tree.tsx and render <DriverTree />.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-
-type Node = { id: string; label: string; value: string; delta: number; op?: "×" | "+" | "−"; children?: Node[] };
-
-// Revenue = Traffic × Conversion × AOV; each decomposed further
-const TREE: Node = {
-  id: "rev",
-  label: "Revenue",
-  value: "$228.4k",
-  delta: 6.7,
-  children: [
-    {
-      id: "traffic",
-      label: "Sessions",
-      value: "52.0k",
-      delta: 4.1,
-      op: "×",
-      children: [
-        { id: "organic", label: "Organic", value: "14.3k", delta: 11.8 },
-        { id: "paid", label: "Paid + other", value: "37.7k", delta: 1.6, op: "+" },
-      ],
-    },
-    {
-      id: "conv",
-      label: "Conversion",
-      value: "3.4%",
-      delta: 1.9,
-      op: "×",
-      children: [
-        { id: "visit-signup", label: "Visit → signup", value: "6.1%", delta: 3.4 },
-        { id: "signup-paid", label: "Signup → paid", value: "55.7%", delta: -1.2, op: "×" },
-      ],
-    },
-    {
-      id: "aov",
-      label: "Avg order",
-      value: "$129",
-      delta: 0.6,
-      op: "×",
-      children: [
-        { id: "seats", label: "Seats / order", value: "4.2", delta: 2.4 },
-        { id: "price", label: "Price / seat", value: "$30.7", delta: -1.7, op: "×" },
-      ],
-    },
-  ],
-};
-
-export default function DriverTree({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [open, setOpen] = useState<string[]>(["traffic", "conv", "aov"]);
-  const [sel, setSel] = useState<string>("signup-paid");
-
-  const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
-
-  // find worst leaf
-  const leaves: Node[] = [];
-  const walk = (n: Node) => (n.children ? n.children.forEach(walk) : leaves.push(n));
-  walk(TREE);
-  const worst = leaves.reduce((a, b) => (b.delta < a.delta ? b : a), leaves[0]);
-
-  const deltaColor = (d: number) => (d >= 0 ? t.ok : t.bad);
-
-  const renderRow = (n: Node, depth: number) => {
-    const hasKids = Boolean(n.children && n.children.length);
-    const isOpen = open.includes(n.id);
-    const isSel = sel === n.id;
-    return (
-      <div key={n.id}>
-        <div style={{ display: "flex", alignItems: "center", marginLeft: depth * 18, position: "relative" }}>
-          {depth > 0 && (
-            <>
-              <span aria-hidden style={{ position: "absolute", left: -12, top: -12, height: 24, width: 1, background: t.line }} />
-              <span aria-hidden style={{ position: "absolute", left: -12, top: 12, width: 10, height: 1, background: t.line }} />
-            </>
-          )}
-          <button
-            aria-label={hasKids ? `${isOpen ? "Collapse" : "Expand"} ${n.label}` : `Select ${n.label}`}
-            onClick={() => {
-              setSel(n.id);
-              if (hasKids) toggle(n.id);
-            }}
-            style={{
-              all: "unset",
-              boxSizing: "border-box",
-              cursor: "pointer",
-              flex: 1,
-              minWidth: 0,
-              display: "flex",
-              alignItems: "center",
-              gap: 7,
-              padding: depth === 0 ? "9px 10px" : "6px 9px",
-              borderRadius: 8,
-              background: depth === 0 ? t.panel : isSel ? t.panel : "transparent",
-              border: `1px solid ${isSel ? t.accent : depth === 0 ? t.line : "transparent"}`,
-              transition: "background .12s ease",
-            }}
-          >
-            {n.op && (
-              <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted, width: 10, textAlign: "center" }}>{n.op}</span>
-            )}
-            <span style={{ fontSize: depth === 0 ? 12 : 11.5, fontWeight: depth <= 1 ? 600 : 450, color: depth <= 1 ? t.ink : t.ink2, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {n.label}
-              {hasKids && <span style={{ color: t.muted, fontFamily: MONO, fontSize: 9, marginLeft: 5 }}>{isOpen ? "▾" : "▸"}</span>}
-            </span>
-            <span style={{ fontFamily: MONO, fontSize: depth === 0 ? 14 : 11, fontWeight: 600, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{n.value}</span>
-            <span style={{ width: 46, textAlign: "right", fontFamily: MONO, fontSize: 10, color: deltaColor(n.delta), fontVariantNumeric: "tabular-nums" }}>
-              {n.delta >= 0 ? "▲" : "▼"} {Math.abs(n.delta).toFixed(1)}%
-            </span>
-          </button>
-        </div>
-        {hasKids && isOpen && <div style={{ display: "grid", gap: 4, marginTop: 4 }}>{n.children?.map((c) => renderRow(c, depth + 1))}</div>}
-      </div>
-    );
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const BASE_V = 12400;
+const BASE_C = 3.2;
+const BASE_A = 86;
+
+const CHANNELS = [
+  { id: "all", label: "All channels", detail: "3 channels", visitors: 12400 },
+  { id: "paid", label: "Paid", detail: "1 channel", visitors: 8200 },
+  { id: "organic", label: "Organic", detail: "2 channels", visitors: 4200 },
+] as const;
+
+function TickSlider({
+  min,
+  max,
+  value,
+  onChange,
+  tick,
+}: {
+  min: number;
+  max: number;
+  value: number;
+  onChange: (v: number) => void;
+  tick: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const pct = Math.min(1, Math.max(0, (value - min) / (max - min || 1)));
+  const setFrom = (clientX: number) => {
+    const box = ref.current?.getBoundingClientRect();
+    if (!box || box.width === 0) return;
+    const p = Math.min(1, Math.max(0, (clientX - box.left) / box.width));
+    onChange(min + p * (max - min));
+  };
+  return (
+    <div
+      ref={ref}
+      role="slider"
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={Math.round(value)}
+      tabIndex={0}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        setFrom(e.clientX);
+      }}
+      onPointerMove={(e) => {
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) setFrom(e.clientX);
+      }}
+      style={{ position: "relative", height: 18, cursor: "pointer", touchAction: "none" }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          top: 8,
+          height: 3,
+          backgroundImage: `repeating-linear-gradient(90deg, ${tick} 0 1px, transparent 1px 4px)`,
+        }}
+      />
+      <div
+        style={{
+          position: "absolute",
+          left: `calc(${pct * 100}% - 7px)`,
+          top: 2,
+          width: 14,
+          height: 14,
+          borderRadius: 999,
+          background: "#fff",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.45)",
+        }}
+      />
+    </div>
+  );
+}
+
+function delta(value: number, base: number) {
+  const p = ((value - base) / (base || 1)) * 100;
+  const rounded = Math.round(p);
+  if (rounded === 0) return "0%";
+  return `${rounded > 0 ? "+" : ""}${rounded}%`;
+}
+
+export default function DriverTree({
+  theme = "dark",
+  accent = { h: 258, s: 0.49, v: 0.9 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [visitors, setVisitors] = useState(BASE_V);
+  const [conv, setConv] = useState(BASE_C);
+  const [aov, setAov] = useState(BASE_A);
+  const [channel, setChannel] = useState<(typeof CHANNELS)[number]["id"]>("all");
+  const [menu, setMenu] = useState(false);
+
+  const revenue = visitors * (conv / 100) * aov;
+  const baseRev = BASE_V * (BASE_C / 100) * BASE_A;
+  const revDelta = ((revenue - baseRev) / (baseRev || 1)) * 100;
+  const atBase = Math.abs(revenue - baseRev) < 1;
+  const current = CHANNELS.find((c) => c.id === channel) ?? CHANNELS[0];
+  const mix = Math.round(visitors) === current.visitors ? current.detail : "Custom mix";
+
+  const reset = () => {
+    setVisitors(BASE_V);
+    setConv(BASE_C);
+    setAov(BASE_A);
+    setChannel("all");
+    setMenu(false);
+  };
+
+  const cards = [
+    {
+      key: "visitors",
+      title: "Visitors",
+      value: Math.round(visitors).toLocaleString(),
+      sub: mix,
+      change: delta(visitors, BASE_V),
+      up: visitors >= BASE_V,
+      slider: <TickSlider min={2000} max={22800} value={visitors} onChange={setVisitors} tick={t.lineStrong} />,
+    },
+    {
+      key: "conv",
+      title: "Conversion",
+      value: `${conv.toFixed(2)}%`,
+      sub: "of visitors buy",
+      change: delta(conv, BASE_C),
+      up: conv >= BASE_C,
+      slider: <TickSlider min={0} max={6.4} value={conv} onChange={setConv} tick={t.lineStrong} />,
+    },
+    {
+      key: "aov",
+      title: "Order value",
+      value: `$${aov.toFixed(2)}`,
+      sub: "per order",
+      change: delta(aov, BASE_A),
+      up: aov >= BASE_A,
+      slider: <TickSlider min={20} max={152} value={aov} onChange={setAov} tick={t.lineStrong} />,
+    },
+  ];
 
   return (
     <div
       style={{
-        width: 372,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Why did revenue move?</div>
-        <div style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: MONO }}>Nov vs Oct</div>
-      </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 70% at 50% -20%, ${t.accent}14, transparent 55%), radial-gradient(70% 36% at 50% 120%, ${t.accent}16, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
-      <div style={{ display: "grid", gap: 4, marginTop: 12 }}>{renderRow(TREE, 0)}</div>
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+            <rect x="3" y="3" width="6" height="6" rx="1" />
+            <rect x="15" y="3" width="6" height="6" rx="1" />
+            <rect x="9" y="15" width="6" height="6" rx="1" />
+            <path d="M6 9v3h6M12 12v3" fill="none" stroke={t.bg} strokeWidth="1.4" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Revenue drivers</span>
+          <button
+            type="button"
+            onClick={reset}
+            style={{
+              marginLeft: "auto",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              border: `1px solid ${t.line}`,
+              background: "transparent",
+              color: t.ink2,
+              borderRadius: 8,
+              padding: "3px 8px",
+              font: "inherit",
+              fontSize: 10.5,
+              cursor: "pointer",
+            }}
+          >
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M4 12a8 8 0 1 0 2-5" strokeLinecap="round" />
+              <path d="M4 4v5h5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Reset
+          </button>
+        </div>
 
-      <div style={{ display: "flex", marginTop: 13, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted }}>
-        <span>
-          Weakest driver: <b style={{ color: t.ink2, fontWeight: 550 }}>{worst.label}</b>
-        </span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, color: t.bad, fontVariantNumeric: "tabular-nums" }}>−{Math.abs(worst.delta).toFixed(1)}%</span>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
+          <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+            ${Math.round(revenue).toLocaleString()}
+          </span>
+          <span style={{ fontSize: 12, color: atBase ? t.muted : revDelta >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
+            {atBase ? "Baseline" : `${revDelta >= 0 ? "+" : ""}${revDelta.toFixed(1)}%`}
+          </span>
+        </div>
+        <div style={{ marginTop: 3, fontFamily: MONO, fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+          {Math.round(visitors).toLocaleString()} visitors × {conv.toFixed(2)}% × ${aov.toFixed(2)}
+        </div>
+
+        <div style={{ position: "relative", marginTop: 14, paddingLeft: 12 }}>
+          <div style={{ position: "absolute", left: 3, top: 16, bottom: 16, borderLeft: `1px dashed ${t.lineStrong}` }} />
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {cards.map((card) => (
+              <div key={card.key} style={{ borderRadius: 12, border: `1px solid ${t.line}`, background: t.dark ? "rgba(255,255,255,0.03)" : t.sunken, padding: "8px 10px 6px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 620 }}>{card.title}</span>
+                  {card.key === "visitors" && (
+                    <span style={{ position: "relative" }}>
+                      <button
+                        type="button"
+                        onClick={() => setMenu((v) => !v)}
+                        style={{
+                          border: `1px solid ${t.line}`,
+                          background: t.raised,
+                          color: t.ink2,
+                          borderRadius: 6,
+                          padding: "2px 6px",
+                          font: "inherit",
+                          fontSize: 10,
+                          cursor: "pointer",
+                        }}
+                      >
+                        By channel ▾
+                      </button>
+                      {menu && (
+                        <div
+                          style={{
+                            position: "absolute",
+                            top: 22,
+                            left: 0,
+                            zIndex: 2,
+                            background: t.raised,
+                            border: `1px solid ${t.lineStrong}`,
+                            borderRadius: 8,
+                            padding: 4,
+                            minWidth: 120,
+                            boxShadow: "0 10px 24px rgba(0,0,0,0.35)",
+                          }}
+                        >
+                          {CHANNELS.map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setChannel(c.id);
+                                setVisitors(c.visitors);
+                                setMenu(false);
+                              }}
+                              style={{
+                                display: "block",
+                                width: "100%",
+                                textAlign: "left",
+                                border: 0,
+                                borderRadius: 5,
+                                background: channel === c.id ? t.sunken : "transparent",
+                                color: t.ink,
+                                font: "inherit",
+                                fontSize: 11,
+                                padding: "5px 6px",
+                                cursor: "pointer",
+                              }}
+                            >
+                              {c.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </span>
+                  )}
+                  <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 13, fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>
+                    {card.value}
+                  </span>
+                </div>
+                <div style={{ fontSize: 10.5, color: t.muted, marginTop: 1 }}>{card.sub}</div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
+                  {card.slider}
+                  <span style={{ fontFamily: MONO, fontSize: 10, color: card.change === "0%" ? t.muted : card.up ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
+                    {card.change}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );

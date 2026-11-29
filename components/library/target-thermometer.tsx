@@ -3,138 +3,233 @@
 // Target Thermometer — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/target-thermometer.tsx and render <TargetThermometer />.
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+import { useState } from "react";
+
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const BASE = 162_000;
+const TARGET = 250_000;
+const DAYS_LEFT = 23;
+const MARKS = [
+  { label: "Stretch", value: 300_000 },
+  { label: "Target", value: 250_000 },
+  { label: "75%", value: 188_000 },
+  { label: "50%", value: 125_000 },
+  { label: "25%", value: 63_000 },
+];
+const DEALS = [
+  { name: "Globex", amount: 18_000 },
+  { name: "Initech", amount: 10_000 },
+  { name: "Umbrella", amount: 42_000 },
+  { name: "Hooli", amount: 6_000 },
+];
+
+function money(n: number) {
+  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
+  return `$${Math.round(n / 1000)}k`;
+}
 
 export default function TargetThermometer({
-  theme = "light",
-  value = 78,
-  target = 100,
+  theme = "dark",
+  accent = { h: 148, s: 0.73, v: 0.86 },
 }: {
   theme?: "light" | "dark";
-  value?: number;
-  target?: number;
+  accent?: Accent;
 }) {
-  const t = THEME[theme];
-  const pct = Math.min(100, (value / target) * 100);
-  const onTrack = pct >= 70;
-  const color = pct >= 100 ? t.ok : onTrack ? t.warn : t.bad;
+  const t = kit(theme, accent);
+  const [logged, setLogged] = useState<string[]>([]);
+  const booked = BASE + DEALS.filter((d) => logged.includes(d.name)).reduce((a, d) => a + d.amount, 0);
+  const pct = booked / TARGET;
+  const tube = 150;
 
-  const h = 168;
-  const w = 26;
-  const fillH = (pct / 100) * (h - 26);
+  function toggle(name: string) {
+    setLogged((cur) => (cur.includes(name) ? cur.filter((n) => n !== name) : [...cur, name]));
+  }
 
   return (
     <div
       style={{
-        width: 310,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
-        display: "flex",
-        gap: 16,
-        alignItems: "center",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ position: "relative", flexShrink: 0 }}>
-        <svg width={w + 12} height={h}>
-          {/* bulb */}
-          <circle cx={(w + 12) / 2} cy={h - 16} r="16" fill={color} opacity="0.92" />
-          <circle cx={(w + 12) / 2} cy={h - 16} r="9" fill={t.bg} opacity="0.22" />
-          {/* tube */}
-          <rect x={1} y="8" width={w} height={h - 32} rx={w / 2} fill={t.panel} stroke={t.line} />
-          <rect
-            x={1}
-            y={h - 20 - fillH}
-            width={w}
-            height={fillH + 12}
-            rx={w / 2}
-            fill={color}
-            style={{ transition: "y .6s cubic-bezier(.2,.9,.2,1), height .6s cubic-bezier(.2,.9,.2,1)" }}
-          />
-          {/* scale ticks */}
-          {[0, 25, 50, 75, 100].map((p) => {
-            const y = 8 + (1 - p / 100) * (h - 46);
-            return (
-              <g key={p}>
-                <line x1={w + 4} y1={y} x2={w + 10} y2={y} stroke={t.line} />
-                <text
-                  x={w + 13}
-                  y={y + 3}
-                  fontSize="7.5"
-                  fontFamily="ui-monospace, monospace"
-                  fill={t.muted}
-                >
-                  {p}
-                </text>
-              </g>
-            );
-          })}
+      <div
+        aria-hidden
+        style={{
+          position: "absolute",
+          inset: 0,
+          background: `radial-gradient(70% 40% at 18% 78%, ${t.accent}33, transparent 60%)`,
+          pointerEvents: "none",
+        }}
+      />
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M10 14a4 4 0 1 0 4 0V5a2 2 0 1 0-4 0v9z" />
         </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Q4 bookings</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+          {DAYS_LEFT} DAYS LEFT
+        </span>
       </div>
 
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          Quarterly target
-        </div>
-        <div style={{ display: "flex", alignItems: "baseline", gap: 5, marginTop: 3 }}>
-          <span style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.035em", fontVariantNumeric: "tabular-nums" }}>
-            {value}
-          </span>
-          <span style={{ fontSize: 12, color: t.muted }}>/ {target}</span>
-        </div>
-        <div
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 4,
-            marginTop: 6,
-            fontSize: 9.5,
-            fontFamily: "ui-monospace, monospace",
-            color,
-            border: `1px solid ${color}55`,
-            background: `${color}12`,
-            borderRadius: 4,
-            padding: "2px 6px",
-          }}
-        >
-          {onTrack ? "on track" : "behind pace"} · {pct.toFixed(0)}%
+      <div style={{ position: "relative", display: "grid", gridTemplateColumns: "36px 1fr", gap: 12, marginTop: 12 }}>
+        <div style={{ position: "relative", height: tube + 28 }}>
+          {[0.25, 0.5, 0.75, 1].map((mark) => (
+            <span
+              key={mark}
+              style={{
+                position: "absolute",
+                left: 0,
+                bottom: 22 + mark * tube,
+                width: 8,
+                height: 1,
+                background: t.lineStrong,
+              }}
+            />
+          ))}
+          <div
+            style={{
+              position: "absolute",
+              left: 14,
+              bottom: 18,
+              width: 14,
+              height: tube,
+              borderRadius: 8,
+              background: t.sunken,
+              border: `1px solid ${t.line}`,
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: `${Math.min(100, pct * 100)}%`,
+                background: `linear-gradient(to top, ${t.accent}, ${t.accentSoft})`,
+                boxShadow: t.accentGlow,
+              }}
+            />
+          </div>
+          <div
+            style={{
+              position: "absolute",
+              left: 7,
+              bottom: 0,
+              width: 28,
+              height: 28,
+              borderRadius: 99,
+              background: t.accent,
+              boxShadow: t.accentGlow,
+            }}
+          />
         </div>
 
-        <div style={{ marginTop: 14, display: "grid", gap: 6, fontSize: 10.5 }}>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ color: t.muted }}>Closed</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>{value}</span>
+        <div>
+          <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+            {money(booked)}
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ color: t.muted }}>Remaining</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>{Math.max(0, target - value)}</span>
+          <div style={{ marginTop: 2, fontSize: 12, color: t.ink2 }}>
+            {Math.round(pct * 100)}% of {money(TARGET)}
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ color: t.muted }}>Days left</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>23</span>
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between" }}>
-            <span style={{ color: t.muted }}>Needed / day</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>
-              {((target - value) / 23).toFixed(1)}
-            </span>
+          <div style={{ display: "flex", flexDirection: "column", gap: 7, marginTop: 12 }}>
+            {MARKS.map((mark) => {
+              const hit = booked >= mark.value;
+              return (
+                <div key={mark.label} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span
+                    style={{
+                      width: 14,
+                      height: 14,
+                      borderRadius: 99,
+                      border: `1.5px solid ${hit ? t.accent : t.lineStrong}`,
+                      background: hit ? t.accent : "transparent",
+                      color: "#101010",
+                      fontSize: 9,
+                      display: "grid",
+                      placeItems: "center",
+                      fontWeight: 700,
+                    }}
+                  >
+                    {hit ? "✓" : ""}
+                  </span>
+                  <span style={{ fontSize: 12.5, fontWeight: hit ? 650 : 450, color: hit ? t.ink : t.muted }}>{mark.label}</span>
+                  <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: hit ? t.ink : t.muted }}>
+                    {money(mark.value)}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 14, fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+        LOG A CLOSED DEAL
+      </div>
+      <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+        {DEALS.map((deal) => {
+          const on = logged.includes(deal.name);
+          return (
+            <button
+              key={deal.name}
+              type="button"
+              aria-pressed={on}
+              onClick={() => toggle(deal.name)}
+              style={{
+                border: `1px solid ${on ? t.accent : t.line}`,
+                borderRadius: 8,
+                background: on ? t.accentSoft : t.raised,
+                color: on ? t.accent : t.ink2,
+                font: "inherit",
+                fontSize: 11,
+                padding: "5px 8px",
+                cursor: "pointer",
+              }}
+            >
+              {on ? "✓" : "+"} {deal.name} {money(deal.amount)}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

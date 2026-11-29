@@ -3,186 +3,241 @@
 // API Health — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/api-health.tsx and render <ApiHealth />.
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+import { useMemo, useState } from "react";
 
-type Row = {
-  name: string;
-  method: string;
-  p50: number;
-  p99: number;
-  uptime: number;
-  status: "ok" | "warn" | "down";
-  spark: number[];
-};
+type Accent = { h: number; s: number; v: number };
 
-const ROWS: Row[] = [
-  { name: "/v1/chat/completions", method: "POST", p50: 412, p99: 1280, uptime: 99.98, status: "ok", spark: [8, 9, 7, 10, 9, 11, 8, 9, 10, 9, 8, 9] },
-  { name: "/v1/embeddings", method: "POST", p50: 88, p99: 240, uptime: 99.99, status: "ok", spark: [6, 6, 7, 6, 5, 6, 7, 6, 6, 7, 6, 6] },
-  { name: "/v1/files", method: "GET", p50: 134, p99: 610, uptime: 99.71, status: "warn", spark: [5, 6, 7, 9, 12, 18, 22, 16, 11, 9, 8, 7] },
-  { name: "/v1/batches", method: "POST", p50: 220, p99: 940, uptime: 99.4, status: "ok", spark: [7, 8, 7, 6, 7, 8, 9, 8, 7, 8, 7, 7] },
-  { name: "/v1/models", method: "GET", p50: 41, p99: 96, uptime: 100, status: "ok", spark: [4, 4, 4, 5, 4, 4, 4, 4, 5, 4, 4, 4] },
-  { name: "/v1/webhooks/retry", method: "PUT", p50: 640, p99: 2400, uptime: 98.2, status: "down", spark: [9, 12, 18, 26, 34, 41, 38, 30, 24, 20, 18, 17] },
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const ENDPOINTS = [
+  { path: "/v1/chat", base: 210 },
+  { path: "/v1/embed", base: 50 },
+  { path: "/v1/files", base: 99 },
+  { path: "/auth/token", base: 39 },
 ];
+const CHECKS = 30;
 
-const colorOf = (t: (typeof THEME)["light"], s: Row["status"]) =>
-  s === "ok" ? t.ok : s === "warn" ? t.warn : t.bad;
+function rnd(n: number) {
+  const x = Math.sin(n * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
 
-export default function ApiHealth({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const overall = ROWS.filter((r) => r.status !== "ok").length === 0;
+type Check = { ms: number; ok: boolean };
+
+function series(ep: number, seed: number, incident: boolean): Check[] {
+  const { base } = ENDPOINTS[ep];
+  return Array.from({ length: CHECKS }, (_, i) => {
+    const r = rnd(ep * 101 + i * 7 + seed * 31);
+    const bumpy = ep === 2 && i === 18;
+    const hit = incident && ep === 0 && i > CHECKS - 12;
+    const flaky = hit && rnd(i + seed) > 0.55;
+    const ms = Math.round(base * (0.82 + r * 0.36) * (hit ? 4.2 : 1) * (bumpy ? 2.4 : 1));
+    return { ms, ok: !(bumpy || flaky) };
+  });
+}
+
+export default function ApiHealth({
+  theme = "dark",
+  accent = { h: 17, s: 0.74, v: 0.84 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [incident, setIncident] = useState(false);
+  const [seeds, setSeeds] = useState([0, 0, 0, 0]);
+
+  const data = useMemo(() => ENDPOINTS.map((_, i) => series(i, seeds[i], incident)), [seeds, incident]);
+
+  const all = data.flat();
+  const uptime = (all.filter((c) => c.ok).length / (all.length || 1)) * 100;
+  const degraded = incident || uptime < 99.5;
 
   return (
     <div
       style={{
-        width: 380,
+        width: 352,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
+        padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-        fontSize: 12,
-        overflow: "hidden",
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div
-        style={{
-          padding: "13px 15px",
-          borderBottom: `1px solid ${t.line}`,
-          display: "flex",
-          alignItems: "center",
-          gap: 9,
-          background: t.panel,
-        }}
-      >
-        <span
+      {t.dark && (
+        <div
+          aria-hidden
           style={{
-            width: 7,
-            height: 7,
-            borderRadius: 999,
-            background: overall ? t.ok : t.warn,
-            boxShadow: `0 0 0 3px ${overall ? t.ok : t.warn}22`,
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`,
+            pointerEvents: "none",
           }}
         />
-        <span style={{ fontWeight: 600, fontSize: 13 }}>API health</span>
-        <span style={{ color: t.muted, fontSize: 10.5, fontFamily: "ui-monospace, monospace" }}>
-          last 24h
-        </span>
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M3 12h4l2-5 4 10 2-5h6" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>API health</span>
         <span
           style={{
             marginLeft: "auto",
-            fontFamily: "ui-monospace, monospace",
-            fontSize: 10.5,
-            color: t.muted,
+            padding: "3px 8px",
+            borderRadius: 7,
+            fontSize: 9.5,
+            fontWeight: 600,
+            color: degraded ? t.warn : t.ok,
+            background: `${degraded ? t.warn : t.ok}1f`,
+            border: `1px solid ${degraded ? t.warn : t.ok}44`,
           }}
         >
-          6 endpoints
+          {degraded ? "Degraded" : "Operational"}
         </span>
       </div>
 
-      <div style={{ padding: "4px 0" }}>
-        {ROWS.map((r) => (
-          <div
-            key={r.name}
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 58px 54px 46px",
-              alignItems: "center",
-              gap: 8,
-              padding: "8px 15px",
-              borderTop: `1px solid ${t.line}`,
-            }}
-          >
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <span
-                  style={{
-                    fontFamily: "ui-monospace, monospace",
-                    fontSize: 9,
-                    color: t.muted,
-                    border: `1px solid ${t.line}`,
-                    borderRadius: 3,
-                    padding: "0 3px",
-                  }}
-                >
-                  {r.method}
+      <div style={{ position: "relative", marginTop: 14, display: "flex", alignItems: "baseline", gap: 6 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          {uptime.toFixed(2)}%
+        </span>
+        <span style={{ fontSize: 10.5, color: t.ink2 }}>uptime</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 6, display: "flex", alignItems: "center", gap: 6, fontSize: 9.5, color: t.ink2 }}>
+        <span style={{ width: 6, height: 6, borderRadius: 3, background: degraded ? t.warn : t.ok, boxShadow: `0 0 8px ${degraded ? t.warn : t.ok}` }} />
+        4 endpoints · {CHECKS} checks · every 1.2 s
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10 }}>
+        {ENDPOINTS.map((e, i) => {
+          const d = data[i];
+          const last = d[d.length - 1];
+          const pct = (d.filter((c) => c.ok).length / (d.length || 1)) * 100;
+          const maxMs = Math.max(...d.map((c) => c.ms)) || 1;
+          const slow = last.ms > e.base * 2;
+          return (
+            <div key={e.path} style={{ padding: "9px 0", borderTop: i ? `1px solid ${t.line}` : "none" }}>
+              <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+                <span style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600 }}>{e.path}</span>
+                <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: slow ? t.warn : t.ink }}>
+                  {last.ms}
                 </span>
-                <span
-                  style={{
-                    fontSize: 11.5,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
+                <span style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>ms</span>
+                <button
+                  aria-label={`Re-run checks for ${e.path}`}
+                  onClick={() => setSeeds((s) => s.map((v, k) => (k === i ? v + 1 : v)))}
+                  style={{ border: 0, background: "transparent", padding: 2, cursor: "pointer", display: "grid", placeItems: "center" }}
                 >
-                  {r.name}
-                </span>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={t.muted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 12a9 9 0 1 1-3-6.7" />
+                    <path d="M21 4v5h-5" />
+                  </svg>
+                </button>
               </div>
-              <div style={{ color: t.muted, fontFamily: "ui-monospace, monospace", fontSize: 9.5, marginTop: 2 }}>
-                p50 {r.p50}ms · p99 {r.p99}ms
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 8, marginTop: 7 }}>
+                <div style={{ flex: 1, display: "flex", alignItems: "flex-end", gap: 1.5, height: 14 }}>
+                  {d.map((c, k) => (
+                    <div
+                      key={k}
+                      style={{
+                        flex: 1,
+                        height: `${Math.max(55, (c.ms / maxMs) * 100)}%`,
+                        borderRadius: 1.5,
+                        background: c.ok ? t.ok : t.bad,
+                        opacity: c.ok ? (k === d.length - 1 ? 1 : 0.55) : 1,
+                        boxShadow: c.ok && k === d.length - 1 ? `0 0 6px ${t.ok}88` : c.ok ? "none" : `0 0 6px ${t.bad}88`,
+                      }}
+                    />
+                  ))}
+                </div>
+                <span style={{ width: 34, textAlign: "right", fontFamily: MONO, fontSize: 9, color: pct < 100 ? t.accent : t.muted, fontVariantNumeric: "tabular-nums" }}>
+                  {pct.toFixed(1)}%
+                </span>
               </div>
             </div>
+          );
+        })}
+      </div>
 
-            <Spark values={r.spark} color={colorOf(t, r.status)} />
-
-            <span
-              style={{
-                fontFamily: "ui-monospace, monospace",
-                fontSize: 10.5,
-                color: r.status === "ok" ? t.ink2 : colorOf(t, r.status),
-                textAlign: "right",
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {r.uptime.toFixed(2)}%
-            </span>
-
-            <span
-              style={{
-                fontSize: 9.5,
-                textAlign: "right",
-                fontFamily: "ui-monospace, monospace",
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-                color: colorOf(t, r.status),
-              }}
-            >
-              {r.status === "ok" ? "ok" : r.status === "warn" ? "degr" : "down"}
-            </span>
-          </div>
-        ))}
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          marginTop: 4,
+          paddingTop: 12,
+          borderTop: `1px solid ${t.line}`,
+        }}
+      >
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 10.5, fontWeight: 600 }}>Simulate an incident</div>
+          <div style={{ fontSize: 9, color: t.muted, marginTop: 2 }}>Makes /v1/chat slow and flaky</div>
+        </div>
+        <button
+          role="switch"
+          aria-checked={incident}
+          aria-label="Simulate an incident"
+          onClick={() => setIncident((v) => !v)}
+          style={{
+            position: "relative",
+            width: 36,
+            height: 20,
+            borderRadius: 10,
+            border: `1px solid ${t.line}`,
+            background: incident ? t.accent : t.raised,
+            cursor: "pointer",
+            padding: 0,
+            boxShadow: incident ? t.accentGlow : "none",
+            transition: "background .16s ease",
+          }}
+        >
+          <span
+            style={{
+              position: "absolute",
+              top: 2,
+              left: incident ? 18 : 2,
+              width: 14,
+              height: 14,
+              borderRadius: 7,
+              background: "#f5f5f4",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.4)",
+              transition: "left .16s ease",
+            }}
+          />
+        </button>
       </div>
     </div>
-  );
-}
-
-function Spark({ values, color }: { values: number[]; color: string }) {
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  const w = 58;
-  const h = 18;
-  const pts = values
-    .map((v, i) => {
-      const x = (i / (values.length - 1)) * w;
-      const y = h - ((v - min) / (max - min || 1)) * (h - 2) - 1;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
-
-  return (
-    <svg width={w} height={h} style={{ display: "block" }}>
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }

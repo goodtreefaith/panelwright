@@ -13,12 +13,11 @@ const ThemeCtx = createContext<{ theme: Theme; toggle: () => void; set: (t: Them
 export const useTheme = () => useContext(ThemeCtx);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
     const saved = localStorage.getItem("supply-theme") as Theme | null;
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    setTheme(saved ?? (prefersDark ? "dark" : "light"));
+    setTheme(saved === "light" ? "light" : "dark");
   }, []);
 
   const set = useCallback((t: Theme) => {

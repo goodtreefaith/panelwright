@@ -5,120 +5,209 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
-const DAYS: string[] = ["M", "T", "W", "T", "F", "S", "S"];
-const BEST = 21;
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-export default function StreakTracker({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [week, setWeek] = useState<boolean[]>([true, true, true, true, false, false, false]);
-  const today = 4;
-  const current = 12 + week.slice(0, today + 1).filter(Boolean).length - 4;
-  const doneCount = week.filter(Boolean).length;
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-  const checkIn = () => setWeek((w) => w.map((d, i) => (i === today ? true : d)));
-  const reset = () => setWeek([true, true, true, true, false, false, false]);
-  const checkedToday = week[today];
+// 0 empty, 1-4 heat, 5 today, 6 frozen
+const GRID = [
+  1, 0, 2, 0, 0, 1, 0,
+  3, 0, 1, 4, 0, 1, 2,
+  0, 2, 0, 0, 3, 0, 1,
+  1, 0, 4, 1, 0, 2, 0,
+  0, 1, 0, 2, 0, 3, 1,
+  0, 0, 1, 0, 2, 0, 5,
+];
+
+export default function StreakTracker({
+  theme = "dark",
+  accent = { h: 18, s: 0.86, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const on = t.dark ? "#1a0c06" : "#fff";
+  const [cells, setCells] = useState(GRID);
+  const [days, setDays] = useState(9);
+  const [best, setBest] = useState(9);
+  const [freezes, setFreezes] = useState(2);
+  const checked = cells[cells.length - 1] === 4;
+  const frozen = cells[cells.length - 1] === 6;
+
+  const checkIn = () => {
+    if (checked) return;
+    const next = days + 1;
+    setDays(next);
+    setBest((b) => Math.max(b, next));
+    setCells((rows) => rows.map((c, i) => (i === rows.length - 1 ? 4 : c)));
+  };
+
+  const freeze = () => {
+    if (freezes <= 0 || checked || frozen) return;
+    setFreezes((n) => n - 1);
+    setCells((rows) => rows.map((c, i) => (i === rows.length - 1 ? 6 : c)));
+  };
+
+  const tone = (v: number) => {
+    if (v <= 0) return t.dark ? "#2a2a2a" : "#ececeb";
+    if (v === 1) return t.accentSoft;
+    if (v === 2) return t.accent;
+    return t.accent;
+  };
+
+  const opacity = (v: number) => (v <= 1 ? 1 : v === 2 ? 0.55 : v === 3 ? 0.78 : 1);
 
   return (
     <div
       style={{
-        width: 330,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Daily streak</span>
-        <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{doneCount}/7 this week</span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(80% 40% at 30% 0%, ${t.accent}16, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <Flame color={t.accent} size={14} />
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Streak</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>BEST {best}</span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "flex-end", gap: 10, marginTop: 10 }}>
-        <span style={{ fontSize: 44, lineHeight: 0.9, animation: checkedToday ? "stflame 1.8s ease-in-out infinite" : "none", filter: checkedToday ? "none" : "grayscale(1)", opacity: checkedToday ? 1 : 0.5 }}>🔥</span>
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, marginTop: 12 }}>
+        <span style={{ filter: `drop-shadow(0 0 8px ${t.accent}88)` }}>
+          <Flame color={t.accent} size={28} />
+        </span>
         <div>
-          <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 0.95, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{current}</div>
-          <div style={{ fontSize: 11, color: t.ink2, marginTop: 3 }}>day streak</div>
-        </div>
-        <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Best</div>
-          <div style={{ fontSize: 16, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ink2 }}>{BEST}</div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
+            <span style={{ fontFamily: MONO, fontSize: 32, fontWeight: 600, letterSpacing: "-0.04em", lineHeight: 1, fontVariantNumeric: "tabular-nums" }}>{days}</span>
+            <span style={{ fontSize: 16, color: t.ink2 }}>days</span>
+          </div>
+          <div style={{ marginTop: 3, fontSize: 11.5, color: t.muted }}>{checked ? "Checked in today" : "Check in to keep it going"}</div>
         </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 16 }}>
-        {DAYS.map((d, i) => {
-          const done = week[i];
-          const isToday = i === today;
+      <div style={{ position: "relative", marginTop: 14, display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 6 }}>
+        {cells.map((v, i) => {
+          const today = i === cells.length - 1 && (v === 5 || v === 6);
+          const hot = v === 4;
           return (
-            <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 5 }}>
-              <span
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 999,
-                  display: "grid",
-                  placeItems: "center",
-                  background: done ? t.warn : "transparent",
-                  border: `1.5px ${done ? "solid" : isToday ? "dashed" : "solid"} ${done ? t.warn : isToday ? t.warn : t.line}`,
-                  color: done ? "#fff" : t.muted,
-                  fontSize: 12,
-                  fontWeight: 700,
-                  transition: "all 0.2s",
-                  boxShadow: isToday && !done ? `0 0 0 3px ${t.warn}22` : "none",
-                }}
-              >
-                {done ? "✓" : ""}
-              </span>
-              <span style={{ fontSize: 10, fontFamily: MONO, color: isToday ? t.ink : t.muted, fontWeight: isToday ? 700 : 400 }}>{d}</span>
+            <div
+              key={i}
+              style={{
+                aspectRatio: "1",
+                borderRadius: 4,
+                background: v === 5 ? "transparent" : v === 6 ? t.raised : tone(v),
+                opacity: v === 5 || v === 6 ? 1 : opacity(v),
+                border: today || v === 5 ? `1.5px solid ${t.accent}` : "1px solid transparent",
+                boxShadow: hot ? t.accentGlow : "none",
+                display: "grid",
+                placeItems: "center",
+              }}
+            >
+              {(v === 5 || today) && <span style={{ width: 4, height: 4, borderRadius: "50%", background: t.accent }} />}
+              {v === 6 && <span style={{ width: 5, height: 5, borderRadius: "50%", background: t.ink2 }} />}
             </div>
           );
         })}
       </div>
 
-      <div style={{ height: 3, borderRadius: 999, background: t.line, marginTop: 14, overflow: "hidden" }}>
-        <div style={{ width: `${Math.min(100, (current / BEST) * 100)}%`, height: "100%", background: t.warn, transition: "width 0.3s" }} />
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 4, marginTop: 10, color: t.muted, fontSize: 10 }}>
+        Less
+        {[0, 1, 2, 3, 4].map((v) => (
+          <span key={v} style={{ width: 10, height: 10, borderRadius: 2, background: tone(v), opacity: opacity(v) }} />
+        ))}
+        More
       </div>
-      <div style={{ fontSize: 10, color: t.muted, marginTop: 5, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{Math.max(0, BEST - current + 1)} days to beat your best</div>
 
-      <button
-        onClick={checkedToday ? reset : checkIn}
-        aria-label={checkedToday ? "Reset week" : "Check in for today"}
-        style={{
-          marginTop: 12,
-          width: "100%",
-          height: 34,
-          borderRadius: 8,
-          border: checkedToday ? `1px solid ${t.line}` : 0,
-          background: checkedToday ? "transparent" : t.ink,
-          color: checkedToday ? t.ink2 : t.bg,
-          fontSize: 11.5,
-          fontWeight: 550,
-          fontFamily: "inherit",
-          cursor: "pointer",
-        }}
-      >
-        {checkedToday ? "Checked in ✓ · reset demo" : "Check in for today"}
-      </button>
-      <style>{`@keyframes stflame{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.08) rotate(2deg)}}`}</style>
+      <div style={{ position: "relative", display: "flex", gap: 8, marginTop: 12 }}>
+        <button
+          onClick={checkIn}
+          disabled={checked}
+          style={{
+            flex: 1.4,
+            border: 0,
+            borderRadius: 8,
+            background: checked ? t.raised : t.accent,
+            color: checked ? t.ink2 : on,
+            font: "inherit",
+            fontSize: 12.5,
+            fontWeight: 700,
+            padding: "10px 8px",
+            cursor: checked ? "default" : "pointer",
+            boxShadow: checked ? "none" : t.accentGlow,
+            display: "inline-flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          <Flame color={checked ? t.ink2 : on} size={12} />
+          {checked ? "Checked in" : "Check in today"}
+        </button>
+        <button
+          onClick={freeze}
+          disabled={freezes <= 0 || checked}
+          style={{
+            flex: 0.9,
+            borderRadius: 8,
+            border: `1px solid ${t.line}`,
+            background: "transparent",
+            color: frozen ? t.accent : t.ink,
+            font: "inherit",
+            fontSize: 12,
+            fontWeight: 650,
+            padding: "10px 8px",
+            cursor: freezes > 0 && !checked ? "pointer" : "default",
+          }}
+        >
+          {frozen ? "Frozen" : `Freeze · ${freezes}`}
+        </button>
+      </div>
     </div>
+  );
+}
+
+function Flame({ color, size }: { color: string; size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={color} aria-hidden>
+      <path d="M12 2s5 5 5 10a5 5 0 0 1-10 0c0-2 1.6-3.2 1.6-5.2C10.5 8 12 10 12 10s1.4-3 0-8z" />
+    </svg>
   );
 }

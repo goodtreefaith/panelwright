@@ -3,184 +3,131 @@
 // Promo Cards — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/promo-cards.tsx and render <PromoCards />.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const PROMOS = [
-  {
-    eyebrow: "Limited · ends Friday",
-    title: "Two months free on annual",
-    body: "Switch to yearly billing and keep the same seats. No migration, no downtime.",
-    cta: "Upgrade to annual",
-  },
-  {
-    eyebrow: "New feature",
-    title: "Agent traces are here",
-    body: "See every step your AI agent takes, with token counts and tool calls inline.",
-    cta: "Try it in beta",
-  },
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+type Card = { id: string; title: string; body: string; cta: string; primary: boolean; icon: "live" | "spark" | "grid" | "rocket" };
+
+const CARDS: Card[] = [
+  { id: "live", icon: "live", title: "Live workshop starting", body: "Join 1,200 makers building a dashboard from scratch in 45 minutes.", cta: "Join now", primary: true },
+  { id: "smart", icon: "spark", title: "Smart suggestions ready", body: "We found 3 layout tweaks that could lift conversion by about 8%.", cta: "Review", primary: false },
+  { id: "templates", icon: "grid", title: "3 new templates", body: "", cta: "", primary: false },
+  { id: "version", icon: "rocket", title: "Version 2.4 released", body: "", cta: "View changelog", primary: false },
 ];
 
-export default function PromoCards({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [i, setI] = useState(0);
-  const [closed, setClosed] = useState(false);
-  const p = PROMOS[i];
-
-  if (closed) {
-    return (
-      <div
-        style={{
-          width: 336,
-          padding: 22,
-          border: `1px dashed ${t.line}`,
-          borderRadius: 14,
-          textAlign: "center",
-          color: t.muted,
-          fontSize: 11.5,
-          fontFamily: "ui-monospace, monospace",
-          boxSizing: "border-box",
-        }}
-      >
-        promo dismissed ·{" "}
-        <button
-          onClick={() => setClosed(false)}
-          style={{ border: 0, background: "transparent", color: t.accent, cursor: "pointer", font: "inherit" }}
-        >
-          show again
-        </button>
-      </div>
-    );
-  }
+export default function PromoCards({
+  theme = "dark",
+  accent = { h: 41, s: 0.85, v: 0.99 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [gone, setGone] = useState<string[]>([]);
+  const [acted, setActed] = useState<string[]>([]);
+  const onInk = t.dark ? "#141414" : "#ffffff";
+  const left = CARDS.filter((c) => !gone.includes(c.id));
 
   return (
-    <div style={{ width: 336, fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif', boxSizing: "border-box" }}>
-      <div
-        key={i}
-        style={{
-          position: "relative",
-          background: `linear-gradient(140deg, ${t.panel}, ${t.bg})`,
-          border: `1px solid ${t.line}`,
-          borderRadius: 14,
-          padding: 16,
-          overflow: "hidden",
-          animation: "pin 0.3s ease",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            right: -34,
-            top: -34,
-            width: 108,
-            height: 108,
-            borderRadius: 999,
-            background: t.accent,
-            opacity: 0.09,
-          }}
-        />
-        <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-          <span
-            style={{
-              fontSize: 9,
-              fontFamily: "ui-monospace, monospace",
-              textTransform: "uppercase",
-              letterSpacing: "0.1em",
-              color: t.accent,
-              border: `1px solid ${t.accent}44`,
-              background: `${t.accent}12`,
-              borderRadius: 4,
-              padding: "2px 6px",
-            }}
-          >
-            {p.eyebrow}
-          </span>
-          <button
-            onClick={() => setClosed(true)}
-            aria-label="Dismiss promo"
-            style={{
-              marginLeft: "auto",
-              border: 0,
-              background: "transparent",
-              color: t.muted,
-              fontSize: 13,
-              cursor: "pointer",
-              lineHeight: 1,
-            }}
-          >
-            ×
-          </button>
-        </div>
-
-        <div style={{ fontSize: 16.5, fontWeight: 600, letterSpacing: "-0.02em", color: t.ink, marginTop: 10, lineHeight: 1.2 }}>
-          {p.title}
-        </div>
-        <div style={{ fontSize: 11.5, color: t.ink2, marginTop: 5, lineHeight: 1.5 }}>{p.body}</div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 13 }}>
-          <button
-            style={{
-              border: 0,
-              background: t.ink,
-              color: t.bg,
-              borderRadius: 7,
-              padding: "7px 13px",
-              fontSize: 11.5,
-              fontWeight: 550,
-              font: "inherit",
-              cursor: "pointer",
-            }}
-          >
-            {p.cta}
-          </button>
-          <button
-            onClick={() => setI((x) => (x + 1) % PROMOS.length)}
-            style={{
-              border: 0,
-              background: "transparent",
-              color: t.muted,
-              fontSize: 10.5,
-              fontFamily: "ui-monospace, monospace",
-              cursor: "pointer",
-            }}
-          >
-            next →
-          </button>
-        </div>
+    <div
+      style={{
+        width: 360,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 20,
+        padding: 12,
+        color: t.ink,
+        fontFamily: SANS,
+        boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+      }}
+    >
+      <div style={{ display: "grid", gap: 8 }}>
+        {left.length === 0 && <div style={{ padding: 18, textAlign: "center", fontSize: 12, color: t.muted }}>You&apos;re all caught up.</div>}
+        {left.map((c) => {
+          const did = acted.includes(c.id);
+          return (
+            <div key={c.id} style={{ position: "relative", overflow: "hidden", borderRadius: 16, border: `1px solid ${t.line}`, background: t.dark ? "#1c1c1c" : t.sunken, padding: "12px 12px 14px" }}>
+              <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 28, background: `linear-gradient(180deg, transparent, hsl(${accent.h} ${accent.s * 100}% 50% / 0.16))`, pointerEvents: "none" }} />
+              <div style={{ display: "flex", gap: 8, alignItems: "flex-start", position: "relative" }}>
+                <span style={{ width: 22, height: 22, borderRadius: 99, display: "grid", placeItems: "center", background: t.accentSoft, flex: "none" }}>
+                  <Icon name={c.icon} color={t.accent} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 650, letterSpacing: "-0.01em" }}>{c.title}</div>
+                  {c.body && <div style={{ marginTop: 3, fontSize: 11.5, lineHeight: 1.4, color: t.ink2 }}>{c.body}</div>}
+                  {c.cta && (
+                    <button
+                      type="button"
+                      onClick={() => setActed((xs) => (xs.includes(c.id) ? xs : [...xs, c.id]))}
+                      style={{
+                        marginTop: 8,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        borderRadius: 99,
+                        border: c.primary ? "none" : `1px solid ${t.lineStrong}`,
+                        background: c.primary ? t.accent : t.raised,
+                        color: c.primary ? onInk : t.ink,
+                        font: "inherit",
+                        fontSize: 11.5,
+                        fontWeight: 650,
+                        padding: "5px 10px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {c.primary && <span style={{ width: 6, height: 6, borderRadius: 99, background: onInk }} />}
+                      {did ? (c.primary ? "You're in" : "Opened") : c.cta}
+                    </button>
+                  )}
+                </div>
+                <button type="button" aria-label="Dismiss" onClick={() => setGone((xs) => [...xs, c.id])} style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 2 }}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+              </div>
+            </div>
+          );
+        })}
       </div>
-
-      <div style={{ display: "flex", gap: 4, marginTop: 9, justifyContent: "center" }}>
-        {PROMOS.map((_, idx) => (
-          <button
-            key={idx}
-            onClick={() => setI(idx)}
-            aria-label={`Promo ${idx + 1}`}
-            style={{
-              width: 18,
-              height: 3,
-              borderRadius: 999,
-              border: 0,
-              background: idx === i ? t.ink : t.line,
-              cursor: "pointer",
-              padding: 0,
-            }}
-          />
-        ))}
-      </div>
-
-      <style>{`@keyframes pin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}`}</style>
     </div>
   );
+}
+
+function Icon({ name, color }: { name: Card["icon"]; color: string }) {
+  const common = { width: 12, height: 12, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  const paths: Record<Card["icon"], ReactNode> = {
+    live: (<><path d="M5 9a7 7 0 0 1 0 6" /><path d="M8.5 10.5a3.5 3.5 0 0 1 0 3" /><circle cx="14" cy="12" r="1.2" fill={color} stroke="none" /></>),
+    spark: <path d="M12 3l1.6 5.2L19 10l-5.4 1.8L12 17l-1.6-5.2L5 10l5.4-1.8z" />,
+    grid: (<><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>),
+    rocket: (<><path d="M14 4c2 2 3 5 3 8l-4 1-1 4c-3 0-6-1-8-3 2-2 5-3 8-3l1-4 1-3z" /><path d="M9 15l-2 5 5-2" /></>),
+  };
+  return <svg {...common} aria-hidden>{paths[name]}</svg>;
 }

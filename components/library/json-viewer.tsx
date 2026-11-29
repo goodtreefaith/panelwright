@@ -3,166 +3,396 @@
 // JSON Viewer — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/json-viewer.tsx and render <JsonViewer />.
 
-import { useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const DATA: Json = {
-  id: "ord_8f3a21",
-  status: "paid",
-  amount: 12900,
-  currency: "usd",
-  customer: {
-    id: "cus_Q92kx",
-    email: "maya@northwind.io",
-    verified: true,
-  },
-  items: [
-    { sku: "pro-seat", qty: 3, price: 3900 },
-    { sku: "support-addon", qty: 1, price: 1200 },
+type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+
+const DOC: Json = {
+  id: "chatcmpl_8f2a91",
+  model: "large",
+  created: 1764000000,
+  usage: { input_tokens: 412, output_tokens: 128, cached: true },
+  choices: [
+    { index: 0, finish_reason: "stop", text: "Lumen" },
+    { index: 1, finish_reason: "stop", text: "Nook" },
+    { index: 2, finish_reason: "stop", text: "Parcel" },
   ],
-  refunded: null,
+  tools: [],
+  metadata: { request_id: "req_19c", region: "eu-west-1" },
 };
 
-type Line = { depth: number; key?: string; node: Json; path: string; kind: "open" | "close" | "leaf" | "collapsed"; comma: boolean };
+const RAW = JSON.stringify(DOC);
 
-function isObj(v: Json): v is { [k: string]: Json } {
+function isObj(v: Json): v is { [key: string]: Json } {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function flatten(node: Json, collapsed: Record<string, boolean>, depth: number, path: string, key: string | undefined, comma: boolean, out: Line[]) {
-  const container = Array.isArray(node) || isObj(node);
-  if (!container) {
-    out.push({ depth, key, node, path, kind: "leaf", comma });
-    return;
-  }
-  if (collapsed[path]) {
-    out.push({ depth, key, node, path, kind: "collapsed", comma });
-    return;
-  }
-  out.push({ depth, key, node, path, kind: "open", comma });
-  const entries: [string, Json][] = Array.isArray(node)
-    ? node.map((v, i): [string, Json] => [String(i), v])
-    : Object.entries(node as { [k: string]: Json });
-  entries.forEach(([k, v], i) => {
-    flatten(v, collapsed, depth + 1, `${path}.${k}`, Array.isArray(node) ? undefined : k, i < entries.length - 1, out);
-  });
-  out.push({ depth, node, path, kind: "close", comma });
+function keyCount(v: Json): number {
+  if (Array.isArray(v)) return v.length;
+  if (isObj(v)) return Object.keys(v).length;
+  return 0;
 }
 
-export default function JsonViewer({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({ "$.items": true });
-  const [copied, setCopied] = useState(false);
+type Row = {
+  path: string;
+  depth: number;
+  key?: string;
+  value: Json;
+  open: boolean;
+  folder: boolean;
+  summary?: string;
+};
 
-  const lines: Line[] = [];
-  flatten(DATA, collapsed, 0, "$", undefined, false, lines);
+function rowsOf(node: Json, open: Record<string, boolean>, query: string): Row[] {
+  const out: Row[] = [];
+  const q = query.trim().toLowerCase();
 
-  const copy = () => {
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1400);
-  };
+  function selfHit(key: string | undefined, value: Json): boolean {
+    if (!q) return true;
+    const blob = `${key ?? ""} ${typeof value === "object" ? "" : JSON.stringify(value)}`.toLowerCase();
+    return blob.includes(q);
+  }
 
-  const valueEl = (v: Json) => {
-    if (typeof v === "string") return <span style={{ color: t.ok }}>&quot;{v}&quot;</span>;
-    if (typeof v === "number") return <span style={{ color: t.warn }}>{v}</span>;
-    if (typeof v === "boolean") return <span style={{ color: t.accent }}>{String(v)}</span>;
-    return <span style={{ color: t.muted }}>null</span>;
-  };
+  function walk(value: Json, path: string, depth: number, key?: string): boolean {
+    const folder = Array.isArray(value) || isObj(value);
+    const entries: [string, Json][] = Array.isArray(value)
+      ? value.map((child, i) => [String(i), child])
+      : isObj(value)
+        ? Object.entries(value)
+        : [];
+    if (folder && entries.length === 0) {
+      const match = !q || selfHit(key, value);
+      if (!match && path !== "$") return false;
+      out.push({
+        path,
+        depth,
+        key,
+        value,
+        open: false,
+        folder: false,
+        summary: Array.isArray(value) ? "[]" : "{}",
+      });
+      return match;
+    }
+    const collapsedGroup =
+      Array.isArray(value) &&
+      !q &&
+      value.length > 1 &&
+      value.every((child, i) => isObj(child) && open[`${path}.${i}`] === false);
+    const childRows: Row[] = [];
+    let childMatch = false;
+    if (folder && !collapsedGroup && (q || open[path] !== false)) {
+      for (const [k, child] of entries) {
+        if (walkInto(child, `${path}.${k}`, depth + 1, k, childRows)) childMatch = true;
+      }
+    }
+    const match = !q || selfHit(key, value) || childMatch;
+    if (!match && path !== "$") return false;
+    const isOpen = folder && (q ? childMatch || selfHit(key, value) : open[path] !== false);
+    out.push({
+      path,
+      depth,
+      key,
+      value,
+      open: collapsedGroup ? true : Boolean(isOpen),
+      folder,
+      summary: folder && !isOpen ? (Array.isArray(value) ? `${value.length} items` : `${keyCount(value)} keys`) : undefined,
+    });
+    if (collapsedGroup && isObj(value[0] as Json)) {
+      out.push({
+        path: `${path}.*`,
+        depth: depth + 1,
+        value: value[0] as Json,
+        open: false,
+        folder: true,
+        summary: `${keyCount(value[0] as Json)} keys`,
+      });
+    } else if (isOpen) {
+      out.push(...childRows);
+    }
+    if (folder && isOpen) {
+      out.push({
+        path: `${path}~close`,
+        depth,
+        value: Array.isArray(value) ? [] : {},
+        open: false,
+        folder: false,
+        summary: Array.isArray(value) ? "]" : "}",
+      });
+    }
+    return match;
+  }
+
+  function walkInto(value: Json, path: string, depth: number, key: string, bucket: Row[]) {
+    const before = out.length;
+    const ok = walk(value, path, depth, key);
+    const added = out.splice(before);
+    if (ok) bucket.push(...added);
+    return ok;
+  }
+
+  walk(node, "$", 0);
+  return out;
+}
+
+function allPaths(node: Json, path = "$"): string[] {
+  const paths = [path];
+  if (Array.isArray(node)) node.forEach((c, i) => paths.push(...allPaths(c, `${path}.${i}`)));
+  else if (isObj(node)) Object.entries(node).forEach(([k, c]) => paths.push(...allPaths(c, `${path}.${k}`)));
+  return paths;
+}
+
+export default function JsonViewer({
+  theme = "dark",
+  accent = { h: 195, s: 0.7, v: 0.88 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const stringInk = `hsl(${accent.h} ${accent.s * 70}% ${t.dark ? 78 : 32}%)`;
+  const [mode, setMode] = useState<"tree" | "raw">("tree");
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<Record<string, boolean>>({
+    "$.choices.0": false,
+    "$.choices.1": false,
+    "$.choices.2": false,
+  });
+  const [copied, setCopied] = useState("Click a key to copy its path");
+
+  const lines = useMemo(() => rowsOf(DOC, open, query), [open, query]);
+  const bytes = RAW.length;
+
+  function toggle(path: string) {
+    if (path === "$.choices.*") {
+      setOpen((prev) => ({ ...prev, "$.choices.0": true, "$.choices.1": true, "$.choices.2": true }));
+      return;
+    }
+    setOpen((prev) => ({ ...prev, [path]: !(prev[path] ?? true) }));
+  }
+
+  function copyPath(path: string) {
+    const nice = path.replace(/^\$\.?/, "") || "$";
+    setCopied(nice);
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(nice).catch(() => undefined);
+    }
+  }
+
+  function setAll(expanded: boolean) {
+    const next: Record<string, boolean> = {};
+    allPaths(DOC).forEach((p) => {
+      next[p] = expanded;
+    });
+    setOpen(next);
+  }
 
   return (
     <div
       style={{
-        width: 380,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
         fontFamily: SANS,
-        fontSize: 12,
-        overflow: "hidden",
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px 10px 16px", background: t.panel, borderBottom: `1px solid ${t.line}` }}>
-        <span style={{ fontWeight: 600, fontSize: 13 }}>Response</span>
-        <span style={{ fontFamily: MONO, fontSize: 10, color: t.ok }}>200 OK</span>
-        <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted }}>application/json</span>
-        <button
-          aria-label="Copy JSON"
-          onClick={copy}
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <path d="M8 6 3 12l5 6M16 6l5 6-5 6" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Response</span>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 1, padding: 2, borderRadius: 7, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}` }}>
+            {(["tree", "raw"] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={mode === k}
+                onClick={() => setMode(k)}
+                style={{
+                  border: 0,
+                  borderRadius: 5,
+                  padding: "3px 8px",
+                  font: "inherit",
+                  fontSize: 9.5,
+                  cursor: "pointer",
+                  background: mode === k ? t.raised : "transparent",
+                  color: mode === k ? t.ink : t.muted,
+                  boxShadow: mode === k ? `0 1px 0 ${t.lineStrong}` : "none",
+                  textTransform: "capitalize",
+                }}
+              >
+                {k === "tree" ? "Tree" : "Raw"}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 6, marginTop: 12 }}>
+          <label style={{ flex: 1, display: "flex", alignItems: "center", gap: 6, background: t.sunken, border: `1px solid ${t.line}`, borderRadius: 8, padding: "6px 8px" }}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={t.muted} strokeWidth="2" aria-hidden>
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search keys and values"
+              style={{ flex: 1, border: 0, outline: "none", background: "transparent", color: t.ink, font: "inherit", fontSize: 11, minWidth: 0 }}
+            />
+          </label>
+          <IconBtn t={t} label="Expand all" onClick={() => setAll(true)}>
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </IconBtn>
+          <IconBtn t={t} label="Collapse all" onClick={() => setAll(false)}>
+            <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+          </IconBtn>
+        </div>
+
+        <div
           style={{
-            marginLeft: "auto",
+            marginTop: 10,
+            background: t.sunken,
             border: `1px solid ${t.line}`,
-            background: "transparent",
-            color: copied ? t.ok : t.ink2,
-            borderRadius: 5,
+            borderRadius: 12,
+            padding: "8px 10px",
+            height: 196,
+            overflow: "auto",
             fontFamily: MONO,
-            fontSize: 9.5,
-            padding: "3px 7px",
-            cursor: "pointer",
+            fontSize: 11,
+            lineHeight: 1.55,
           }}
         >
-          {copied ? "copied" : "copy"}
-        </button>
-      </div>
-
-      <div style={{ padding: "10px 0", fontFamily: MONO, fontSize: 11, lineHeight: 1.75, background: theme === "dark" ? "#121211" : t.bg }}>
-        {lines.map((l, i) => {
-          const canFold = l.kind === "open" || l.kind === "collapsed";
-          const isArr = Array.isArray(l.node);
-          const o = isArr ? "[" : "{";
-          const c = isArr ? "]" : "}";
-          const size = isArr ? (l.node as Json[]).length : isObj(l.node) ? Object.keys(l.node).length : 0;
-          return (
-            <div key={`${l.path}-${l.kind}-${i}`} style={{ display: "flex", whiteSpace: "nowrap" }}>
-              <span style={{ width: 30, textAlign: "right", paddingRight: 10, color: t.muted, opacity: 0.7, fontVariantNumeric: "tabular-nums", flexShrink: 0, userSelect: "none" }}>
-                {i + 1}
-              </span>
-              <span style={{ width: 14, flexShrink: 0, display: "grid", placeItems: "center" }}>
-                {canFold && (
+          {mode === "raw" ? (
+            <pre style={{ margin: 0, whiteSpace: "pre-wrap", color: t.ink2 }}>{JSON.stringify(DOC, null, 2)}</pre>
+          ) : (
+            lines.map((row) => (
+              <div key={row.path + (row.summary ?? "")} style={{ display: "flex", gap: 4, paddingLeft: row.depth * 12, opacity: query && row.path !== "$" ? 1 : 1 }}>
+                {row.folder ? (
                   <button
-                    aria-label={l.kind === "open" ? `Collapse ${l.path}` : `Expand ${l.path}`}
-                    onClick={() => setCollapsed((s) => ({ ...s, [l.path]: l.kind === "open" }))}
-                    style={{ border: "none", background: "transparent", color: t.muted, cursor: "pointer", padding: 0, width: 14, height: 18, fontSize: 8, lineHeight: 1 }}
+                    type="button"
+                    aria-label={row.open ? "Collapse" : "Expand"}
+                    onClick={() => toggle(row.path === "$.choices.*" ? "$.choices.*" : row.path)}
+                    style={{ border: 0, background: "transparent", color: t.muted, width: 12, padding: 0, cursor: "pointer", font: "inherit", fontSize: 9 }}
                   >
-                    {l.kind === "open" ? "▼" : "▶"}
+                    {row.open ? "▾" : "▸"}
+                  </button>
+                ) : (
+                  <span style={{ width: 12 }} />
+                )}
+                {row.key !== undefined && row.path !== "$" && (
+                  <button
+                    type="button"
+                    onClick={() => copyPath(row.path)}
+                    style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", font: "inherit", fontFamily: MONO, fontSize: 11, color: t.accent }}
+                  >
+                    {/^\d+$/.test(row.key) ? row.key : `"${row.key}"`}
                   </button>
                 )}
-              </span>
-              <span style={{ paddingLeft: l.depth * 14, color: t.ink2 }}>
-                {l.key !== undefined && <span style={{ color: t.accent }}>&quot;{l.key}&quot;</span>}
-                {l.key !== undefined && <span style={{ color: t.muted }}>: </span>}
-                {l.kind === "leaf" && valueEl(l.node)}
-                {l.kind === "open" && <span style={{ color: t.muted }}>{o}</span>}
-                {l.kind === "close" && <span style={{ color: t.muted }}>{c}</span>}
-                {l.kind === "collapsed" && (
-                  <span style={{ color: t.muted }}>
-                    {o} <span style={{ opacity: 0.8 }}>… {size} {isArr ? "items" : "keys"}</span> {c}
-                  </span>
-                )}
-                {l.comma && <span style={{ color: t.muted }}>,</span>}
-              </span>
-            </div>
-          );
-        })}
+                {row.key !== undefined && row.path !== "$" && <span style={{ color: t.muted }}>: </span>}
+                <Value t={t} stringInk={stringInk} row={row} />
+              </div>
+            ))
+          )}
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontFamily: MONO, fontSize: 10, color: t.muted }}>
+          <span style={{ color: copied.startsWith("Click") ? t.muted : t.accent }}>{copied.startsWith("Click") ? copied : `Copied ${copied}`}</span>
+          <span style={{ fontVariantNumeric: "tabular-nums" }}>{bytes} B</span>
+        </div>
       </div>
     </div>
+  );
+}
+
+function Value({ t, stringInk, row }: { t: ReturnType<typeof kit>; stringInk: string; row: { value: Json; folder: boolean; open: boolean; summary?: string } }) {
+  const v = row.value;
+  if (row.summary === "[]" || row.summary === "{}" || row.summary === "]" || row.summary === "}") {
+    return <span style={{ color: t.muted }}>{row.summary}</span>;
+  }
+  if (row.folder && row.summary) {
+    return <span style={{ color: t.muted }}>{Array.isArray(v) ? `[ ${row.summary} ]` : `{ ${row.summary} }`}</span>;
+  }
+  if (Array.isArray(v)) return <span style={{ color: t.muted }}>{row.open ? "[" : `[ ${v.length} ]`}</span>;
+  if (isObj(v)) return <span style={{ color: t.muted }}>{row.open ? "{" : `{ ${keyCount(v)} keys }`}</span>;
+  if (typeof v === "string") return <span style={{ color: stringInk }}>&quot;{v}&quot;</span>;
+  if (typeof v === "number") return <span style={{ color: t.ink }}>{v}</span>;
+  if (typeof v === "boolean") return <span style={{ color: t.accent }}>{v ? "true" : "false"}</span>;
+  return <span style={{ color: t.muted }}>null</span>;
+}
+
+function IconBtn({
+  t,
+  label,
+  onClick,
+  children,
+}: {
+  t: ReturnType<typeof kit>;
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      style={{
+        width: 28,
+        height: 28,
+        borderRadius: 8,
+        border: `1px solid ${t.line}`,
+        background: t.sunken,
+        color: t.ink2,
+        cursor: "pointer",
+        display: "grid",
+        placeItems: "center",
+        padding: 0,
+      }}
+    >
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+        {children}
+      </svg>
+    </button>
   );
 }

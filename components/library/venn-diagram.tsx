@@ -3,117 +3,292 @@
 // Venn Diagram — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/venn-diagram.tsx and render <VennDiagram />.
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Key = "mwp" | "mw" | "mp" | "wp" | "m" | "w" | "p";
+type Counts = Record<Key, number>;
+
+const DATA: Record<"30d" | "90d", Counts> = {
+  "30d": { m: 4200, w: 3100, p: 380, mw: 2600, mp: 610, wp: 540, mwp: 1480 },
+  "90d": { m: 6400, w: 4800, p: 520, mw: 4100, mp: 920, wp: 810, mwp: 2200 },
 };
 
-type Circle = { key: string; label: string; cx: number; cy: number; color: string; total: number };
-type Region = { key: string; x: number; y: number; n: number; members: string[] };
+const CAPTION: Record<Key, string> = {
+  mwp: "All three · pinned",
+  mw: "Mobile + Web",
+  mp: "Mobile + Paid",
+  wp: "Web + Paid",
+  m: "Mobile only",
+  w: "Web only",
+  p: "Paid only",
+};
 
-const R = 62;
-const CIRCLES: Circle[] = [
-  { key: "A", label: "Mobile app", cx: 100, cy: 82, color: "#4b5bd6", total: 128 + 42 + 31 + 18 },
-  { key: "B", label: "Web dashboard", cx: 168, cy: 82, color: "#1f8a5b", total: 96 + 42 + 27 + 18 },
-  { key: "C", label: "API access", cx: 134, cy: 140, color: "#b8791a", total: 74 + 31 + 27 + 18 },
+const CHIPS: { key: Key; label: string }[] = [
+  { key: "mwp", label: "M + W + P" },
+  { key: "mw", label: "M + W" },
+  { key: "mp", label: "M + P" },
+  { key: "wp", label: "W + P" },
+  { key: "m", label: "M" },
+  { key: "w", label: "W" },
+  { key: "p", label: "P" },
 ];
-const REGIONS: Region[] = [
-  { key: "A", x: 70, y: 70, n: 128, members: ["A"] },
-  { key: "B", x: 198, y: 70, n: 96, members: ["B"] },
-  { key: "C", x: 134, y: 168, n: 74, members: ["C"] },
-  { key: "AB", x: 134, y: 62, n: 42, members: ["A", "B"] },
-  { key: "AC", x: 101, y: 120, n: 31, members: ["A", "C"] },
-  { key: "BC", x: 167, y: 120, n: 27, members: ["B", "C"] },
-  { key: "ABC", x: 134, y: 99, n: 18, members: ["A", "B", "C"] },
-];
 
-export default function VennDiagram({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<string | null>(null);
+const R = 54;
+const C = {
+  m: { cx: 108, cy: 72 },
+  w: { cx: 176, cy: 72 },
+  p: { cx: 142, cy: 122 },
+};
 
-  const totalUsers = REGIONS.reduce((a, r) => a + r.n, 0);
-  const activeRegion = REGIONS.find((r) => r.key === hover);
-  const lit = (c: Circle) => hover === null || (activeRegion ? activeRegion.members.includes(c.key) : hover === c.key);
+function fmt(n: number) {
+  if (n >= 1000) {
+    const v = n / 1000;
+    const digits = v >= 10 ? 1 : 1;
+    return `${v.toFixed(digits)}k`;
+  }
+  return n.toLocaleString();
+}
+
+function totals(c: Counts) {
+  return {
+    mobile: c.m + c.mw + c.mp + c.mwp,
+    web: c.w + c.mw + c.wp + c.mwp,
+    paid: c.p + c.mp + c.wp + c.mwp,
+    unique: c.m + c.w + c.p + c.mw + c.mp + c.wp + c.mwp,
+  };
+}
+
+export default function VennDiagram({
+  theme = "dark",
+  accent = { h: 190, s: 0.78, v: 0.88 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const uid = useId().replace(/:/g, "");
+  const [range, setRange] = useState<"30d" | "90d">("30d");
+  const [region, setRegion] = useState<Key>("mwp");
+  const counts = DATA[range];
+  const sum = totals(counts);
+  const people = counts[region];
+  const share = Math.round((people / (sum.unique || 1)) * 1000) / 10;
+  const labelAt: Record<Key, { x: number; y: number }> = {
+    m: { x: 78, y: 68 },
+    w: { x: 206, y: 68 },
+    p: { x: 142, y: 158 },
+    mw: { x: 142, y: 52 },
+    mp: { x: 112, y: 104 },
+    wp: { x: 172, y: 104 },
+    mwp: { x: 142, y: 92 },
+  };
+
+  const fill = (key: Key) => region === key;
 
   return (
     <div
       style={{
-        width: 344,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Feature adoption overlap</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          {totalUsers} teams
-        </span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 50% at 50% 100%, ${t.accent}20, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <circle cx="9" cy="12" r="5" />
+          <circle cx="15" cy="12" r="5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Active users by surface</span>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 1, padding: 2, borderRadius: 7, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}` }}>
+          {(["30d", "90d"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setRange(k)}
+              aria-pressed={range === k}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 7px",
+                font: "inherit",
+                fontSize: 9.5,
+                cursor: "pointer",
+                background: range === k ? t.raised : "transparent",
+                color: range === k ? t.ink : t.muted,
+                boxShadow: range === k ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {k}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <svg width={268} height={210} viewBox="0 0 268 210" style={{ display: "block", margin: "6px auto 0" }}>
-        {CIRCLES.map((c) => (
-          <circle
-            key={c.key}
-            cx={c.cx}
-            cy={c.cy}
-            r={R}
-            fill={c.color}
-            fillOpacity={lit(c) ? 0.26 : 0.07}
-            stroke={c.color}
-            strokeWidth={lit(c) ? 1.8 : 1}
-            strokeOpacity={lit(c) ? 1 : 0.35}
-            style={{ transition: "fill-opacity 0.15s ease, stroke-opacity 0.15s ease" }}
-          />
-        ))}
-        {REGIONS.map((r) => (
-          <g key={r.key} onMouseEnter={() => setHover(r.key)} onMouseLeave={() => setHover(null)} style={{ cursor: "default" }}>
-            <circle cx={r.x} cy={r.y} r={r.members.length === 1 ? 24 : 14} fill="transparent" />
-            <text
-              x={r.x}
-              y={r.y + 4}
-              textAnchor="middle"
-              fontSize={r.members.length === 1 ? 15 : 12}
-              fontWeight={hover === r.key ? 700 : 600}
-              fill={t.ink}
-              fontFamily="ui-monospace, monospace"
-              style={{ fontVariantNumeric: "tabular-nums", pointerEvents: "none" }}
-            >
-              {r.n}
-            </text>
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{people.toLocaleString()}</span>
+        <span style={{ fontSize: 12.5, color: t.ink2 }}>people · {share}%</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 2, fontSize: 12, color: t.ink2 }}>{CAPTION[region]}</div>
+
+      <svg width="100%" viewBox="0 0 280 196" style={{ display: "block", marginTop: 4 }} role="img" aria-label="Three circle Venn of mobile, web, and paid users">
+        <defs>
+          <clipPath id={`${uid}-m`}><circle cx={C.m.cx} cy={C.m.cy} r={R} /></clipPath>
+          <clipPath id={`${uid}-w`}><circle cx={C.w.cx} cy={C.w.cy} r={R} /></clipPath>
+          <clipPath id={`${uid}-p`}><circle cx={C.p.cx} cy={C.p.cy} r={R} /></clipPath>
+          <mask id={`${uid}-only-m`} maskUnits="userSpaceOnUse">
+            <rect width="280" height="196" fill="black" />
+            <circle cx={C.m.cx} cy={C.m.cy} r={R} fill="white" />
+            <circle cx={C.w.cx} cy={C.w.cy} r={R} fill="black" />
+            <circle cx={C.p.cx} cy={C.p.cy} r={R} fill="black" />
+          </mask>
+          <mask id={`${uid}-only-w`} maskUnits="userSpaceOnUse">
+            <rect width="280" height="196" fill="black" />
+            <circle cx={C.w.cx} cy={C.w.cy} r={R} fill="white" />
+            <circle cx={C.m.cx} cy={C.m.cy} r={R} fill="black" />
+            <circle cx={C.p.cx} cy={C.p.cy} r={R} fill="black" />
+          </mask>
+          <mask id={`${uid}-only-p`} maskUnits="userSpaceOnUse">
+            <rect width="280" height="196" fill="black" />
+            <circle cx={C.p.cx} cy={C.p.cy} r={R} fill="white" />
+            <circle cx={C.m.cx} cy={C.m.cy} r={R} fill="black" />
+            <circle cx={C.w.cx} cy={C.w.cy} r={R} fill="black" />
+          </mask>
+          <mask id={`${uid}-m-not-w`} maskUnits="userSpaceOnUse">
+            <rect width="280" height="196" fill="black" />
+            <circle cx={C.m.cx} cy={C.m.cy} r={R} fill="white" />
+            <circle cx={C.w.cx} cy={C.w.cy} r={R} fill="black" />
+          </mask>
+          <mask id={`${uid}-w-not-m`} maskUnits="userSpaceOnUse">
+            <rect width="280" height="196" fill="black" />
+            <circle cx={C.w.cx} cy={C.w.cy} r={R} fill="white" />
+            <circle cx={C.m.cx} cy={C.m.cy} r={R} fill="black" />
+          </mask>
+          <mask id={`${uid}-m-not-p`} maskUnits="userSpaceOnUse">
+            <rect width="280" height="196" fill="black" />
+            <circle cx={C.m.cx} cy={C.m.cy} r={R} fill="white" />
+            <circle cx={C.p.cx} cy={C.p.cy} r={R} fill="black" />
+          </mask>
+        </defs>
+
+        {fill("m") && <rect width="280" height="196" fill={t.accent} mask={`url(#${uid}-only-m)`} style={{ filter: `drop-shadow(0 0 8px ${t.accent})` }} />}
+        {fill("w") && <rect width="280" height="196" fill={t.accent} mask={`url(#${uid}-only-w)`} style={{ filter: `drop-shadow(0 0 8px ${t.accent})` }} />}
+        {fill("p") && <rect width="280" height="196" fill={t.accent} mask={`url(#${uid}-only-p)`} style={{ filter: `drop-shadow(0 0 8px ${t.accent})` }} />}
+        {fill("mw") && (
+          <g clipPath={`url(#${uid}-w)`}>
+            <rect width="280" height="196" fill={t.accent} mask={`url(#${uid}-m-not-p)`} style={{ filter: `drop-shadow(0 0 8px ${t.accent})` }} />
           </g>
+        )}
+        {fill("mp") && (
+          <g clipPath={`url(#${uid}-p)`}>
+            <rect width="280" height="196" fill={t.accent} mask={`url(#${uid}-m-not-w)`} style={{ filter: `drop-shadow(0 0 8px ${t.accent})` }} />
+          </g>
+        )}
+        {fill("wp") && (
+          <g clipPath={`url(#${uid}-p)`}>
+            <rect width="280" height="196" fill={t.accent} mask={`url(#${uid}-w-not-m)`} style={{ filter: `drop-shadow(0 0 8px ${t.accent})` }} />
+          </g>
+        )}
+        {fill("mwp") && (
+          <g clipPath={`url(#${uid}-w)`}>
+            <g clipPath={`url(#${uid}-p)`}>
+              <circle cx={C.m.cx} cy={C.m.cy} r={R} fill={t.accent} style={{ filter: `drop-shadow(0 0 10px ${t.accent})` }} />
+            </g>
+          </g>
+        )}
+
+        {(["m", "w", "p"] as const).map((k) => (
+          <circle key={k} cx={C[k].cx} cy={C[k].cy} r={R} fill="none" stroke={t.accent} strokeWidth="1.4" opacity="0.55" />
+        ))}
+
+        <text x={C.m.cx} y={22} textAnchor="middle" fontSize="11" fontFamily={SANS} fill={t.accent} fontWeight="600">Mobile {fmt(sum.mobile)}</text>
+        <text x={C.w.cx} y={22} textAnchor="middle" fontSize="11" fontFamily={SANS} fill={t.accent} fontWeight="600">Web {fmt(sum.web)}</text>
+        <text x={C.p.cx} y={190} textAnchor="middle" fontSize="11" fontFamily={SANS} fill={t.accent} fontWeight="600">Paid {fmt(sum.paid)}</text>
+
+        {(Object.keys(labelAt) as Key[]).map((key) => (
+          <text
+            key={key}
+            x={labelAt[key].x}
+            y={labelAt[key].y}
+            textAnchor="middle"
+            fontSize={key === "mwp" ? 13 : 11}
+            fontWeight={key === region ? 700 : 500}
+            fontFamily={MONO}
+            fill={key === region ? "#ffffff" : t.ink2}
+            style={{ cursor: "pointer" }}
+            onClick={() => setRegion(key)}
+          >
+            {fmt(counts[key])}
+          </text>
         ))}
       </svg>
 
-      <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 4 }}>
-        {CIRCLES.map((c) => (
-          <span
-            key={c.key}
-            onMouseEnter={() => setHover(c.key)}
-            onMouseLeave={() => setHover(null)}
-            style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, color: t.ink2, cursor: "default" }}
-          >
-            <span style={{ width: 8, height: 8, borderRadius: 999, background: c.color }} />
-            {c.label}
-            <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-              {c.total}
-            </span>
-          </span>
-        ))}
+      <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+        {CHIPS.map((chip) => {
+          const on = region === chip.key;
+          return (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={() => setRegion(chip.key)}
+              aria-pressed={on}
+              style={{
+                border: `1px solid ${on ? t.accent : t.line}`,
+                background: on ? t.accentSoft : "transparent",
+                color: on ? t.ink : t.muted,
+                borderRadius: 8,
+                padding: "4px 8px",
+                fontFamily: MONO,
+                fontSize: 10,
+                cursor: "pointer",
+                boxShadow: on ? t.accentGlow : "none",
+              }}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

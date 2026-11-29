@@ -5,184 +5,233 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const CODE = "428193";
 const LEN = 6;
-const CORRECT = "482913";
+const COOLDOWN = 30;
 
-type Status = "idle" | "ok" | "bad";
-
-export default function OtpInput({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [digits, setDigits] = useState<string[]>(["4", "8", "2", "", "", ""]);
+export default function OtpInput({
+  theme = "dark",
+  accent = { h: 224, s: 0.63, v: 0.97 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [digits, setDigits] = useState<string[]>(() => Array(LEN).fill(""));
   const [focus, setFocus] = useState<number | null>(null);
-  const [status, setStatus] = useState<Status>("idle");
-  const [secs, setSecs] = useState(42);
-  const refs = useRef<(HTMLInputElement | null)[]>([]);
+  const [secs, setSecs] = useState(29);
+  const refs = useRef<Array<HTMLInputElement | null>>([]);
 
   useEffect(() => {
-    const id = setInterval(() => setSecs((s) => (s > 0 ? s - 1 : 0)), 1000);
-    return () => clearInterval(id);
+    const id = window.setInterval(() => setSecs((s) => (s > 0 ? s - 1 : 0)), 1000);
+    return () => window.clearInterval(id);
   }, []);
 
   const code = digits.join("");
-  const complete = code.length === LEN;
+  const status = code.length < LEN ? "idle" : code === CODE ? "ok" : "bad";
+  const ring = 2 * Math.PI * 6;
+  const remain = secs / COOLDOWN;
 
-  const setAt = (i: number, v: string) => {
-    setStatus("idle");
-    setDigits((p) => p.map((d, k) => (k === i ? v : d)));
+  const write = (from: number, raw: string) => {
+    const chars = raw.replace(/\D/g, "").slice(0, LEN - from).split("");
+    if (!chars.length) return;
+    setDigits((prev) => {
+      const next = [...prev];
+      chars.forEach((c, k) => {
+        if (from + k < LEN) next[from + k] = c;
+      });
+      return next;
+    });
+    const filled = from + chars.length;
+    const focusAt = Math.min(LEN - 1, filled >= LEN ? LEN - 1 : filled);
+    window.setTimeout(() => refs.current[focusAt]?.focus(), 0);
   };
 
-  const onChange = (i: number, raw: string) => {
-    const v = raw.replace(/\D/g, "").slice(-1);
-    setAt(i, v);
-    if (v && i < LEN - 1) refs.current[i + 1]?.focus();
+  const clear = () => {
+    setDigits(Array(LEN).fill(""));
+    refs.current[0]?.focus();
   };
-
-  const onKeyDown = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Backspace" && !digits[i] && i > 0) {
-      setAt(i - 1, "");
-      refs.current[i - 1]?.focus();
-    }
-    if (e.key === "ArrowLeft" && i > 0) refs.current[i - 1]?.focus();
-    if (e.key === "ArrowRight" && i < LEN - 1) refs.current[i + 1]?.focus();
-    if (e.key === "Enter" && complete) verify();
-  };
-
-  const onPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
-    const text = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, LEN);
-    if (!text) return;
-    e.preventDefault();
-    setStatus("idle");
-    setDigits(Array.from({ length: LEN }, (_, k) => text[k] ?? ""));
-    refs.current[Math.min(text.length, LEN - 1)]?.focus();
-  };
-
-  const verify = () => setStatus(code === CORRECT ? "ok" : "bad");
-  const border = (i: number) =>
-    status === "ok" ? t.ok : status === "bad" ? t.bad : focus === i ? t.accent : digits[i] ? t.ink2 : t.line;
 
   return (
     <div
       style={{
-        width: 330,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        position: "relative",
+        overflow: "hidden",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-        Two-step verification
-      </div>
-      <div style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>Enter your 6-digit code</div>
-      <div style={{ fontSize: 11.5, color: t.muted, marginTop: 3, lineHeight: 1.45 }}>
-        We sent a code to <span style={{ color: t.ink2 }}>+63 917 ••• 4208</span>. It expires in 10 minutes.
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden>
+          <path d="M12 3 5 6v5c0 4.2 2.7 7.4 7 9 4.3-1.6 7-4.8 7-9V6l-7-3z" stroke={t.accent} strokeWidth="1.7" strokeLinejoin="round" />
+          <path d="m8.5 12 2.2 2.2 4.8-5" stroke={t.accent} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Verify it&apos;s you</span>
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginTop: 16, alignItems: "center" }}>
-        {digits.map((d, i) => (
-          <div key={i} style={{ display: "contents" }}>
+      <p style={{ position: "relative", margin: "10px 0 0", fontSize: 12.5, lineHeight: 1.45, color: t.ink2 }}>
+        Enter the 6-digit code we sent to ···· 4821.
+      </p>
+
+      <div style={{ position: "relative", display: "flex", gap: 8, marginTop: 16 }}>
+        {digits.map((d, i) => {
+          const edge = status === "ok" ? t.ok : status === "bad" ? t.bad : focus === i ? t.accent : t.line;
+          return (
             <input
+              key={i}
               ref={(el) => {
                 refs.current[i] = el;
               }}
-              value={d}
               inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={1}
-              aria-label={`Digit ${i + 1} of ${LEN}`}
-              onChange={(e) => onChange(i, e.target.value)}
-              onKeyDown={(e) => onKeyDown(i, e)}
-              onPaste={onPaste}
-              onFocus={(e) => {
-                setFocus(i);
-                e.target.select();
+              autoComplete={i === 0 ? "one-time-code" : "off"}
+              aria-label={`Digit ${i + 1}`}
+              value={d}
+              onFocus={() => setFocus(i)}
+              onBlur={() => setFocus((f) => (f === i ? null : f))}
+              onChange={(e) => {
+                const raw = e.target.value.replace(/\D/g, "");
+                if (!raw) {
+                  setDigits((prev) => prev.map((x, k) => (k === i ? "" : x)));
+                  return;
+                }
+                const typed = digits[i] && raw.startsWith(digits[i]) && raw.length > digits[i].length ? raw.slice(digits[i].length) : raw;
+                if (typed.length <= 1) {
+                  setDigits((prev) => prev.map((x, k) => (k === i ? typed : x)));
+                  if (typed && i < LEN - 1) refs.current[i + 1]?.focus();
+                  return;
+                }
+                write(i, typed);
               }}
-              onBlur={() => setFocus(null)}
+              onKeyDown={(e) => {
+                if (e.key === "Backspace") {
+                  if (digits[i]) {
+                    setDigits((prev) => prev.map((x, k) => (k === i ? "" : x)));
+                  } else if (i > 0) {
+                    setDigits((prev) => prev.map((x, k) => (k === i - 1 ? "" : x)));
+                    refs.current[i - 1]?.focus();
+                  }
+                  e.preventDefault();
+                } else if (e.key === "ArrowLeft" && i > 0) {
+                  refs.current[i - 1]?.focus();
+                } else if (e.key === "ArrowRight" && i < LEN - 1) {
+                  refs.current[i + 1]?.focus();
+                }
+              }}
+              onPaste={(e) => {
+                e.preventDefault();
+                write(i, e.clipboardData.getData("text"));
+              }}
               style={{
-                width: 0,
+                width: 44,
+                height: 52,
                 flex: 1,
-                height: 46,
-                textAlign: "center",
-                fontSize: 20,
-                fontWeight: 600,
-                fontFamily: MONO,
-                fontVariantNumeric: "tabular-nums",
-                color: status === "bad" ? t.bad : status === "ok" ? t.ok : t.ink,
-                background: focus === i ? t.bg : t.panel,
-                border: `1.5px solid ${border(i)}`,
-                borderRadius: 10,
-                outline: "none",
-                boxShadow: focus === i ? `0 0 0 3px ${t.panel}` : "none",
-                padding: 0,
                 boxSizing: "border-box",
-                transition: "border-color 0.12s ease, box-shadow 0.12s ease",
+                borderRadius: 12,
+                border: `1px solid ${edge}`,
+                background: t.raised,
+                color: t.ink,
+                textAlign: "center",
+                fontFamily: MONO,
+                fontSize: 18,
+                fontWeight: 600,
+                fontVariantNumeric: "tabular-nums",
+                outline: "none",
+                boxShadow: focus === i ? t.accentGlow : "none",
+                caretColor: t.accent,
               }}
             />
-            {i === 2 && <span style={{ width: 6, height: 2, borderRadius: 1, background: t.line, flexShrink: 0 }} />}
-          </div>
-        ))}
+          );
+        })}
       </div>
 
-      <div style={{ height: 16, marginTop: 8, fontSize: 11, color: status === "ok" ? t.ok : status === "bad" ? t.bad : t.muted }}>
-        {status === "ok" ? "Verified — signing you in…" : status === "bad" ? "That code doesn’t match. Try again." : focus !== null ? "Paste works too." : ""}
+      <div style={{ position: "relative", marginTop: 10, minHeight: 16, fontSize: 11.5 }}>
+        {status === "idle" && (
+          <span style={{ color: t.muted }}>
+            Demo code: <span style={{ fontFamily: MONO, color: t.accent, fontVariantNumeric: "tabular-nums" }}>{CODE}</span>
+          </span>
+        )}
+        {status === "ok" && <span style={{ color: t.ok }}>Code verified</span>}
+        {status === "bad" && <span style={{ color: t.bad }}>That code doesn&apos;t match</span>}
       </div>
 
-      <button
-        aria-label="Verify code"
-        disabled={!complete}
-        onClick={verify}
-        style={{
-          width: "100%",
-          marginTop: 6,
-          padding: "10px 0",
-          borderRadius: 9,
-          border: "none",
-          fontSize: 12.5,
-          fontWeight: 600,
-          cursor: complete ? "pointer" : "not-allowed",
-          background: complete ? t.ink : t.panel,
-          color: complete ? t.bg : t.muted,
-          fontFamily: "inherit",
-        }}
-      >
-        Verify
-      </button>
-
-      <div style={{ display: "flex", alignItems: "center", marginTop: 12, fontSize: 11, color: t.muted }}>
-        <span>Didn’t get it?</span>
+      <div style={{ position: "relative", display: "flex", alignItems: "center", marginTop: 8 }}>
         <button
-          aria-label="Resend code"
           disabled={secs > 0}
-          onClick={() => {
-            setSecs(45);
-            setDigits(Array(LEN).fill(""));
-            setStatus("idle");
-            refs.current[0]?.focus();
+          onClick={() => setSecs(COOLDOWN)}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            border: 0,
+            background: "transparent",
+            color: secs > 0 ? t.ink2 : t.accent,
+            font: "inherit",
+            fontSize: 12.5,
+            cursor: secs > 0 ? "default" : "pointer",
+            padding: 0,
           }}
-          style={{ marginLeft: 6, background: "none", border: "none", padding: 0, color: secs > 0 ? t.muted : t.accent, cursor: secs > 0 ? "default" : "pointer", fontSize: 11, fontFamily: "inherit" }}
         >
-          Resend{secs > 0 ? "" : " now"}
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
+            <circle cx="8" cy="8" r="6" fill="none" stroke={t.lineStrong} strokeWidth="1.6" />
+            <circle
+              cx="8"
+              cy="8"
+              r="6"
+              fill="none"
+              stroke={t.accent}
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeDasharray={`${ring * remain} ${ring}`}
+              transform="rotate(-90 8 8)"
+            />
+          </svg>
+          {secs > 0 ? `Resend in 0:${String(secs).padStart(2, "0")}` : "Resend code"}
         </button>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-          0:{String(secs).padStart(2, "0")}
-        </span>
+        <button
+          onClick={clear}
+          style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.ink2, font: "inherit", fontSize: 12.5, cursor: "pointer", padding: 0 }}
+        >
+          Clear
+        </button>
       </div>
     </div>
   );

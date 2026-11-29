@@ -5,39 +5,55 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Milestone = { title: string; date: string; note: string };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const MILESTONES: Milestone[] = [
-  { title: "Kickoff", date: "Jan 12", note: "Scope signed off by all five stakeholders." },
-  { title: "Alpha", date: "Feb 09", note: "Internal build shipped to 12 testers." },
-  { title: "Beta", date: "Mar 16", note: "Invite-only beta, 240 accounts onboarded." },
-  { title: "Launch", date: "Apr 22", note: "Public release and pricing page go live." },
-  { title: "GA +30", date: "May 22", note: "First retention review and roadmap reset." },
+const MILES = [
+  { name: "Kickoff", date: "Sep 02", at: 0, state: "done" as const, note: "Scope locked with 14 people." },
+  { name: "Design", date: "Sep 23", at: 21, state: "done" as const, note: "Flows signed off, 32 screens." },
+  { name: "Build", date: "Oct 28", at: 57, state: "done" as const, note: "Feature complete, 186 tickets closed." },
+  { name: "Beta", date: "Nov 18", at: 79, state: "now" as const, note: "1,200 testers invited, crash-free rate 99.4%." },
+  { name: "Launch", date: "Dec 09", at: 100, state: "next" as const, note: "Store submission and a staged rollout." },
 ];
 
-const CURRENT = 2; // index of the in-progress milestone
+const PROGRESS = 58;
 
-export default function MilestoneTrack({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sel, setSel] = useState(CURRENT);
-  const n = MILESTONES.length;
-  const fillPct = ((CURRENT + 0.45) / (n - 1)) * 100;
-  const done = MILESTONES.filter((_, i) => i < CURRENT).length;
+export default function MilestoneTrack({
+  theme = "dark",
+  accent = { h: 39, s: 0.84, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [sel, setSel] = useState(3);
+  const current = MILES[sel] ?? MILES[3];
+  const next = MILES.find((m) => m.state === "now") ?? MILES[3];
 
   return (
     <div
@@ -45,108 +61,163 @@ export default function MilestoneTrack({ theme = "light" }: { theme?: "light" | 
         width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Release roadmap</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-          {done} of {n} done
-        </span>
+      <style>{`@keyframes mile-pulse { 0% { box-shadow: 0 0 0 0 ${t.accent}88 } 100% { box-shadow: 0 0 0 8px transparent } }`}</style>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <path d="M4 14l6-8 4 5 6-7v12H4z" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Mobile app v3 launch</span>
+        <button
+          onClick={() => setSel((i) => (i + 1) % MILES.length)}
+          style={{
+            marginLeft: "auto",
+            border: 0,
+            background: t.accent,
+            color: t.dark ? "#1c1408" : "#fff",
+            borderRadius: 20,
+            padding: "5px 10px",
+            font: "inherit",
+            fontSize: 11,
+            fontWeight: 650,
+            cursor: "pointer",
+            boxShadow: t.accentGlow,
+          }}
+        >
+          Next milestone →
+        </button>
       </div>
 
-      <div style={{ position: "relative", height: 76, margin: "24px 14px 0" }}>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 8, height: 3, borderRadius: 999, background: t.panel }} />
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 6 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em" }}>{PROGRESS}%</span>
+        <span style={{ fontSize: 12.5, color: t.ink2 }}>complete</span>
+      </div>
+      <div style={{ position: "relative", fontSize: 11.5, color: t.muted, marginTop: 2 }}>
+        Next: {next?.name} · {next?.date}
+      </div>
+
+      <div style={{ position: "relative", marginTop: 22, height: 72 }}>
+        <div style={{ position: "absolute", left: 8, right: 8, top: 11, height: 4, borderRadius: 2, background: t.raised }} />
         <div
           style={{
             position: "absolute",
-            left: 0,
-            top: 8,
-            height: 3,
-            width: `${Math.min(100, fillPct)}%`,
-            borderRadius: 999,
-            background: `linear-gradient(90deg, ${t.ok}, ${t.accent})`,
+            left: 8,
+            top: 11,
+            height: 4,
+            width: `calc((100% - 16px) * ${PROGRESS / 100})`,
+            borderRadius: 2,
+            background: t.accent,
+            boxShadow: t.accentGlow,
           }}
         />
-        {MILESTONES.map((m, i) => {
-          const left = (i / (n - 1)) * 100;
-          const state = i < CURRENT ? "done" : i === CURRENT ? "current" : "todo";
-          const active = sel === i;
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            left: `calc(8px + (100% - 16px) * ${PROGRESS / 100})`,
+            right: 8,
+            top: 12,
+            height: 2,
+            backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 2px, transparent 2px 7px)`,
+          }}
+        />
+        {MILES.map((m, i) => {
+          const done = m.state === "done";
+          const now = m.state === "now";
           return (
             <button
-              key={m.title}
-              aria-label={`${m.title}, ${m.date}`}
+              key={m.name}
               onClick={() => setSel(i)}
               style={{
                 position: "absolute",
-                left: `${left}%`,
+                left: `calc(8px + (100% - 16px) * ${m.at / 100})`,
                 top: 0,
                 transform: "translateX(-50%)",
-                background: "none",
-                border: "none",
+                border: 0,
+                background: "transparent",
                 padding: 0,
                 cursor: "pointer",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 6,
-                fontFamily: "inherit",
+                color: i === sel ? t.ink : t.ink2,
+                width: 64,
               }}
             >
               <span
                 style={{
-                  width: 19,
-                  height: 19,
-                  borderRadius: 999,
                   display: "grid",
                   placeItems: "center",
-                  background: state === "done" ? t.ok : state === "current" ? t.bg : t.bg,
-                  border: `2px solid ${state === "done" ? t.ok : state === "current" ? t.accent : t.line}`,
-                  boxShadow: active ? `0 0 0 4px ${t.panel}` : "none",
-                  transition: "box-shadow 0.15s ease",
+                  width: now ? 18 : 16,
+                  height: now ? 18 : 16,
+                  margin: "2px auto 0",
+                  borderRadius: 9,
+                  background: done || now ? t.accent : t.bg,
+                  border: now ? `2px solid ${t.bg}` : done ? "none" : `1.5px solid ${t.muted}`,
+                  boxShadow: now ? `0 0 0 2px ${t.accent}` : "none",
+                  animation: now ? "mile-pulse 1.8s ease-out infinite" : "none",
+                  color: done || now ? (t.dark ? "#1c1408" : "#fff") : t.muted,
                 }}
               >
-                {state === "done" && (
-                  <svg width="10" height="10" viewBox="0 0 10 10">
-                    <path d="M2 5.2 L4.2 7.2 L8 3" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                {done ? (
+                  <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden>
+                    <path d="M1.5 5.2 L4 7.6 L8.5 2.4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                   </svg>
-                )}
-                {state === "current" && <span style={{ width: 7, height: 7, borderRadius: 999, background: t.accent }} />}
+                ) : now ? (
+                  <span style={{ width: 6, height: 6, borderRadius: 3, background: t.dark ? "#1c1408" : "#fff" }} />
+                ) : null}
               </span>
-              <span style={{ fontSize: 10.5, fontWeight: active ? 600 : 500, color: state === "todo" ? t.muted : t.ink, whiteSpace: "nowrap" }}>
-                {m.title}
-              </span>
-              <span style={{ fontSize: 9.5, fontFamily: MONO, color: t.muted, marginTop: -3, fontVariantNumeric: "tabular-nums" }}>
-                {m.date}
-              </span>
+              <div style={{ marginTop: 8, fontSize: 11, fontWeight: i === sel ? 650 : 500 }}>{m.name}</div>
+              <div style={{ fontFamily: MONO, fontSize: 8, color: t.muted }}>{m.date}</div>
             </button>
           );
         })}
       </div>
 
-      <div style={{ marginTop: 14, background: t.panel, borderRadius: 10, padding: "10px 12px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 12, fontWeight: 600 }}>{MILESTONES[sel].title}</span>
-          <span
-            style={{
-              fontSize: 9.5,
-              fontFamily: MONO,
-              padding: "1px 7px",
-              borderRadius: 999,
-              border: `1px solid ${t.line}`,
-              background: t.bg,
-              color: sel < CURRENT ? t.ok : sel === CURRENT ? t.accent : t.muted,
-            }}
-          >
-            {sel < CURRENT ? "complete" : sel === CURRENT ? "in progress" : "upcoming"}
-          </span>
-          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10.5, color: t.muted }}>{MILESTONES[sel].date}</span>
+      <div
+        style={{
+          position: "relative",
+          marginTop: 8,
+          border: `1px solid ${t.line}`,
+          background: t.sunken,
+          borderRadius: 12,
+          padding: "10px 12px",
+          display: "flex",
+          gap: 10,
+          alignItems: "flex-start",
+        }}
+      >
+        <span
+          style={{
+            borderRadius: 20,
+            padding: "3px 8px",
+            fontSize: 10,
+            background: current?.state === "done" ? t.accentSoft : current?.state === "now" ? t.accent : t.raised,
+            color: current?.state === "now" ? (t.dark ? "#1c1408" : "#fff") : t.accent,
+            fontWeight: 650,
+            flexShrink: 0,
+          }}
+        >
+          {current?.state === "done" ? "Done" : current?.state === "now" ? "In progress" : "Upcoming"}
+        </span>
+        <div>
+          <div style={{ fontSize: 12.5, fontWeight: 600 }}>
+            {current?.name} · {current?.date}
+          </div>
+          <div style={{ fontSize: 11.5, color: t.ink2, marginTop: 2 }}>{current?.note}</div>
         </div>
-        <div style={{ fontSize: 11, color: t.ink2, marginTop: 4, lineHeight: 1.45 }}>{MILESTONES[sel].note}</div>
       </div>
     </div>
   );

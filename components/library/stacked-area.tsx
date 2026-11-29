@@ -5,149 +5,194 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const MONTHS: string[] = ["May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Series = { name: string; color: string; data: number[] };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const SERIES: Series[] = [
-  { name: "Organic", color: "#4b5bd6", data: [12.4, 13.1, 14.8, 15.2, 16.9, 18.4, 19.6] },
-  { name: "Paid", color: "#3f9aa8", data: [8.2, 9.6, 9.1, 10.8, 11.4, 10.9, 12.3] },
-  { name: "Referral", color: "#b8791a", data: [3.1, 3.4, 4.2, 4.9, 5.6, 6.8, 8.1] },
+const MONTHS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+const SERIES = [
+  { name: "Enterprise", values: [62, 64, 66, 68, 71, 74, 77, 80, 84, 88, 91, 94] },
+  { name: "Team", values: [40, 41, 43, 44, 46, 48, 49, 51, 52, 54, 55, 57] },
+  { name: "Pro", values: [28, 28, 29, 30, 31, 32, 32, 33, 34, 35, 35, 36] },
+  { name: "Starter", values: [22, 21, 20, 20, 19, 19, 19, 18, 18, 18, 18, 18] },
 ];
 
-export default function StackedArea({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<number | null>(null);
-  const [off, setOff] = useState<Record<string, boolean>>({});
+const W = 328;
+const H = 132;
+const PL = 4;
+const PR = 4;
+const PT = 8;
+const PB = 4;
 
-  const w = 290;
-  const h = 130;
+function smooth(pts: { x: number; y: number }[]) {
+  if (pts.length === 0) return "";
+  let d = `M ${pts[0].x.toFixed(2)} ${pts[0].y.toFixed(2)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const c1x = p1.x + (p2.x - p0.x) / 6;
+    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6;
+    const c2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${c1x.toFixed(2)} ${c1y.toFixed(2)}, ${c2x.toFixed(2)} ${c2y.toFixed(2)}, ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+  }
+  return d;
+}
+
+export default function StackedArea({
+  theme = "dark",
+  accent = { h: 146, s: 0.76, v: 0.87 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = (l: number, s = accent.s * 100) => `hsl(${accent.h} ${s}% ${l}%)`;
+  const [mode, setMode] = useState<"stacked" | "share">("stacked");
   const n = MONTHS.length;
-  const active = SERIES.filter((s) => !off[s.name]);
-  const totals = MONTHS.map((_, i) => active.reduce((a, s) => a + s.data[i], 0));
-  const maxT = Math.max(...totals, 1) * 1.1;
-  const x = (i: number) => (i / (n - 1 || 1)) * w;
-  const y = (v: number) => h - (v / maxT) * h;
+  const totals = MONTHS.map((_, i) => SERIES.reduce((s, row) => s + row.values[i], 0));
+  const dec = totals[n - 1];
+  const max = mode === "share" ? 1 : Math.max(...totals) || 1;
+  const lights = [66, 48, 36, 26];
 
-  // Build cumulative layers (bottom → top).
-  const layers = active.map((s, si) => {
-    const base = MONTHS.map((_, i) => active.slice(0, si).reduce((a, q) => a + q.data[i], 0));
-    const top = base.map((b, i) => b + s.data[i]);
-    const upper = top.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
-    const lower = base.map((_, i) => `L ${x(n - 1 - i).toFixed(1)} ${y(base[n - 1 - i]).toFixed(1)}`).join(" ");
-    return { s, d: `${upper} ${lower} Z`, top };
+  const xAt = (i: number) => PL + (i / (n - 1 || 1)) * (W - PL - PR);
+  const yAt = (v: number) => PT + (1 - v / max) * (H - PT - PB);
+
+  const bands = SERIES.map((row, layer) => {
+    const lower = MONTHS.map((_, i) => {
+      const below = SERIES.slice(0, layer).reduce((s, r) => s + r.values[i], 0);
+      const tot = totals[i] || 1;
+      return mode === "share" ? below / tot : below;
+    });
+    const upper = MONTHS.map((_, i) => {
+      const upto = SERIES.slice(0, layer + 1).reduce((s, r) => s + r.values[i], 0);
+      const tot = totals[i] || 1;
+      return mode === "share" ? upto / tot : upto;
+    });
+    const top = upper.map((v, i) => ({ x: xAt(i), y: yAt(v) }));
+    const bot = lower.map((v, i) => ({ x: xAt(i), y: yAt(v) })).reverse();
+    return { name: row.name, d: `${smooth(top)} L ${bot.map((p) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" L ")} Z`, edge: smooth(top), value: row.values[n - 1] };
   });
-
-  const idx = hover === null ? n - 1 : hover;
-  const total = totals[idx];
-  const prevTotal = totals[Math.max(0, idx - 1)] || 1;
-  const growth = idx === 0 ? 0 : ((total - prevTotal) / prevTotal) * 100;
 
   return (
     <div
       style={{
-        width: 330,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-end" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            Visitors · {MONTHS[idx]}
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums", marginTop: 2 }}>
-            {total.toFixed(1)}<span style={{ fontSize: 14, color: t.muted }}>k</span>
-          </div>
-        </div>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: growth >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
-          {growth >= 0 ? "▲" : "▼"} {Math.abs(growth).toFixed(1)}% MoM
-        </span>
-      </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
 
-      <svg
-        width={w}
-        height={h + 16}
-        style={{ display: "block", marginTop: 10, overflow: "visible", cursor: "crosshair" }}
-        onMouseMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          const f = (e.clientX - r.left) / (r.width || 1);
-          setHover(Math.max(0, Math.min(n - 1, Math.round(f * (n - 1)))));
-        }}
-        onMouseLeave={() => setHover(null)}
-      >
-        {[0.25, 0.5, 0.75, 1].map((g) => (
-          <line key={g} x1="0" x2={w} y1={h - g * h} y2={h - g * h} stroke={t.line} strokeDasharray="2 3" />
-        ))}
-        {layers.map((l) => (
-          <path key={l.s.name} d={l.d} fill={l.s.color} fillOpacity="0.78" stroke={t.bg} strokeWidth="1" strokeLinejoin="round" style={{ transition: "d 0.3s ease" }} />
-        ))}
-        {hover !== null && (
-          <g>
-            <line x1={x(hover)} x2={x(hover)} y1="0" y2={h} stroke={t.ink} strokeWidth="0.8" strokeDasharray="3 2" />
-            {layers.map((l) => (
-              <circle key={l.s.name} cx={x(hover)} cy={y(l.top[hover])} r="3" fill={t.bg} stroke={l.s.color} strokeWidth="2" />
-            ))}
-          </g>
-        )}
-        {MONTHS.map((m, i) => (
-          <text key={m} x={x(i)} y={h + 13} textAnchor={i === 0 ? "start" : i === n - 1 ? "end" : "middle"} fontSize="9" fill={hover === i ? t.ink : t.muted} fontFamily={MONO}>
-            {m}
-          </text>
-        ))}
-      </svg>
-
-      <div style={{ display: "flex", gap: 6, marginTop: 14 }}>
-        {SERIES.map((s) => {
-          const on = !off[s.name];
-          return (
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M3 17c3-1 5-1.5 8-4s5-3 10-6" />
+          <path d="M3 17c3-.6 5-.8 8-2.2s5-1 10-1.6" />
+          <path d="M3 17h18" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Revenue by plan</span>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            gap: 1,
+            padding: 2,
+            borderRadius: 7,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {(["stacked", "share"] as const).map((k) => (
             <button
-              key={s.name}
-              aria-label={`Toggle ${s.name} series`}
-              aria-pressed={on}
-              onClick={() => setOff((p) => ({ ...p, [s.name]: on }))}
+              key={k}
+              type="button"
+              onClick={() => setMode(k)}
+              aria-pressed={mode === k}
               style={{
-                flex: 1,
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "6px 8px",
-                borderRadius: 8,
-                border: `1px solid ${on ? t.line : "transparent"}`,
-                background: on ? t.panel : "transparent",
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 8px",
+                font: "inherit",
+                fontSize: 9.5,
                 cursor: "pointer",
-                opacity: on ? 1 : 0.5,
-                fontFamily: "inherit",
-                color: t.ink2,
-                fontSize: 10.5,
-                textAlign: "left",
+                background: mode === k ? t.raised : "transparent",
+                color: mode === k ? t.ink : t.muted,
+                boxShadow: mode === k ? `0 1px 0 ${t.lineStrong}` : "none",
               }}
             >
-              <span style={{ width: 8, height: 8, borderRadius: 2, background: s.color, flexShrink: 0 }} />
-              <span style={{ minWidth: 0, flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</span>
-              <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{s.data[idx].toFixed(1)}</span>
+              {k === "stacked" ? "Stacked" : "100%"}
             </button>
-          );
-        })}
+          ))}
+        </div>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>${dec}k</span>
+        <span style={{ fontSize: 12.5, color: t.ink2 }}>MRR · Dec</span>
+      </div>
+
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: "block", marginTop: 8 }} role="img" aria-label={`Stacked revenue by plan, ${mode}`}>
+        {bands.map((b, i) => (
+          <g key={b.name}>
+            <path d={b.d} fill={i === 0 ? t.accent : A(t.dark ? lights[i] : 88 - i * 10)} opacity={i === 0 ? 1 : 0.95} style={{ filter: i === 0 ? `drop-shadow(0 0 10px ${t.accent}66)` : undefined }} />
+            <path d={b.edge} fill="none" stroke={t.dark ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.7)"} strokeWidth="1" />
+          </g>
+        ))}
+      </svg>
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 9, color: t.muted, marginTop: 4 }}>
+        {MONTHS.map((m, i) => (
+          <span key={`${m}-${i}`} style={{ color: i === n - 1 ? t.ink : t.muted }}>{m}</span>
+        ))}
+      </div>
+
+      <div style={{ position: "relative", display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 6, marginTop: 12 }}>
+        {bands.map((b, i) => (
+          <div key={b.name} style={{ background: t.sunken, border: `1px solid ${t.line}`, borderRadius: 10, padding: "7px 8px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 9.5, color: t.ink2 }}>
+              <span style={{ width: 6, height: 6, borderRadius: 2, background: i === 0 ? t.accent : A(t.dark ? lights[i] : 70), boxShadow: i === 0 ? t.accentGlow : "none" }} />
+              {b.name}
+            </div>
+            <div style={{ marginTop: 3, fontSize: 14, fontWeight: 650, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>${b.value}k</div>
+          </div>
+        ))}
       </div>
     </div>
   );

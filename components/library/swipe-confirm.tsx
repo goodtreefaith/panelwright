@@ -3,203 +3,210 @@
 // Swipe Confirm — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/swipe-confirm.tsx and render <SwipeConfirm />.
 
-import { useRef, useState } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-const KNOB = 48;
-
-export default function SwipeConfirm({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [frac, setFrac] = useState(0);
-  const [done, setDone] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const trackRef = useRef<HTMLDivElement>(null);
-  const startX = useRef(0);
-  const startFrac = useRef(0);
-
-  const travel = () => {
-    const el = trackRef.current;
-    return Math.max(1, (el ? el.getBoundingClientRect().width : 270) - KNOB - 8);
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
+}
 
-  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (done) return;
-    setDragging(true);
-    startX.current = e.clientX;
-    startFrac.current = frac;
-    e.currentTarget.setPointerCapture?.(e.pointerId);
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+export default function SwipeConfirm({
+  theme = "dark",
+  accent = { h: 343, s: 0.72, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const track = useRef<HTMLDivElement>(null);
+  const [x, setX] = useState(0);
+  const [sent, setSent] = useState(false);
+  const [spring, setSpring] = useState(true);
+
+  const at = (clientX: number) => {
+    const r = track.current?.getBoundingClientRect();
+    if (!r) return 0;
+    const travel = Math.max(1, r.width - 48);
+    return clamp((clientX - r.left - 24) / travel, 0, 1);
   };
-  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragging) return;
-    setFrac(Math.max(0, Math.min(1, startFrac.current + (e.clientX - startX.current) / travel())));
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (sent) return;
+    setSpring(false);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setX(at(e.clientX));
   };
-  const onUp = () => {
-    if (!dragging) return;
-    setDragging(false);
-    if (frac >= 0.88) {
-      setFrac(1);
-      setDone(true);
-    } else {
-      setFrac(0);
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    if (sent || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    setX(at(e.clientX));
+  };
+  const up = () => {
+    if (sent) return;
+    setSpring(true);
+    if (x > 0.92) {
+      setX(1);
+      setSent(true);
+    } else setX(0);
+  };
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (sent) return;
+    const dir = e.key === "ArrowRight" ? 0.08 : e.key === "ArrowLeft" ? -0.08 : 0;
+    if (!dir && e.key !== "Enter") return;
+    e.preventDefault();
+    setSpring(true);
+    if (e.key === "Enter") {
+      if (x > 0.92) {
+        setX(1);
+        setSent(true);
+      }
+      return;
     }
-  };
-
-  const reset = () => {
-    setDone(false);
-    setFrac(0);
+    setX((v) => {
+      const next = clamp(v + dir * (e.shiftKey ? 3 : 1), 0, 1);
+      if (next > 0.92) {
+        setSent(true);
+        return 1;
+      }
+      return next;
+    });
   };
 
   return (
     <div
       style={{
-        width: 320,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        position: "relative",
+        overflow: "hidden",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <style>{`
-        @keyframes sc-shimmer { 0% { background-position: -120px 0; } 100% { background-position: 220px 0; } }
-      `}</style>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 80% at 50% 120%, ${t.accent}28, transparent 62%)`, pointerEvents: "none" }} />
+      )}
 
-      <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-        Transfer
-      </div>
-      <div style={{ display: "flex", alignItems: "baseline", marginTop: 4 }}>
-        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>₱12,500.00</span>
-        <span style={{ marginLeft: "auto", fontSize: 11, color: t.muted }}>to Maria Santos</span>
-      </div>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: t.muted, marginTop: 6 }}>
-        <span>From <span style={{ color: t.ink2 }}>Savings ••4208</span></span>
-        <span>Fee <span style={{ color: t.ink2, fontFamily: MONO }}>₱0.00</span></span>
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <path d="M6 4h10l4 8-4 8H6l4-8-4-8Z" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Send money</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, letterSpacing: "0.08em", color: t.muted }}>VISA ·· 4821</span>
       </div>
 
-      <div
-        ref={trackRef}
-        style={{
-          position: "relative",
-          height: KNOB + 8,
-          marginTop: 16,
-          borderRadius: 999,
-          background: done ? t.ok : t.panel,
-          border: `1px solid ${done ? t.ok : t.line}`,
-          overflow: "hidden",
-          boxSizing: "border-box",
-          transition: "background 0.25s ease, border-color 0.25s ease",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: `calc(${KNOB + 8}px + ${frac} * (100% - ${KNOB + 8}px))`,
-            background: done ? t.ok : t.accent,
-            opacity: done ? 1 : 0.18,
-            borderRadius: 999,
-            transition: dragging ? "none" : "width 0.25s ease",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "grid",
-            placeItems: "center",
-            paddingLeft: done ? 0 : KNOB / 2,
-            fontSize: 12.5,
-            fontWeight: 500,
-            color: done ? "#fff" : "transparent",
-            backgroundImage: done ? "none" : `linear-gradient(90deg, ${t.muted} 0%, ${t.ink} 50%, ${t.muted} 100%)`,
-            backgroundSize: "120px 100%",
-            backgroundRepeat: "no-repeat",
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-            animation: done ? "none" : "sc-shimmer 2.2s linear infinite",
-            opacity: done ? 1 : Math.max(0, 1 - frac * 1.6),
-            pointerEvents: "none",
-          }}
-        >
-          {done ? "Sent — confirmation #TX-90412" : "Swipe to confirm"}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, marginTop: 14 }}>
+        <span style={{ width: 36, height: 36, borderRadius: "50%", background: t.accent, color: "#fff", display: "grid", placeItems: "center", fontWeight: 700, flex: "none" }}>M</span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: 13.5, fontWeight: 640 }}>Maya Chen</span>
+          <span style={{ display: "block", marginTop: 1, fontSize: 11, color: t.muted }}>Dinner split · Oct 24</span>
+        </span>
+        <span style={{ fontSize: 26, fontWeight: 650, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>$240</span>
+      </div>
+
+      {sent ? (
+        <div style={{ position: "relative", marginTop: 14 }}>
+          <div style={{ height: 48, borderRadius: 999, background: t.accent, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: "#141414", fontWeight: 700, boxShadow: t.accentGlow }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#141414" strokeWidth="2.4" aria-hidden>
+              <path d="m5 12 5 5L20 7" />
+            </svg>
+            Sent · $240
+          </div>
+          <button
+            type="button"
+            aria-label="Send another transfer"
+            onClick={() => {
+              setSent(false);
+              setX(0);
+            }}
+            style={{ marginTop: 8, width: "100%", border: 0, background: "transparent", color: t.muted, font: "inherit", fontSize: 11, cursor: "pointer" }}
+          >
+            Send another
+          </button>
         </div>
-        <div
-          role="slider"
-          aria-label="Swipe to confirm transfer"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(frac * 100)}
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              setFrac(1);
-              setDone(true);
-            }
-          }}
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-          style={{
-            position: "absolute",
-            top: 3,
-            left: `calc(3px + ${frac} * (100% - ${KNOB + 6}px))`,
-            width: KNOB,
-            height: KNOB,
-            borderRadius: 999,
-            background: t.bg,
-            boxShadow: "0 1px 4px rgba(0,0,0,.25)",
-            display: "grid",
-            placeItems: "center",
-            cursor: done ? "default" : dragging ? "grabbing" : "grab",
-            touchAction: "none",
-            outline: "none",
-            color: done ? t.ok : t.accent,
-            transition: dragging ? "none" : "left 0.25s ease",
-          }}
-        >
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {done ? <path d="M4 9.5 L7.5 13 L14 5.5" /> : <path d="M3 9h11M10 4.5 14.5 9 10 13.5" />}
-          </svg>
-        </div>
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", marginTop: 10, fontSize: 10.5, color: t.muted, height: 16 }}>
-        {done ? (
-          <>
-            <span>Funds arrive in ~2 minutes.</span>
-            <button
-              aria-label="Reset demo"
-              onClick={reset}
-              style={{ marginLeft: "auto", background: "none", border: "none", padding: 0, color: t.accent, cursor: "pointer", fontSize: 10.5, fontFamily: "inherit" }}
+      ) : (
+        <>
+          <div
+            ref={track}
+            role="slider"
+            tabIndex={0}
+            aria-label="Slide to send"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(x * 100)}
+            onKeyDown={key}
+            onPointerDown={down}
+            onPointerMove={move}
+            onPointerUp={up}
+            onPointerCancel={up}
+            style={{
+              position: "relative",
+              marginTop: 14,
+              height: 48,
+              borderRadius: 999,
+              background: t.sunken,
+              border: `1px solid ${t.line}`,
+              touchAction: "none",
+              cursor: "grab",
+              outline: "none",
+              overflow: "hidden",
+            }}
+          >
+            <div aria-hidden style={{ position: "absolute", inset: "0 56px 0 56px", backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 7px)`, opacity: 0.8, maskImage: "linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent)" }} />
+            <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: t.ink2, fontSize: 13, fontWeight: 600, opacity: 1 - x, pointerEvents: "none" }}>
+              Slide to send
+            </div>
+            <div
+              style={{
+                position: "absolute",
+                top: 4,
+                left: `calc(${x} * (100% - 48px))`,
+                width: 40,
+                height: 40,
+                borderRadius: "50%",
+                background: t.accent,
+                boxShadow: t.accentGlow,
+                display: "grid",
+                placeItems: "center",
+                transition: spring ? "left .22s ease" : "none",
+              }}
             >
-              Undo demo
-            </button>
-          </>
-        ) : (
-          <>
-            <span>Drag all the way to the right to send.</span>
-            <span style={{ marginLeft: "auto", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{Math.round(frac * 100)}%</span>
-          </>
-        )}
-      </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </div>
+          </div>
+          <div style={{ position: "relative", marginTop: 8, textAlign: "center", fontSize: 11, color: t.muted }}>Drag all the way to confirm</div>
+        </>
+      )}
     </div>
   );
 }

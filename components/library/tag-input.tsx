@@ -3,192 +3,197 @@
 // Tag Input — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/tag-input.tsx and render <TagInput />.
 
-import { useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MAX_TAGS = 8;
-const SUGGESTIONS: string[] = ["design-system", "accessibility", "q1-planning", "onboarding"];
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-export default function TagInput({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [tags, setTags] = useState<string[]>(["roadmap", "frontend", "needs-review"]);
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const MAX = 6;
+const CATALOG = ["TypeScript", "CSS", "Prototyping", "Motion", "Swift", "Python", "React", "Figma"];
+
+export default function TagInput({
+  theme = "dark",
+  accent = { h: 191, s: 0.77, v: 0.91 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [tags, setTags] = useState<string[]>(["React", "Figma"]);
   const [draft, setDraft] = useState("");
-  const [focused, setFocused] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+
+  const full = tags.length >= MAX;
+  const ideas = CATALOG.filter((name) => {
+    const q = draft.trim().toLowerCase();
+    if (!q || tags.some((tag) => tag.toLowerCase() === name.toLowerCase())) return false;
+    return name.toLowerCase().includes(q);
+  }).slice(0, 4);
 
   const add = (raw: string) => {
-    const v = raw.trim().toLowerCase().replace(/\s+/g, "-");
-    if (!v || tags.includes(v) || tags.length >= MAX_TAGS) return;
-    setTags((p) => [...p, v]);
+    const parts = raw.split(",").map((s) => s.trim()).filter(Boolean);
+    if (!parts.length) return;
+    setTags((prev) => {
+      const next = prev.slice();
+      for (const part of parts) {
+        if (next.length >= MAX) break;
+        if (next.some((tag) => tag.toLowerCase() === part.toLowerCase())) continue;
+        next.push(part);
+      }
+      return next;
+    });
     setDraft("");
   };
-  const remove = (tag: string) => setTags((p) => p.filter((x) => x !== tag));
-
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
       add(draft);
-    } else if (e.key === "Backspace" && !draft && tags.length) {
-      setTags((p) => p.slice(0, -1));
+      return;
+    }
+    if (e.key === "Backspace" && draft === "" && tags.length) {
+      e.preventDefault();
+      const last = tags[tags.length - 1] ?? "";
+      setTags((prev) => prev.slice(0, -1));
+      setDraft(last);
     }
   };
-
-  const full = tags.length >= MAX_TAGS;
-  const dup = draft.trim() !== "" && tags.includes(draft.trim().toLowerCase());
 
   return (
     <div
       style={{
-        width: 344,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        position: "relative",
+        overflow: "hidden",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <label htmlFor="tag-input-field" style={{ fontSize: 12, fontWeight: 600 }}>
-          Labels
-        </label>
-        <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: "ui-monospace, monospace", color: full ? t.warn : t.muted, fontVariantNumeric: "tabular-nums" }}>
-          {tags.length}/{MAX_TAGS}
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 90% at 50% 130%, ${t.accent}28, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <path d="M12 2 4 7.5 12 13l8-5.5L12 2Z" />
+          <path d="M4 12.5 12 18l8-5.5" opacity="0.7" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Skills</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: full ? t.warn : t.muted, fontVariantNumeric: "tabular-nums" }}>
+          {tags.length} / {MAX}
         </span>
       </div>
 
       <div
-        onClick={() => inputRef.current?.focus()}
         style={{
-          marginTop: 10,
-          minHeight: 72,
-          padding: 8,
-          borderRadius: 10,
-          background: t.panel,
-          border: `1px solid ${focused ? t.accent : t.line}`,
-          boxShadow: focused ? `0 0 0 3px ${t.accent}22` : "none",
+          position: "relative",
+          marginTop: 12,
           display: "flex",
           flexWrap: "wrap",
-          alignContent: "flex-start",
+          alignItems: "center",
           gap: 6,
-          cursor: "text",
-          transition: "border-color 0.15s ease, box-shadow 0.15s ease",
+          minHeight: 40,
+          padding: "6px 8px",
+          borderRadius: 12,
+          border: `1px solid ${t.line}`,
+          background: t.sunken,
+          boxSizing: "border-box",
         }}
       >
         {tags.map((tag) => (
-          <span
-            key={tag}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              height: 24,
-              padding: "0 4px 0 9px",
-              borderRadius: 999,
-              background: t.bg,
-              border: `1px solid ${t.line}`,
-              fontSize: 11.5,
-              color: t.ink2,
-            }}
-          >
-            <span style={{ color: t.accent }}>#</span>
+          <span key={tag} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 4px 3px 9px", borderRadius: 999, border: `1px solid ${t.accent}`, color: t.accent, background: t.accentSoft, fontSize: 12 }}>
             {tag}
             <button
+              type="button"
               aria-label={`Remove ${tag}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                remove(tag);
-              }}
-              style={{
-                width: 16,
-                height: 16,
-                borderRadius: 999,
-                border: "none",
-                background: "transparent",
-                color: t.muted,
-                cursor: "pointer",
-                display: "grid",
-                placeItems: "center",
-                padding: 0,
-              }}
+              onClick={() => setTags((prev) => prev.filter((item) => item !== tag))}
+              style={{ width: 16, height: 16, border: 0, borderRadius: "50%", background: "transparent", color: t.accent, cursor: "pointer", font: "inherit", fontSize: 12, lineHeight: 1, padding: 0 }}
             >
-              <svg width="8" height="8" viewBox="0 0 8 8">
-                <path d="M1 1 L7 7 M7 1 L1 7" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
+              ×
             </button>
           </span>
         ))}
         <input
-          id="tag-input-field"
-          ref={inputRef}
+          aria-label="Add a skill"
           value={draft}
           disabled={full}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={onKey}
-          onFocus={() => setFocused(true)}
-          onBlur={() => {
-            setFocused(false);
-            add(draft);
+          placeholder={full ? "Limit reached" : "Add more..."}
+          onChange={(e) => {
+            const v = e.target.value;
+            if (v.includes(",")) add(v);
+            else setDraft(v);
           }}
-          placeholder={full ? "Limit reached" : tags.length ? "Add label…" : "Type and press Enter"}
-          aria-label="Add a label"
+          onKeyDown={onKey}
           style={{
             flex: 1,
-            minWidth: 90,
-            height: 24,
-            border: "none",
+            minWidth: 80,
+            border: 0,
             outline: "none",
             background: "transparent",
             color: t.ink,
-            caretColor: t.accent,
-            fontSize: 12,
-            fontFamily: "inherit",
+            font: "inherit",
+            fontSize: 12.5,
+            padding: "4px 2px",
           }}
         />
       </div>
 
-      <div style={{ marginTop: 8, fontSize: 10.5, color: dup ? t.bad : t.muted, minHeight: 14 }}>
-        {dup ? "That label is already added." : "Press Enter or comma to add · Backspace removes the last label."}
-      </div>
+      {ideas.length > 0 && (
+        <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+          {ideas.map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-label={`Add ${name}`}
+              onClick={() => add(name)}
+              style={{
+                borderRadius: 999,
+                border: `1px solid ${t.line}`,
+                background: t.raised,
+                color: t.ink2,
+                font: "inherit",
+                fontSize: 11,
+                padding: "3px 8px",
+                cursor: "pointer",
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: t.muted }}>
-          Suggested
-        </span>
-        {SUGGESTIONS.filter((s) => !tags.includes(s)).map((s) => (
-          <button
-            key={s}
-            aria-label={`Add ${s}`}
-            onClick={() => add(s)}
-            style={{
-              height: 22,
-              padding: "0 8px",
-              borderRadius: 999,
-              border: `1px dashed ${t.line}`,
-              background: "transparent",
-              color: t.muted,
-              fontSize: 11,
-              cursor: "pointer",
-              fontFamily: "inherit",
-            }}
-          >
-            + {s}
-          </button>
-        ))}
+      <div style={{ position: "relative", marginTop: 8, fontSize: 11, color: t.muted }}>
+        Enter or comma to add · Backspace edits the last tag
       </div>
     </div>
   );

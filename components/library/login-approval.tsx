@@ -3,137 +3,180 @@
 // Login Approval — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/login-approval.tsx and render <LoginApproval />.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Decision = "pending" | "approved" | "denied";
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const CHOICES = [17, 42, 86];
+const RIGHT = 42;
+const R = 15;
+const CIRC = 2 * Math.PI * R;
 
-const DETAILS: { k: string; v: string }[] = [
-  { k: "Device", v: "MacBook Pro 14″" },
-  { k: "Browser", v: "Chrome 131 · macOS 15" },
-  { k: "Location", v: "Austin, Texas, US" },
-  { k: "IP address", v: "73.162.41.208" },
-];
+type Phase = "ask" | "ok" | "deny" | "expired";
 
-export default function LoginApproval({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [decision, setDecision] = useState<Decision>("pending");
-  const [secs, setSecs] = useState(119);
+function Ico({ c, size = 13, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
+
+export default function LoginApproval({
+  theme = "dark",
+  accent = { h: 225, s: 0.63, v: 0.97 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [secs, setSecs] = useState(44);
+  const [phase, setPhase] = useState<Phase>("ask");
+  const [bad, setBad] = useState<number | null>(null);
+  const wash = `hsl(${accent.h} ${accent.s * 100}% 55% / 0.16)`;
 
   useEffect(() => {
-    if (decision !== "pending") return;
-    const id = setInterval(() => setSecs((s) => (s > 0 ? s - 1 : 0)), 1000);
-    return () => clearInterval(id);
-  }, [decision]);
+    if (phase !== "ask" || secs <= 0) return;
+    const id = window.setTimeout(() => setSecs((s) => s - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [phase, secs]);
 
-  const expired = decision === "pending" && secs === 0;
-  const mm = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  useEffect(() => {
+    if (secs <= 0 && phase === "ask") setPhase("expired");
+  }, [secs, phase]);
 
-  const reset = () => {
-    setSecs(119);
-    setDecision("pending");
+  const reset = () => { setPhase("ask"); setSecs(44); setBad(null); };
+
+  const pick = (n: number) => {
+    if (phase !== "ask") return;
+    if (n === RIGHT) setPhase("ok");
+    else setBad(n);
   };
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <div
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            display: "grid",
-            placeItems: "center",
-            background: decision === "approved" ? `${t.ok}1c` : decision === "denied" || expired ? `${t.bad}1c` : `${t.warn}1c`,
-            color: decision === "approved" ? t.ok : decision === "denied" || expired ? t.bad : t.warn,
-          }}
-        >
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z" />
-            {decision === "approved" && <path d="M8.5 12l2.5 2.5 4.5-5" />}
-            {(decision === "denied" || expired) && <path d="M9.5 9.5l5 5m0-5l-5 5" />}
-          </svg>
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(80% 36% at 50% 112%, ${wash}, transparent 70%)` }} />}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Ico c={t.accent}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Ico>
+          <span style={{ fontSize: 13.5, fontWeight: 680 }}>Sign-in request</span>
+          <span style={{ marginLeft: "auto", width: 36, height: 36, position: "relative" }}>
+            <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden>
+              <circle cx="18" cy="18" r={R} fill={t.sunken} stroke={t.lineStrong} />
+              <circle cx="18" cy="18" r={R} fill="none" stroke={phase === "expired" ? t.bad : t.accent} strokeWidth="2" strokeLinecap="round" strokeDasharray={`${CIRC} ${CIRC}`} strokeDashoffset={CIRC * (1 - secs / 44)} transform="rotate(-90 18 18)" />
+            </svg>
+            <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", fontFamily: MONO, fontSize: 11, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{secs}</span>
+          </span>
         </div>
-        <div>
-          <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>
-            {decision === "approved" ? "Sign-in approved" : decision === "denied" ? "Sign-in blocked" : expired ? "Request expired" : "Approve this sign-in?"}
+
+        {phase === "ok" || phase === "deny" || phase === "expired" ? (
+          <div style={{ padding: "22px 4px 8px", textAlign: "center" }}>
+            <div style={{ fontSize: 16, fontWeight: 720 }}>
+              {phase === "ok" && "Signed in"}
+              {phase === "deny" && "Request blocked"}
+              {phase === "expired" && "Request expired"}
+            </div>
+            <div style={{ marginTop: 4, fontSize: 12.5, color: t.ink2, lineHeight: 1.45 }}>
+              {phase === "ok" && "Chrome on macOS in Berlin is approved."}
+              {phase === "deny" && "We'll email riley@acme.io that this wasn't them."}
+              {phase === "expired" && "The number challenge closed. Ask Riley to try again."}
+            </div>
+            <button onClick={reset} style={{ marginTop: 12, border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12.5, fontWeight: 650, cursor: "pointer" }}>
+              Run the demo again
+            </button>
           </div>
-          <div style={{ fontSize: 10.5, color: t.muted, marginTop: 1 }}>
-            {decision === "pending" && !expired ? "Someone is trying to sign in as maya@acme.co" : "maya@acme.co"}
-          </div>
-        </div>
-        {decision === "pending" && !expired && (
-          <span style={{ marginLeft: "auto", fontSize: 10.5, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: secs < 30 ? t.bad : t.muted }}>{mm}</span>
+        ) : (
+          <>
+            <div style={{ marginTop: 4, fontSize: 16, fontWeight: 720, letterSpacing: "-0.02em" }}>Are you trying to sign in?</div>
+            <div style={{ marginTop: 3, fontSize: 12, color: t.muted }}>riley@acme.io · just now</div>
+            <div style={{ marginTop: 12, display: "flex", gap: 10, padding: 8, borderRadius: 14, border: `1px solid ${t.line}`, background: t.sunken }}>
+              <svg width="86" height="64" viewBox="0 0 86 64" aria-hidden style={{ flex: "none", borderRadius: 10 }}>
+                <rect width="86" height="64" rx="10" fill={t.dark ? "#1c2430" : "#e7eef6"} />
+                {Array.from({ length: 5 }, (_, i) => <line key={`h${i}`} x1="0" y1={10 + i * 11} x2="86" y2={10 + i * 11} stroke={t.accent} strokeOpacity="0.25" />)}
+                {Array.from({ length: 6 }, (_, i) => <line key={`v${i}`} x1={8 + i * 14} y1="0" x2={8 + i * 14} y2="64" stroke={t.accent} strokeOpacity="0.25" />)}
+                <circle cx="46" cy="32" r="8" fill="none" stroke={t.accent} strokeOpacity="0.7" />
+                <circle cx="46" cy="32" r="3.2" fill={t.accent} />
+              </svg>
+              <div style={{ minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 4, fontSize: 12 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}><Ico c={t.muted} size={12}><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M8 21h8" /></Ico>Chrome on macOS</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}><Ico c={t.muted} size={12}><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z" /><circle cx="12" cy="10" r="2" /></Ico>Berlin, Germany</div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: MONO, fontSize: 11, color: t.ink2 }}><Ico c={t.muted} size={12}><circle cx="12" cy="12" r="8" /><path d="M2 12h20M12 4c2.5 2.8 2.5 13.2 0 16M12 4c-2.5 2.8-2.5 13.2 0 16" /></Ico>85.214.132.7</div>
+              </div>
+            </div>
+            <div style={{ marginTop: 12, textAlign: "center", fontSize: 12.5, color: t.ink2 }}>
+              Tap the number shown on your <b style={{ color: t.ink }}>other screen</b>
+            </div>
+            <div style={{ textAlign: "center", marginTop: 2, fontSize: 11, color: t.muted }}>Demo: it shows 42</div>
+            {bad != null && <div style={{ marginTop: 6, textAlign: "center", fontSize: 11.5, color: t.bad }}>{bad} isn&apos;t the number on the other screen.</div>}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 10 }}>
+              {CHOICES.map((n) => (
+                <button
+                  key={n}
+                  onClick={() => pick(n)}
+                  style={{
+                    height: 56,
+                    borderRadius: 14,
+                    border: `1px solid ${bad === n ? t.bad : t.line}`,
+                    background: t.raised,
+                    color: bad === n ? t.bad : t.ink,
+                    font: "inherit",
+                    fontSize: 22,
+                    fontWeight: 680,
+                    letterSpacing: "-0.03em",
+                    cursor: "pointer",
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            <button onClick={() => setPhase("deny")} style={{ marginTop: 12, width: "100%", border: 0, background: "transparent", color: t.bad, font: "inherit", fontSize: 12.5, fontWeight: 680, cursor: "pointer" }}>
+              This wasn&apos;t me
+            </button>
+          </>
         )}
       </div>
-
-      <div style={{ marginTop: 13, border: `1px solid ${t.line}`, borderRadius: 10, background: t.panel, overflow: "hidden" }}>
-        {DETAILS.map((d, i) => (
-          <div key={d.k} style={{ display: "flex", justifyContent: "space-between", padding: "7px 11px", borderTop: i ? `1px solid ${t.line}` : 0 }}>
-            <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>{d.k}</span>
-            <span style={{ fontSize: 11, color: t.ink, fontFamily: d.k === "IP address" ? MONO : "inherit", fontVariantNumeric: "tabular-nums" }}>{d.v}</span>
-          </div>
-        ))}
-      </div>
-
-      {decision === "pending" && !expired ? (
-        <>
-          <div style={{ display: "flex", gap: 7, marginTop: 13 }}>
-            <button
-              onClick={() => setDecision("denied")}
-              aria-label="Deny sign-in"
-              style={{ flex: 1, height: 33, borderRadius: 8, border: `1px solid ${t.bad}55`, background: `${t.bad}10`, color: t.bad, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
-            >
-              It&apos;s not me
-            </button>
-            <button
-              onClick={() => setDecision("approved")}
-              aria-label="Approve sign-in"
-              style={{ flex: 1, height: 33, borderRadius: 8, border: 0, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
-            >
-              Approve
-            </button>
-          </div>
-          <div style={{ marginTop: 9, fontSize: 9.5, color: t.muted, textAlign: "center" }}>
-            Only approve if you just tried to sign in.
-          </div>
-        </>
-      ) : (
-        <div style={{ marginTop: 13, display: "flex", alignItems: "center", gap: 8, fontSize: 11, color: decision === "approved" ? t.ok : t.bad }}>
-          <span>
-            {decision === "approved" ? "The new device is now signed in." : decision === "denied" ? "We blocked it and flagged your account." : "No response in 2 minutes. Sign-in was cancelled."}
-          </span>
-          <button onClick={reset} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontFamily: MONO, fontSize: 10, cursor: "pointer", flexShrink: 0 }}>
-            reset
-          </button>
-        </div>
-      )}
     </div>
   );
 }

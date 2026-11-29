@@ -3,175 +3,147 @@
 // Feedback Prompt — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/feedback-prompt.tsx and render <FeedbackPrompt />.
 
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const MOODS: { emoji: string; label: string }[] = [
-  { emoji: "😞", label: "Frustrating" },
-  { emoji: "😕", label: "Confusing" },
-  { emoji: "😐", label: "Okay" },
-  { emoji: "🙂", label: "Helpful" },
-  { emoji: "😍", label: "Loved it" },
-];
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const LABELS = ["Rough", "Not great", "Okay", "Good", "Great"];
 
-export default function FeedbackPrompt({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [mood, setMood] = useState<number | null>(null);
-  const [text, setText] = useState("");
-  const [sent, setSent] = useState(false);
-  const MAX = 240;
+function Ico({ c, size = 14, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
 
-  if (sent) {
-    return (
-      <div
-        style={{
-          width: 330,
-          background: t.bg,
-          border: `1px solid ${t.line}`,
-          borderRadius: 14,
-          padding: 24,
-          textAlign: "center",
-          color: t.ink,
-          fontFamily: SANS,
-          boxSizing: "border-box",
-        }}
-      >
-        <div style={{ fontSize: 28 }}>{mood !== null ? MOODS[mood].emoji : "🙂"}</div>
-        <div style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>Thanks for the feedback</div>
-        <div style={{ fontSize: 11.5, color: t.ink2, marginTop: 4 }}>It goes straight to the team that owns this page.</div>
-        <button
-          onClick={() => {
-            setSent(false);
-            setMood(null);
-            setText("");
-          }}
-          aria-label="Send more feedback"
-          style={{ marginTop: 12, border: 0, background: "transparent", color: t.accent, fontSize: 10.5, fontFamily: MONO, cursor: "pointer" }}
-        >
-          send another
-        </button>
-      </div>
-    );
-  }
+function Face({ kind, c }: { kind: number; c: string }) {
+  const mouth = [
+    "M8 16.5c1.2-1.8 2.5-2.4 4-2.4s2.8.6 4 2.4",
+    "M8.5 16c1.3-1.2 5.7-1.2 7 0",
+    "M9 15.2h6",
+    "M8.5 14.2c1.3 1.5 5.7 1.5 7 0",
+    "M8 13.8c1.5 2.2 6.5 2.2 8 0",
+  ][kind];
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.7" strokeLinecap="round" aria-hidden>
+      {kind === 0 && <path d="M7 8.2 10 9.6M17 8.2 14 9.6" />}
+      <circle cx="9" cy="11" r="0.9" fill={c} stroke="none" />
+      <circle cx="15" cy="11" r="0.9" fill={c} stroke="none" />
+      <path d={mouth} />
+    </svg>
+  );
+}
+
+export default function FeedbackPrompt({
+  theme = "dark",
+  accent = { h: 342, s: 0.69, v: 0.98 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [left, setLeft] = useState(5);
+  const [pick, setPick] = useState<number | null>(null);
+  const [gen, setGen] = useState(0);
+  const wash = `hsl(${accent.h} ${accent.s * 100}% 60% / 0.18)`;
+  const live = pick == null && left > 0;
+
+  useEffect(() => {
+    if (!live) return;
+    const id = window.setTimeout(() => setLeft((s) => s - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [live, left, gen]);
 
   return (
     <div
       style={{
-        width: 330,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Quick feedback</div>
-      <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.01em", marginTop: 5 }}>How was this page?</div>
-
-      <div style={{ display: "flex", gap: 6, marginTop: 12 }} role="radiogroup" aria-label="Rating">
-        {MOODS.map((m, i) => {
-          const on = mood === i;
-          return (
-            <button
-              key={m.label}
-              role="radio"
-              aria-checked={on}
-              aria-label={m.label}
-              onClick={() => setMood(i)}
-              style={{
-                flex: 1,
-                height: 40,
-                borderRadius: 10,
-                border: `1px solid ${on ? t.accent : t.line}`,
-                background: on ? `${t.accent}12` : t.panel,
-                fontSize: 19,
-                cursor: "pointer",
-                filter: mood === null || on ? "none" : "grayscale(0.9)",
-                opacity: mood === null || on ? 1 : 0.55,
-                transform: on ? "translateY(-2px)" : "none",
-                transition: "all 0.16s ease",
-                padding: 0,
-              }}
-            >
-              {m.emoji}
-            </button>
-          );
-        })}
-      </div>
-      <div style={{ height: 14, fontSize: 10.5, color: t.muted, marginTop: 6, textAlign: "center", fontFamily: MONO }}>
-        {mood !== null ? MOODS[mood].label : "Pick one"}
-      </div>
-
-      <div style={{ position: "relative", marginTop: 8 }}>
-        <textarea
-          value={text}
-          onChange={(e) => setText(e.target.value.slice(0, MAX))}
-          aria-label="Additional feedback"
-          placeholder="Anything we could do better? (optional)"
-          rows={3}
-          style={{
-            width: "100%",
-            boxSizing: "border-box",
-            resize: "none",
-            borderRadius: 9,
-            border: `1px solid ${t.line}`,
-            background: t.panel,
-            color: t.ink,
-            padding: "8px 10px 20px",
-            fontSize: 11.5,
-            fontFamily: "inherit",
-            outline: "none",
-          }}
-        />
-        <span style={{ position: "absolute", right: 9, bottom: 7, fontSize: 9.5, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-          {text.length}/{MAX}
-        </span>
-      </div>
-
-      <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center" }}>
-        <button
-          onClick={() => setSent(true)}
-          disabled={mood === null}
-          aria-label="Send feedback"
-          style={{
-            flex: 1,
-            height: 32,
-            borderRadius: 8,
-            border: 0,
-            background: t.ink,
-            color: t.bg,
-            fontSize: 11.5,
-            fontWeight: 550,
-            fontFamily: "inherit",
-            cursor: mood === null ? "not-allowed" : "pointer",
-            opacity: mood === null ? 0.4 : 1,
-          }}
-        >
-          Send feedback
-        </button>
-        <button
-          aria-label="Skip"
-          style={{ border: 0, background: "transparent", color: t.muted, fontSize: 11, fontFamily: "inherit", cursor: "pointer", padding: "0 6px" }}
-        >
-          Skip
-        </button>
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(80% 46% at 50% 118%, ${wash}, transparent 70%)` }} />}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Ico c={t.accent} size={15}><path d="M5 16.5A7 7 0 1 1 8.2 18L5 20v-3.5z" /></Ico>
+          <span style={{ fontSize: 13.5, fontWeight: 700 }}>Feedback</span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>
+            {pick != null ? "SENT" : left > 0 ? `${left} SECOND${left === 1 ? "" : "S"}` : "CLOSED"}
+          </span>
+        </div>
+        <div style={{ marginTop: 14, fontSize: 16, fontWeight: 700, letterSpacing: "-0.02em" }}>How was your onboarding?</div>
+        <div style={{ marginTop: 4, fontSize: 12.5, color: t.ink2 }}>
+          {pick == null ? (left > 0 ? "Pick a face" : "Timed out") : `${LABELS[pick]}. Thanks, that helps.`}
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 8, marginTop: 14 }}>
+          {LABELS.map((label, i) => {
+            const on = pick === i;
+            return (
+              <button
+                key={label}
+                aria-label={label}
+                disabled={left <= 0 && pick == null}
+                onClick={() => setPick(i)}
+                style={{
+                  height: 48,
+                  borderRadius: 12,
+                  border: `1px solid ${on ? t.accent : t.line}`,
+                  background: on ? t.accentSoft : t.raised,
+                  cursor: left <= 0 && pick == null ? "default" : "pointer",
+                  display: "grid",
+                  placeItems: "center",
+                  opacity: left <= 0 && pick == null ? 0.4 : 1,
+                  boxShadow: on ? t.accentGlow : "none",
+                }}
+              >
+                <Face kind={i} c={on ? t.accent : t.ink2} />
+              </button>
+            );
+          })}
+        </div>
+        {pick == null && left <= 0 && (
+          <button
+            onClick={() => { setLeft(5); setGen((g) => g + 1); }}
+            style={{ marginTop: 10, border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12, fontWeight: 650, cursor: "pointer", padding: 0 }}
+          >
+            Ask again
+          </button>
+        )}
       </div>
     </div>
   );

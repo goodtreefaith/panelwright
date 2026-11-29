@@ -5,175 +5,177 @@
 
 import { useEffect, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-type File = { name: string; size: string; ext: string; progress: number; speed: string };
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const START: File[] = [
-  { name: "brand-kit.zip", size: "48.2 MB", ext: "zip", progress: 100, speed: "done" },
-  { name: "hero-shot.png", size: "6.1 MB", ext: "png", progress: 100, speed: "done" },
-  { name: "q4-report.pdf", size: "2.4 MB", ext: "pdf", progress: 74, speed: "3.1 MB/s" },
-  { name: "logo-anim.mp4", size: "22.8 MB", ext: "mp4", progress: 38, speed: "5.4 MB/s" },
-  { name: "notes.md", size: "12 KB", ext: "md", progress: 0, speed: "queued" },
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Status = "uploading" | "done" | "failed";
+type FileRow = { id: string; name: string; ext: string; size: string; pct: number; status: Status; moving?: boolean };
+
+const SEED: FileRow[] = [
+  { id: "png", name: "hero-render@2x.png", ext: "PNG", size: "8.9 MB", pct: 93, status: "uploading" },
+  { id: "pdf", name: "brand-guidelines.pdf", ext: "PDF", size: "4.2 MB", pct: 100, status: "done" },
+  { id: "fig", name: "onboarding-flow.fig", ext: "FIG", size: "6.1 MB", pct: 40, status: "failed" },
 ];
 
-const EXT_COLOR: Record<string, string> = {
-  zip: "#b8791a",
-  png: "#1f8a5b",
-  pdf: "#c0453a",
-  mp4: "#7a6fd6",
-  md: "#8a857c",
-};
-
-export default function UploadQueue({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [files, setFiles] = useState<File[]>(START);
+export default function UploadQueue({
+  theme = "dark",
+  accent = { h: 188, s: 0.75, v: 0.89 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [files, setFiles] = useState<FileRow[]>(SEED);
+  const [over, setOver] = useState(false);
+  const uploading = files.filter((f) => f.status === "uploading").length;
+  const failed = files.filter((f) => f.status === "failed").length;
+  const avg = files.length ? Math.round(files.reduce((a, f) => a + f.pct, 0) / files.length) : 0;
 
   useEffect(() => {
-    const id = setInterval(() => {
-      setFiles((prev) =>
-        prev.map((f) => {
-          if (f.progress >= 100) return f;
-          const next = Math.min(100, f.progress + 4 + Math.random() * 6);
-          return {
-            ...f,
-            progress: next,
-            speed: next >= 100 ? "done" : f.speed === "queued" ? "1.8 MB/s" : f.speed,
-          };
+    const id = window.setInterval(() => {
+      setFiles((xs) =>
+        xs.map((f) => {
+          if (f.status !== "uploading" || !f.moving) return f;
+          const next = Math.min(100, f.pct + 2);
+          return { ...f, pct: next, status: next >= 100 ? "done" : "uploading", moving: next < 100 };
         }),
       );
-    }, 700);
-    return () => clearInterval(id);
+    }, 280);
+    return () => window.clearInterval(id);
   }, []);
 
-  const active = files.filter((f) => f.progress < 100).length;
-  const done = files.length - active;
+  const add = () => {
+    setFiles((xs) => [
+      ...xs,
+      { id: `n-${xs.length}`, name: "moodboard.png", ext: "PNG", size: "2.4 MB", pct: 6, status: "uploading", moving: true },
+    ]);
+  };
 
   return (
     <div
       style={{
-        width: 350,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
+        padding: 14,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
-        overflow: "hidden",
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ padding: "12px 14px", borderBottom: `1px solid ${t.line}`, display: "flex", alignItems: "center", gap: 7 }}>
-        <span style={{ fontSize: 12, fontWeight: 600 }}>Uploading</span>
-        <span style={{ fontSize: 9.5, fontFamily: "ui-monospace, monospace", color: t.muted }}>
-          {done}/{files.length} complete
-        </span>
-        <button
-          style={{
-            marginLeft: "auto",
-            border: `1px solid ${t.line}`,
-            background: "transparent",
-            color: t.muted,
-            fontSize: 9.5,
-            fontFamily: "ui-monospace, monospace",
-            borderRadius: 4,
-            padding: "2px 6px",
-            cursor: "pointer",
-          }}
-        >
-          {active ? "pause all" : "clear"}
-        </button>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 16V5M8 9l4-4 4 4" /><path d="M5 19h14" /></svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Upload assets</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>{uploading} UPLOADING</span>
       </div>
 
-      <div style={{ padding: "6px 0" }}>
-        {files.map((f) => {
-          const finished = f.progress >= 100;
-          return (
-            <div
-              key={f.name}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 9,
-                padding: "8px 14px",
-                borderTop: `1px solid ${t.line}`,
-              }}
-            >
-              <span
-                style={{
-                  width: 26,
-                  height: 30,
-                  borderRadius: 5,
-                  background: `${EXT_COLOR[f.ext] ?? t.muted}18`,
-                  color: EXT_COLOR[f.ext] ?? t.muted,
-                  display: "grid",
-                  placeItems: "center",
-                  fontFamily: "ui-monospace, monospace",
-                  fontSize: 8,
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  flexShrink: 0,
-                  position: "relative",
-                  overflow: "hidden",
-                }}
-              >
-                {f.ext}
-              </span>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                  <span style={{ fontSize: 11, color: t.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {f.name}
-                  </span>
-                  <span style={{ marginLeft: "auto", fontSize: 9, color: t.muted, fontFamily: "ui-monospace, monospace", flexShrink: 0 }}>
-                    {f.size}
-                  </span>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
-                  <div style={{ flex: 1, height: 3, borderRadius: 999, background: t.panel, overflow: "hidden" }}>
-                    <div
-                      style={{
-                        width: `${f.progress}%`,
-                        height: "100%",
-                        background: finished ? t.ok : t.accent,
-                        transition: "width 0.6s ease",
-                      }}
-                    />
-                  </div>
-                  <span style={{ fontSize: 8.5, color: finished ? t.ok : t.muted, fontFamily: "ui-monospace, monospace", width: 48, textAlign: "right" }}>
-                    {finished ? "✓ done" : f.speed}
-                  </span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+      <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 10 }}>
+        <span style={{ fontSize: 28, fontWeight: 680, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{avg}%</span>
+        <span style={{ fontSize: 12, color: t.ink2 }}>of 35.5 MB</span>
+        {failed > 0 && <span style={{ fontSize: 12, color: t.bad, fontWeight: 650 }}>· {failed} failed</span>}
       </div>
+      <Track pct={avg} color={t.accent} track={t.sunken} tick={t.lineStrong} />
 
-      <div
+      <button
+        type="button"
+        onClick={add}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); add(); }}
         style={{
-          padding: "9px 14px",
-          borderTop: `1px solid ${t.line}`,
-          background: t.panel,
-          fontSize: 9.5,
-          fontFamily: "ui-monospace, monospace",
-          color: t.muted,
-          display: "flex",
-          justifyContent: "space-between",
+          marginTop: 12,
+          width: "100%",
+          borderRadius: 12,
+          border: `1px dashed ${over ? t.accent : t.lineStrong}`,
+          background: t.sunken,
+          color: t.ink2,
+          font: "inherit",
+          padding: "16px 10px",
+          cursor: "pointer",
+          textAlign: "center",
         }}
       >
-        <span>to /assets/2026</span>
-        <span style={{ color: t.accent }}>+ add files</span>
+        <span style={{ width: 28, height: 28, borderRadius: 99, border: `1px solid ${t.line}`, display: "grid", placeItems: "center", margin: "0 auto 6px" }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden><path d="M12 16V6M8 10l4-4 4 4" /></svg>
+        </span>
+        <span style={{ display: "block", fontSize: 12.5, color: t.ink }}>Drop files here or <span style={{ color: t.accent }}>browse</span></span>
+        <span style={{ display: "block", marginTop: 3, fontSize: 10.5, color: t.muted }}>PNG, PDF, FIG or MP4 up to 50 MB</span>
+      </button>
+
+      <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
+        {files.map((f) => (
+          <div key={f.id} style={{ display: "grid", gridTemplateColumns: "34px 1fr auto", gap: 8, alignItems: "center" }}>
+            <span style={{ fontFamily: MONO, fontSize: 8, letterSpacing: "0.06em", color: t.accent, border: `1px solid ${t.line}`, borderRadius: 6, padding: "6px 0", textAlign: "center" }}>{f.ext}</span>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: "flex", gap: 8, fontSize: 11.5 }}>
+                <span style={{ fontWeight: 620, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.name}</span>
+                <span style={{ marginLeft: "auto", flex: "none", color: f.status === "failed" ? t.bad : t.muted, fontVariantNumeric: "tabular-nums", fontSize: 10.5 }}>
+                  {f.status === "failed" ? "Connection lost" : f.status === "uploading" ? `${f.pct}% · ${f.size}` : f.size}
+                </span>
+              </div>
+              <Track pct={f.status === "failed" ? f.pct : f.pct} color={f.status === "failed" ? t.bad : t.accent} track={t.sunken} tick={t.lineStrong} thin />
+            </div>
+            <span style={{ display: "flex", gap: 4 }}>
+              {f.status === "done" && (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={t.ok} strokeWidth="2.4" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M8 12.5 11 15.5 16 9" /></svg>
+              )}
+              {f.status === "failed" && (
+                <button type="button" aria-label={`Retry ${f.name}`} onClick={() => setFiles((xs) => xs.map((x) => (x.id === f.id ? { ...x, status: "uploading", pct: 8, moving: true } : x)))} style={mini(t.bad)}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><path d="M20 12a8 8 0 1 1-2.2-5.5" /><path d="M20 4v5h-5" /></svg>
+                </button>
+              )}
+              {f.status !== "done" && (
+                <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles((xs) => xs.filter((x) => x.id !== f.id))} style={mini(t.muted)}>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
+                </button>
+              )}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   );
+}
+
+function Track({ pct, color, track, tick, thin }: { pct: number; color: string; track: string; tick: string; thin?: boolean }) {
+  return (
+    <div style={{ position: "relative", height: thin ? 4 : 6, marginTop: thin ? 5 : 8, borderRadius: 99, background: track, overflow: "hidden" }}>
+      <div aria-hidden style={{ position: "absolute", inset: 0, backgroundImage: `repeating-linear-gradient(90deg, ${tick} 0 1px, transparent 1px 4px)` }} />
+      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${Math.min(100, pct)}%`, background: color }} />
+    </div>
+  );
+}
+
+function mini(color: string) {
+  return { width: 20, height: 20, borderRadius: 99, border: `1px solid ${color}55`, background: "transparent", color, display: "grid", placeItems: "center", cursor: "pointer", padding: 0 } as const;
 }

@@ -3,150 +3,230 @@
 // Embedding Map — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/embedding-map.tsx and render <EmbeddingMap />.
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Cluster = "Billing" | "Auth" | "Data" | "Charts";
+type Dot = { id: string; cluster: Cluster; x: number; y: number; r: number; label?: string; neighbors?: { title: string; d: string }[] };
+
+const LABELS: Record<Cluster, { title: string; neighbors: { title: string; d: string }[] }> = {
+  Billing: {
+    title: "Invoice failed after upgrade",
+    neighbors: [
+      { title: "Update a card", d: "0.03" },
+      { title: "Prorated charges", d: "0.05" },
+      { title: "Refund a payment", d: "0.07" },
+      { title: "Tax on invoices", d: "0.09" },
+    ],
   },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+  Auth: {
+    title: "locked out after password reset",
+    neighbors: [
+      { title: "Locked out of account", d: "0.01" },
+      { title: "Setting up SSO (3)", d: "0.02" },
+      { title: "Reset your password", d: "0.04" },
+      { title: "Setting up SSO (2)", d: "0.04" },
+    ],
+  },
+  Data: {
+    title: "Export rows to a warehouse",
+    neighbors: [
+      { title: "Warehouse sync", d: "0.02" },
+      { title: "CSV column map", d: "0.05" },
+      { title: "Retention window", d: "0.06" },
+      { title: "Backfill a table", d: "0.08" },
+    ],
+  },
+  Charts: {
+    title: "Axis labels overlap on mobile",
+    neighbors: [
+      { title: "Chart theme tokens", d: "0.03" },
+      { title: "Missing legend", d: "0.04" },
+      { title: "Time zone on axes", d: "0.06" },
+      { title: "Export a chart", d: "0.08" },
+    ],
   },
 };
 
-type Point = { x: number; y: number; label: string; cluster: number };
+function makeDots(): Dot[] {
+  const spots: { cluster: Cluster; cx: number; cy: number; rx: number; ry: number; n: number; seed: number }[] = [
+    { cluster: "Billing", cx: 78, cy: 48, rx: 52, ry: 26, n: 14, seed: 0.4 },
+    { cluster: "Auth", cx: 230, cy: 46, rx: 54, ry: 28, n: 16, seed: 1.7 },
+    { cluster: "Data", cx: 86, cy: 112, rx: 50, ry: 22, n: 13, seed: 2.4 },
+    { cluster: "Charts", cx: 228, cy: 116, rx: 48, ry: 22, n: 13, seed: 3.1 },
+  ];
+  const dots: Dot[] = [];
+  spots.forEach((s) => {
+    for (let i = 0; i < s.n; i += 1) {
+      const t = s.seed + i * 2.399;
+      const rad = Math.sqrt((i + 0.5) / s.n);
+      dots.push({
+        id: `${s.cluster}-${i}`,
+        cluster: s.cluster,
+        x: s.cx + Math.cos(t) * s.rx * rad,
+        y: s.cy + Math.sin(t * 1.17) * s.ry * rad,
+        r: i % 5 === 0 ? 4.2 : 2.6,
+      });
+    }
+  });
+  return dots;
+}
 
-const CLUSTERS = [
-  { name: "billing", color: "#4b5bd6" },
-  { name: "onboarding", color: "#1f8a5b" },
-  { name: "api errors", color: "#c0453a" },
-  { name: "pricing", color: "#b8791a" },
-];
+const DOTS = makeDots();
 
-const POINTS: Point[] = [
-  { x: 22, y: 30, label: "invoice failed", cluster: 0 },
-  { x: 30, y: 24, label: "card declined", cluster: 0 },
-  { x: 18, y: 40, label: "refund status", cluster: 0 },
-  { x: 34, y: 35, label: "proration", cluster: 0 },
-  { x: 27, y: 19, label: "vat id", cluster: 0 },
-  { x: 66, y: 26, label: "signup link", cluster: 1 },
-  { x: 74, y: 33, label: "verify email", cluster: 1 },
-  { x: 70, y: 18, label: "invite team", cluster: 1 },
-  { x: 79, y: 42, label: "sso setup", cluster: 1 },
-  { x: 60, y: 34, label: "workspace name", cluster: 1 },
-  { x: 24, y: 74, label: "429 too many", cluster: 2 },
-  { x: 33, y: 80, label: "401 unauthorized", cluster: 2 },
-  { x: 19, y: 66, label: "timeout", cluster: 2 },
-  { x: 29, y: 63, label: "webhook 500", cluster: 2 },
-  { x: 38, y: 72, label: "rate limit", cluster: 2 },
-  { x: 70, y: 72, label: "seat price", cluster: 3 },
-  { x: 78, y: 80, label: "annual plan", cluster: 3 },
-  { x: 64, y: 84, label: "enterprise quote", cluster: 3 },
-  { x: 82, y: 66, label: "discount code", cluster: 3 },
-];
-
-export default function EmbeddingMap({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [active, setActive] = useState<number | null>(null);
+export default function EmbeddingMap({
+  theme = "dark",
+  accent = { h: 253, s: 0.57, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const clusters: Cluster[] = ["Billing", "Auth", "Data", "Charts"];
+  const [on, setOn] = useState<Record<Cluster, boolean>>({ Billing: true, Auth: true, Data: true, Charts: true });
+  const [sel, setSel] = useState("Auth-4");
+  const selected = useMemo(() => DOTS.find((d) => d.id === sel) ?? DOTS[0], [sel]);
+  const info = LABELS[selected?.cluster ?? "Auth"];
+  const visible = DOTS.filter((d) => on[d.cluster]).length;
 
   return (
     <div
       style={{
-        width: 356,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Embedding map</div>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
-          1,284 chunks · 1536d
-        </span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% 110%, ${t.accent}16, transparent 55%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <circle cx="6" cy="8" r="2" />
+          <circle cx="17" cy="6" r="2" />
+          <circle cx="14" cy="16" r="2" />
+          <path d="M8 9l7-2M7 10l6 5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Help-center embeddings</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>{DOTS.length} CHUNKS</span>
       </div>
 
-      <div
-        style={{
-          position: "relative",
-          marginTop: 12,
-          height: 210,
-          borderRadius: 10,
-          border: `1px solid ${t.line}`,
-          background:
-            `radial-gradient(circle at 1px 1px, ${t.line} 1px, transparent 0) 0 0 / 12px 12px, ${t.panel}`,
-          overflow: "hidden",
-        }}
-      >
-        {POINTS.map((p, i) => {
-          const c = CLUSTERS[p.cluster].color;
-          const isActive = active === i;
+      <div style={{ position: "relative", marginTop: 10, display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {clusters.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => setOn((s) => ({ ...s, [c]: !s[c] }))}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              border: `1px solid ${on[c] ? t.lineStrong : t.line}`,
+              background: on[c] ? t.raised : "transparent",
+              color: on[c] ? t.ink : t.muted,
+              borderRadius: 999,
+              padding: "3px 8px",
+              font: "inherit",
+              fontSize: 11,
+              cursor: "pointer",
+            }}
+          >
+            <span style={{ width: 6, height: 6, borderRadius: 99, background: t.accent, opacity: on[c] ? 1 : 0.3 }} />
+            {c}
+          </button>
+        ))}
+      </div>
+
+      <svg viewBox="0 0 310 150" width="100%" height="158" style={{ position: "relative", marginTop: 8, background: t.sunken, borderRadius: 12, border: `1px solid ${t.line}` }} role="img" aria-label={`${visible} chunks in view`}>
+        {Array.from({ length: 16 }, (_, i) => (
+          <line key={`v${i}`} x1={10 + i * 19} y1={8} x2={10 + i * 19} y2={142} stroke={t.line} strokeWidth="1" />
+        ))}
+        {Array.from({ length: 8 }, (_, i) => (
+          <line key={`h${i}`} x1={8} y1={10 + i * 18} x2={302} y2={10 + i * 18} stroke={t.line} strokeWidth="1" />
+        ))}
+        {(["Billing", "Auth", "Data", "Charts"] as const).map((c) => {
+          const spot = { Billing: [78, 36], Auth: [230, 34], Data: [86, 96], Charts: [228, 100] }[c];
           return (
-            <div
-              key={i}
-              onMouseEnter={() => setActive(i)}
-              onMouseLeave={() => setActive(null)}
-              style={{
-                position: "absolute",
-                left: `${p.x}%`,
-                top: `${p.y}%`,
-                transform: "translate(-50%,-50%)",
-                zIndex: isActive ? 3 : 1,
-              }}
-            >
-              <div
-                style={{
-                  width: isActive ? 11 : 7,
-                  height: isActive ? 11 : 7,
-                  borderRadius: 999,
-                  background: c,
-                  border: `1.5px solid ${t.bg}`,
-                  boxShadow: `0 0 0 1px ${c}66`,
-                  cursor: "default",
-                  transition: "width .12s ease, height .12s ease",
-                }}
-              />
-              {isActive && (
-                <div
-                  style={{
-                    position: "absolute",
-                    left: "50%",
-                    bottom: 14,
-                    transform: "translateX(-50%)",
-                    background: t.ink,
-                    color: t.bg,
-                    fontSize: 8.5,
-                    fontFamily: "ui-monospace, monospace",
-                    padding: "2px 5px",
-                    borderRadius: 4,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {p.label}
-                </div>
-              )}
-            </div>
+            <text key={c} x={spot[0]} y={spot[1]} textAnchor="middle" fill={t.muted} fontSize="9" fontFamily={SANS}>
+              {c}
+            </text>
           );
         })}
+        {DOTS.map((d) => {
+          const live = on[d.cluster];
+          const hot = d.id === sel;
+          return (
+            <circle
+              key={d.id}
+              cx={d.x}
+              cy={d.y}
+              r={hot ? 5 : d.r}
+              fill={t.accent}
+              opacity={live ? (hot ? 1 : 0.55) : 0.08}
+              stroke={hot ? t.ink : "none"}
+              strokeWidth={hot ? 1.4 : 0}
+              style={{ cursor: "pointer", filter: hot ? `drop-shadow(0 0 5px ${t.accent})` : undefined }}
+              onClick={() => setSel(d.id)}
+            />
+          );
+        })}
+      </svg>
+
+      <div style={{ position: "relative", marginTop: 8, display: "flex", alignItems: "center", gap: 8, height: 32, borderRadius: 10, border: `1px solid ${t.line}`, background: t.raised, padding: "0 10px" }}>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <circle cx="11" cy="11" r="6" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <span style={{ fontSize: 12.5 }}>{info.title}</span>
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-        {CLUSTERS.map((c) => (
-          <div key={c.name} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 9.5 }}>
-            <span style={{ width: 6, height: 6, borderRadius: 999, background: c.color }} />
-            <span style={{ color: t.ink2 }}>{c.name}</span>
+      <div style={{ position: "relative", marginTop: 10, fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>NEAREST NEIGHBOURS</div>
+      <div style={{ position: "relative" }}>
+        {info.neighbors.map((n) => (
+          <div key={n.title} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 0", borderTop: `1px solid ${t.line}` }}>
+            <span style={{ width: 6, height: 6, borderRadius: 99, background: t.accent, opacity: 0.8 }} />
+            <span style={{ fontSize: 12 }}>{n.title}</span>
+            <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted }}>distance {n.d}</span>
           </div>
         ))}
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9, color: t.muted }}>
-          umap · n_neighbors 15
-        </span>
       </div>
     </div>
   );

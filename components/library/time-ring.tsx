@@ -5,144 +5,217 @@
 
 import { useEffect, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    A,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const GOAL_MIN = 8 * 60;
+const WEEK_BEFORE_TODAY_H = 30.7;
 
 export default function TimeRing({
-  theme = "light",
-  totalMin = 45,
+  theme = "dark",
+  accent = { h: 145, s: 0.75, v: 0.87 },
 }: {
   theme?: "light" | "dark";
-  totalMin?: number;
+  accent?: Accent;
 }) {
-  const t = THEME[theme];
-  const [elapsed, setElapsed] = useState(18 * 60 + 24);
+  const t = kit(theme, accent);
+  const [mins, setMins] = useState(7 * 60 + 16);
+  const [running, setRunning] = useState(false);
 
   useEffect(() => {
-    const id = setInterval(() => setElapsed((e) => (e >= totalMin * 60 ? 0 : e + 1)), 1000);
-    return () => clearInterval(id);
-  }, [totalMin]);
+    if (!running) return;
+    const id = window.setInterval(() => setMins((m) => m + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [running]);
 
-  const total = totalMin * 60;
-  const frac = elapsed / total;
-  const size = 168;
-  const stroke = 11;
-  const rad = (size - stroke) / 2;
-  const circ = 2 * Math.PI * rad;
-  const remaining = total - elapsed;
-  const color = frac > 0.85 ? t.bad : frac > 0.6 ? t.warn : t.accent;
+  const frac = Math.min(1, mins / (GOAL_MIN || 1));
+  const toGo = Math.max(0, GOAL_MIN - mins);
+  const week = Math.round(WEEK_BEFORE_TODAY_H + mins / 60);
+  const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+  const mm = String(mins % 60).padStart(2, "0");
 
-  const mm = String(Math.floor(elapsed / 60)).padStart(2, "0");
-  const ss = String(elapsed % 60).padStart(2, "0");
-  const rm = String(Math.floor(remaining / 60)).padStart(2, "0");
-  const rs = String(remaining % 60).padStart(2, "0");
+  const size = 190;
+  const c = size / 2;
+  const N = 60;
+  const rOut = 92;
+  const head = frac * N;
+
+  const btn = {
+    height: 36,
+    borderRadius: 10,
+    border: `1px solid ${t.line}`,
+    background: t.raised,
+    color: t.ink,
+    cursor: "pointer",
+    fontFamily: SANS,
+    fontSize: 11,
+    fontWeight: 600,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+  } as const;
+
+  const ha = frac * Math.PI * 2 - Math.PI / 2;
 
   return (
     <div
       style={{
-        width: 320,
+        width: 352,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
-        display: "flex",
-        gap: 14,
-        alignItems: "center",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ position: "relative", flexShrink: 0 }}>
-        <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
-          <circle cx={size / 2} cy={size / 2} r={rad} fill="none" stroke={t.panel} strokeWidth={stroke} />
-          {/* tick marks */}
-          {Array.from({ length: 60 }, (_, i) => {
-            const a = (i / 60) * Math.PI * 2;
-            const r1 = rad + stroke / 2 + 3;
-            const r2 = r1 + (i % 5 === 0 ? 5 : 2.5);
-            const cx = size / 2;
-            const cy = size / 2;
-            return (
-              <line
-                key={i}
-                x1={cx + Math.cos(a) * r1}
-                y1={cy + Math.sin(a) * r1}
-                x2={cx + Math.cos(a) * r2}
-                y2={cy + Math.sin(a) * r2}
-                stroke={t.line}
-                strokeWidth="1"
-              />
-            );
-          })}
-          <circle
-            cx={size / 2}
-            cy={size / 2}
-            r={rad}
-            fill="none"
-            stroke={color}
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            strokeDasharray={`${circ * frac} ${circ}`}
-            style={{ transition: "stroke-dasharray 1s linear, stroke 0.3s ease" }}
-          />
-        </svg>
+      {t.dark && (
         <div
+          aria-hidden
           style={{
             position: "absolute",
             inset: 0,
-            display: "grid",
-            placeItems: "center",
-            textAlign: "center",
+            background: `radial-gradient(120% 60% at 50% 125%, ${t.accent}22, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5h4" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Time tracker</span>
+        <span
+          style={{
+            marginLeft: "auto",
+            padding: "3px 8px",
+            borderRadius: 8,
+            fontSize: 9.5,
+            fontWeight: 600,
+            color: t.accent,
+            background: t.accentSoft,
+            border: `1px solid ${t.accent}44`,
           }}
         >
-          <div>
-            <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>
-              {mm}:{ss}
-            </div>
-            <div style={{ fontSize: 9, color: t.muted, fontFamily: "ui-monospace, monospace", letterSpacing: "0.08em", textTransform: "uppercase" }}>
-              elapsed
-            </div>
-          </div>
+          Goal 8h
+        </span>
+      </div>
+
+      <div style={{ position: "relative", display: "grid", placeItems: "center", marginTop: 6 }}>
+        <svg width={size} height={size} style={{ display: "block", overflow: "visible" }} role="img" aria-label={`${hh}:${mm} tracked of 8 hours`}>
+          {Array.from({ length: N }).map((_, i) => {
+            const a = (i / N) * Math.PI * 2 - Math.PI / 2;
+            const lit = i < head;
+            const major = i % 15 === 0;
+            const len = major ? 14 : i % 5 === 0 ? 11 : 8;
+            const lead = lit && i >= head - 1;
+            return (
+              <line
+                key={i}
+                x1={c + Math.cos(a) * (rOut - len)}
+                y1={c + Math.sin(a) * (rOut - len)}
+                x2={c + Math.cos(a) * rOut}
+                y2={c + Math.sin(a) * rOut}
+                stroke={lit ? t.accent : t.lineStrong}
+                strokeWidth={major ? 2.200 : 1.600}
+                strokeLinecap="round"
+                opacity={lit ? (lead ? 1 : 0.55 + 0.45 * (i / (head || 1))) : 1}
+              />
+            );
+          })}
+          <circle cx={c} cy={c} r={58} fill={t.dark ? "#202020" : "#f6f6f5"} stroke={t.line} />
+          <text x={c} y={c + 9} textAnchor="middle" fontSize="30" fontWeight="650" letterSpacing="-1" fill={t.ink}>
+            {hh}:{mm}
+          </text>
+          {frac > 0 && (
+            <g style={{ filter: `drop-shadow(0 0 5px ${t.accent}aa)` }}>
+              <circle cx={c + Math.cos(ha) * (rOut - 4)} cy={c + Math.sin(ha) * (rOut - 4)} r="7" fill={t.dark ? "#f5f5f4" : "#ffffff"} stroke={t.accent} strokeWidth="2.500" />
+            </g>
+          )}
+        </svg>
+      </div>
+
+      <div style={{ position: "relative", textAlign: "center", marginTop: 4 }}>
+        <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+          {toGo > 0 ? `${toGo} MIN TO GOAL` : "GOAL REACHED"}
+        </div>
+        <div style={{ fontSize: 11, color: t.ink2, marginTop: 5, fontVariantNumeric: "tabular-nums" }}>
+          Week total {week}h
         </div>
       </div>
 
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          Focus block
-        </div>
-        <div style={{ fontSize: 13, fontWeight: 600, marginTop: 2 }}>Deep work</div>
-
-        <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5 }}>
-            <span style={{ color: t.muted }}>Remaining</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>
-              {rm}:{rs}
-            </span>
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5 }}>
-            <span style={{ color: t.muted }}>Session</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>{totalMin} min</span>
-          </div>
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5 }}>
-            <span style={{ color: t.muted }}>Completions</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>3 today</span>
-          </div>
-        </div>
-
-        <div style={{ marginTop: 12, height: 3, borderRadius: 999, background: t.panel, overflow: "hidden" }}>
-          <div style={{ width: `${frac * 100}%`, height: "100%", background: color, transition: "width 1s linear" }} />
-        </div>
+      <div style={{ display: "flex", gap: 8, marginTop: 12, position: "relative" }}>
+        <button
+          onClick={() => {
+            setRunning(false);
+            setMins(0);
+          }}
+          aria-label="Stop and reset"
+          style={{ ...btn, width: 36 }}
+        >
+          <svg width="9" height="9" viewBox="0 0 10 10" fill={t.ink} aria-hidden>
+            <rect x="1" y="1" width="8" height="8" rx="1.500" />
+          </svg>
+        </button>
+        <button
+          onClick={() => setRunning((r) => !r)}
+          style={{
+            ...btn,
+            flex: 1,
+            border: 0,
+            background: t.accent,
+            color: t.dark ? "#04180d" : "#ffffff",
+            fontWeight: 650,
+            boxShadow: t.accentGlow,
+          }}
+        >
+          <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor" aria-hidden>
+            {running ? (
+              <path d="M1.500 1h2.500v8H1.500zM6 1h2.500v8H6z" />
+            ) : (
+              <path d="M2 1l7 4-7 4z" />
+            )}
+          </svg>
+          {running ? "Pause" : "Start"}
+        </button>
+        <button onClick={() => setMins((m) => m + 15)} style={{ ...btn, padding: "0 12px" }}>
+          <span style={{ color: t.muted }}>+</span> 15m
+        </button>
       </div>
     </div>
   );

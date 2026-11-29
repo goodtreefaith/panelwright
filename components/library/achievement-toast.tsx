@@ -3,106 +3,189 @@
 // Achievement Toast — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/achievement-toast.tsx and render <AchievementToast />.
 
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Ach = { title: string; desc: string; pts: number; emoji: string; hue: number };
-const ACHS: Ach[] = [
-  { title: "First Deploy", desc: "Shipped your first project to production", pts: 50, emoji: "🚀", hue: 226 },
-  { title: "Night Owl", desc: "Merged a PR after midnight", pts: 25, emoji: "🦉", hue: 268 },
-  { title: "Bug Squasher", desc: "Closed 25 issues in a single month", pts: 120, emoji: "🐛", hue: 152 },
-];
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const R = 9;
+const CIRC = 2 * Math.PI * R;
 
-export default function AchievementToast({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [i, setI] = useState(0);
-  const [key, setKey] = useState(0);
-  const [total, setTotal] = useState(1840);
-  const a = ACHS[i];
+function Ico({ c, size = 14, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
 
-  const unlock = () => {
-    const next = (i + 1) % ACHS.length;
-    setI(next);
-    setKey((k) => k + 1);
-    setTotal((n) => n + ACHS[next].pts);
+export default function AchievementToast({
+  theme = "dark",
+  accent = { h: 259, s: 0.62, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [left, setLeft] = useState(5);
+  const [gone, setGone] = useState(false);
+  const [gen, setGen] = useState(0);
+  const [shared, setShared] = useState(false);
+  const wash = `hsl(${accent.h} ${accent.s * 100}% 62% / 0.2)`;
+
+  useEffect(() => {
+    if (gone || left <= 0) return;
+    const id = window.setTimeout(() => setLeft((s) => s - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [gone, left, gen]);
+
+  useEffect(() => {
+    if (left <= 0 && !gone) setGone(true);
+  }, [left, gone]);
+
+  const restore = () => {
+    setShared(false);
+    setLeft(5);
+    setGone(false);
+    setGen((g) => g + 1);
   };
 
-  const c = `hsl(${a.hue} 55% 55%)`;
-
   return (
-    <div style={{ width: 340, fontFamily: SANS, boxSizing: "border-box" }}>
-      <div
-        key={key}
-        style={{
-          position: "relative",
-          overflow: "hidden",
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          background: t.bg,
-          border: `1px solid ${t.line}`,
-          borderRadius: 13,
-          padding: "12px 14px 12px 12px",
-          boxShadow: `0 14px 30px -18px ${c}`,
-          animation: "atin 0.45s cubic-bezier(.2,1.1,.3,1)",
-          color: t.ink,
-        }}
-      >
-        <div style={{ position: "absolute", left: -30, top: -30, width: 100, height: 100, borderRadius: 999, background: c, opacity: 0.1 }} />
-        <div
-          style={{
-            position: "relative",
-            width: 44,
-            height: 44,
-            borderRadius: 12,
-            background: `linear-gradient(145deg, ${c}, hsl(${a.hue + 40} 55% 45%))`,
-            display: "grid",
-            placeItems: "center",
-            fontSize: 22,
-            flexShrink: 0,
-            boxShadow: `inset 0 1px 0 rgba(255,255,255,.35), 0 6px 12px -6px ${c}`,
-            animation: "atpop 0.6s cubic-bezier(.2,1.4,.3,1)",
-          }}
-        >
-          {a.emoji}
-        </div>
-        <div style={{ position: "relative", minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: c, fontWeight: 600 }}>Achievement unlocked</div>
-          <div style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: "-0.01em", marginTop: 2 }}>{a.title}</div>
-          <div style={{ fontSize: 10.5, color: t.muted, marginTop: 1, lineHeight: 1.4 }}>{a.desc}</div>
-        </div>
-        <div style={{ position: "relative", textAlign: "right", flexShrink: 0 }}>
-          <div style={{ fontSize: 15, fontWeight: 700, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ink }}>+{a.pts}</div>
-          <div style={{ fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>pts</div>
-        </div>
-      </div>
+    <div
+      style={{
+        width: 360,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 20,
+        padding: 16,
+        color: t.ink,
+        fontFamily: SANS,
+        boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
+      }}
+    >
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(80% 50% at 50% 115%, ${wash}, transparent 70%)` }} />}
+      <div style={{ position: "relative" }}>
+        {gone ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span style={{ fontSize: 12.5, color: t.ink2 }}>Achievement hidden</span>
+            <button onClick={restore} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12, fontWeight: 650, cursor: "pointer" }}>
+              Show again
+            </button>
+          </div>
+        ) : (
+          <>
+            <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+              <div style={{ width: 40, height: 40, borderRadius: 12, background: t.accentSoft, display: "grid", placeItems: "center", boxShadow: t.accentGlow, flex: "none", border: `1px solid ${t.lineStrong}` }}>
+                <Ico c={t.accent} size={18}>
+                  <path d="M5 15c-1.4 1.2-2 4.5-2 4.5s3.3-.5 4.6-1.8" />
+                  <path d="M9 15.5 6.5 13 9.2 7.2C11 4.4 15.6 3.2 19.5 3.2c0 3.8-.8 8.4-3.6 10.4L10.2 16z" />
+                  <circle cx="14.5" cy="8.5" r="1.2" fill={t.accent} stroke="none" />
+                </Ico>
+              </div>
+              <div style={{ minWidth: 0, flex: 1, paddingTop: 1 }}>
+                <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.accent, textTransform: "uppercase" }}>Achievement unlocked</div>
+                <div style={{ marginTop: 2, fontSize: 15, fontWeight: 680, letterSpacing: "-0.02em" }}>Ship It!</div>
+                <div style={{ fontSize: 12, color: t.ink2 }}>First production deploy</div>
+              </div>
+              <button
+                onClick={() => setGone(true)}
+                aria-label="Dismiss achievement"
+                style={{ width: 28, height: 28, border: 0, background: "transparent", padding: 0, cursor: "pointer", position: "relative", flex: "none" }}
+              >
+                <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden>
+                  <circle cx="14" cy="14" r={R} fill="none" stroke={t.lineStrong} strokeWidth="1.6" />
+                  <circle
+                    cx="14"
+                    cy="14"
+                    r={R}
+                    fill="none"
+                    stroke={t.accent}
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeDasharray={`${CIRC} ${CIRC}`}
+                    strokeDashoffset={CIRC * (1 - left / 5)}
+                    transform="rotate(-90 14 14)"
+                  />
+                </svg>
+                <span style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
+                  <Ico c={t.ink2} size={11}><path d="M6 6l12 12M18 6 6 18" /></Ico>
+                </span>
+              </button>
+            </div>
 
-      <div style={{ display: "flex", alignItems: "center", marginTop: 9, gap: 8 }}>
-        <span style={{ fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{total.toLocaleString()} pts total</span>
-        <button
-          onClick={unlock}
-          aria-label="Unlock next achievement"
-          style={{ marginLeft: "auto", border: `1px solid ${t.line}`, background: t.bg, color: t.ink2, borderRadius: 6, padding: "3px 9px", fontSize: 9.5, fontFamily: MONO, cursor: "pointer" }}
-        >
-          + unlock next
-        </button>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 14 }}>
+              <span style={{ fontSize: 28, fontWeight: 650, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>+250</span>
+              <span style={{ fontSize: 13, fontWeight: 650, color: t.ink2 }}>XP</span>
+              <span style={{ marginLeft: "auto", fontSize: 12, color: t.ink2 }}>Level 7</span>
+            </div>
+            <div style={{ marginTop: 8, height: 6, borderRadius: 99, background: t.raised, overflow: "hidden" }}>
+              <div style={{ width: "80%", height: "100%", borderRadius: 99, background: t.accent, boxShadow: t.accentGlow }} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 11, color: t.muted }}>
+              <span>400 XP to level 8</span>
+              <span style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>1,600 / 2,000</span>
+            </div>
+
+            <button
+              onClick={() => setShared(true)}
+              style={{
+                marginTop: 14,
+                width: "100%",
+                height: 40,
+                border: 0,
+                borderRadius: 999,
+                background: t.accent,
+                color: "#fff",
+                font: "inherit",
+                fontSize: 13,
+                fontWeight: 650,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                boxShadow: t.accentGlow,
+              }}
+            >
+              <Ico c="#fff" size={14}>
+                <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
+                <path d="M12 16V4" />
+                <path d="m8 8 4-4 4 4" />
+              </Ico>
+              {shared ? "Shared to #wins" : "Share to #wins"}
+            </button>
+            <div style={{ marginTop: 8, textAlign: "center", fontSize: 11, color: t.muted }}>Hides in {Math.max(0, left)} s</div>
+          </>
+        )}
       </div>
-      <style>{`@keyframes atin{from{opacity:0;transform:translateY(-10px) scale(.96)}to{opacity:1;transform:none}}@keyframes atpop{0%{transform:scale(.5) rotate(-12deg)}100%{transform:none}}`}</style>
     </div>
   );
 }

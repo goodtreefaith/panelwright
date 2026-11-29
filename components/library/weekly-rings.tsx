@@ -5,150 +5,224 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Metric = "steps" | "water" | "sleep";
+type Day = { key: string; short: string; full: string; value: number; future?: boolean };
+
+const GOALS: Record<Metric, number> = { steps: 8000, water: 8, sleep: 8 };
+
+const SETS: Record<Metric, { phrase: string; days: Day[] }> = {
+  steps: {
+    phrase: "8,000 steps a day",
+    days: [
+      { key: "Mo", short: "Mo", full: "Mon", value: 9640 },
+      { key: "Tu", short: "Tu", full: "Tue", value: 8320 },
+      { key: "We", short: "We", full: "Wed", value: 10110 },
+      { key: "Th", short: "Th", full: "Thu", value: 6080 },
+      { key: "Fr", short: "Fr", full: "Fri", value: 4640 },
+      { key: "Sa", short: "Sa", full: "Sat", value: 8740 },
+      { key: "Su", short: "Su", full: "Sun", value: 0, future: true },
+    ],
   },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+  water: {
+    phrase: "8 glasses a day",
+    days: [
+      { key: "Mo", short: "Mo", full: "Mon", value: 8 },
+      { key: "Tu", short: "Tu", full: "Tue", value: 8 },
+      { key: "We", short: "We", full: "Wed", value: 5 },
+      { key: "Th", short: "Th", full: "Thu", value: 8 },
+      { key: "Fr", short: "Fr", full: "Fri", value: 6 },
+      { key: "Sa", short: "Sa", full: "Sat", value: 6 },
+      { key: "Su", short: "Su", full: "Sun", value: 0, future: true },
+    ],
+  },
+  sleep: {
+    phrase: "8 hours a night",
+    days: [
+      { key: "Mo", short: "Mo", full: "Mon", value: 8.2 },
+      { key: "Tu", short: "Tu", full: "Tue", value: 8 },
+      { key: "We", short: "We", full: "Wed", value: 6.5 },
+      { key: "Th", short: "Th", full: "Thu", value: 8.4 },
+      { key: "Fr", short: "Fr", full: "Fri", value: 8.1 },
+      { key: "Sa", short: "Sa", full: "Sat", value: 7.4 },
+      { key: "Su", short: "Su", full: "Sun", value: 0, future: true },
+    ],
   },
 };
 
-const MONO = "ui-monospace, monospace";
+function detail(metric: Metric, value: number, future: boolean) {
+  if (future) return "Rest day";
+  if (metric === "steps") return `${Math.round(value).toLocaleString()} steps of 8,000 steps`;
+  if (metric === "water") return `${value} of 8 glasses`;
+  return `${value}h of 8h`;
+}
 
-type Day = { d: string; done: number; goal: number; mins: number };
-
-const DAYS: Day[] = [
-  { d: "Mon", done: 5, goal: 5, mins: 48 },
-  { d: "Tue", done: 4, goal: 5, mins: 41 },
-  { d: "Wed", done: 5, goal: 5, mins: 52 },
-  { d: "Thu", done: 3, goal: 5, mins: 29 },
-  { d: "Fri", done: 5, goal: 5, mins: 55 },
-  { d: "Sat", done: 2, goal: 5, mins: 18 },
-  { d: "Sun", done: 0, goal: 5, mins: 0 },
-];
-
-const TODAY = 5; // Saturday
-
-export default function WeeklyRings({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sel, setSel] = useState(TODAY);
-  const size = 36;
-  const stroke = 4.5;
-  const r = (size - stroke) / 2;
+export default function WeeklyRings({
+  theme = "dark",
+  accent = { h: 40, s: 0.82, v: 0.97 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [metric, setMetric] = useState<Metric>("steps");
+  const [selected, setSelected] = useState("Sa");
+  const goal = GOALS[metric];
+  const days = SETS[metric].days;
+  const elapsed = days.filter((d) => !d.future);
+  const met = elapsed.filter((d) => d.value >= goal).length;
+  const day = days.find((d) => d.key === selected) ?? days[5];
+  const pct = day.future ? 0 : Math.round((day.value / (goal || 1)) * 100);
+  const bar = (met / (elapsed.length || 1)) * 100;
+  const r = 13;
   const circ = 2 * Math.PI * r;
-
-  const totalDone = DAYS.reduce((a, d) => a + d.done, 0);
-  const totalGoal = DAYS.reduce((a, d) => a + d.goal, 0) || 1;
-  const streak = 1;
-  const full = DAYS.filter((d) => d.done >= d.goal).length;
-  const s = DAYS[sel];
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-end" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            This week
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 4, marginTop: 2 }}>
-            <span style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>{totalDone}</span>
-            <span style={{ fontSize: 13, color: t.muted }}>/ {totalGoal} sessions</span>
-          </div>
-        </div>
-        <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Streak</div>
-          <div style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: t.warn }}>{streak} day</div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinejoin="round" aria-hidden>
+          <path d="M5 3v18M5 4h12l-2.4 3.5L17 11H5" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Daily goals</span>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 1, padding: 2, borderRadius: 7, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}` }}>
+          {(["steps", "water", "sleep"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setMetric(k)}
+              aria-pressed={metric === k}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 7px",
+                font: "inherit",
+                fontSize: 9.5,
+                cursor: "pointer",
+                textTransform: "capitalize",
+                background: metric === k ? t.raised : "transparent",
+                color: metric === k ? t.ink : t.muted,
+                boxShadow: metric === k ? `0 1px 0 ${t.lineStrong}` : "none",
+              }}
+            >
+              {k[0].toUpperCase() + k.slice(1)}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 16 }}>
-        {DAYS.map((d, i) => {
-          const frac = Math.min(1, d.done / (d.goal || 1));
-          const complete = frac >= 1;
-          const active = sel === i;
-          const color = complete ? t.ok : frac >= 0.5 ? t.accent : t.warn;
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{met}</span>
+        <span style={{ fontSize: 12.5, color: t.ink2 }}>of {elapsed.length} days on goal · {SETS[metric].phrase}</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10, height: 7, borderRadius: 4, background: t.sunken, overflow: "hidden" }}>
+        <div style={{ width: `${bar}%`, height: "100%", background: t.accent, boxShadow: t.accentGlow }} />
+        <div style={{ position: "absolute", left: `${bar}%`, right: 0, top: 0, bottom: 0, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 4px)` }} />
+      </div>
+
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 14 }}>
+        {days.map((d) => {
+          const frac = d.future ? 0 : Math.min(1, d.value / (goal || 1));
+          const done = !d.future && d.value >= goal;
+          const on = selected === d.key;
           return (
             <button
-              key={d.d}
-              aria-label={`${d.d}: ${d.done} of ${d.goal} sessions`}
-              onClick={() => setSel(i)}
+              key={d.key}
+              type="button"
+              onClick={() => setSelected(d.key)}
               style={{
-                background: "none",
-                border: "none",
-                padding: 0,
+                width: 42,
+                border: on ? `1px solid ${t.lineStrong}` : "1px solid transparent",
+                background: on ? t.raised : "transparent",
+                borderRadius: 12,
+                padding: "6px 0 7px",
+                color: d.future ? t.muted : t.ink,
+                font: "inherit",
                 cursor: "pointer",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 6,
-                fontFamily: "inherit",
+                opacity: d.future ? 0.55 : 1,
               }}
             >
-              <div style={{ position: "relative", width: size, height: size, transform: active ? "scale(1.1)" : "scale(1)", transition: "transform 0.15s ease" }}>
-                <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
-                  <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={t.panel} strokeWidth={stroke} />
+              <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden>
+                <circle cx="18" cy="18" r={r} fill="none" stroke={t.dark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.08)"} strokeWidth="3" />
+                {frac > 0 && (
                   <circle
-                    cx={size / 2}
-                    cy={size / 2}
+                    cx="18"
+                    cy="18"
                     r={r}
                     fill="none"
-                    stroke={color}
-                    strokeWidth={stroke}
+                    stroke={t.accent}
+                    strokeWidth="3"
                     strokeLinecap="round"
-                    strokeDasharray={`${circ * frac} ${circ}`}
-                    style={{ transition: "stroke-dasharray 0.5s ease" }}
+                    strokeDasharray={`${frac * circ} ${circ}`}
+                    transform="rotate(-90 18 18)"
+                    opacity={done ? 1 : 0.75}
+                    style={{ filter: on && done ? `drop-shadow(0 0 4px ${t.accent})` : undefined }}
                   />
-                </svg>
-                <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
-                  {complete ? (
-                    <svg width="12" height="12" viewBox="0 0 12 12">
-                      <path d="M2.5 6.3 L5 8.6 L9.5 3.6" fill="none" stroke={t.ok} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  ) : (
-                    <span style={{ fontSize: 10, fontFamily: MONO, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>{d.done}</span>
-                  )}
-                </div>
-              </div>
-              <span style={{ fontSize: 10, fontFamily: MONO, color: active ? t.ink : t.muted, fontWeight: active ? 600 : 400 }}>
-                {d.d.slice(0, 1)}
-              </span>
-              <span style={{ width: 4, height: 4, borderRadius: 999, background: i === TODAY ? t.accent : "transparent", marginTop: -3 }} />
+                )}
+                {done && <path d="M12.2 18.2 16 21.6 23.6 13.8" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
+              </svg>
+              <span style={{ display: "block", fontSize: 10, color: on ? t.ink : t.muted, marginTop: 2 }}>{d.short}</span>
+              <span style={{ display: "block", width: 4, height: 4, borderRadius: 99, margin: "4px auto 0", background: on ? t.accent : "transparent" }} />
             </button>
           );
         })}
       </div>
 
-      <div style={{ marginTop: 14, background: t.panel, borderRadius: 10, padding: "10px 12px", display: "flex", alignItems: "center" }}>
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 600 }}>{s.d}{sel === TODAY ? " · today" : ""}</div>
-          <div style={{ fontSize: 10.5, color: t.muted, marginTop: 1 }}>
-            {s.done >= s.goal ? "Goal reached" : s.done === 0 ? "No sessions logged" : `${s.goal - s.done} to go`}
-          </div>
-        </div>
-        <div style={{ marginLeft: "auto", textAlign: "right", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-          <div style={{ fontSize: 13, color: t.ink }}>{s.done}/{s.goal}</div>
-          <div style={{ fontSize: 10, color: t.muted }}>{s.mins} min</div>
-        </div>
-      </div>
-
-      <div style={{ marginTop: 10, fontSize: 10.5, color: t.muted }}>
-        {full} of 7 days complete · best day <span style={{ color: t.ink2 }}>Fri</span>
+      <div style={{ position: "relative", marginTop: 12, padding: "10px 12px", borderRadius: 12, background: t.sunken, border: `1px solid ${t.line}`, display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ fontSize: 12.5 }}>
+          <b style={{ fontWeight: 650 }}>{day.full}{day.key === "Sa" ? " · Today" : day.future ? " · Ahead" : ""}</b>
+          <span style={{ color: t.ink2 }}> {detail(metric, day.value, !!day.future)}</span>
+        </span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 12, fontWeight: 650, color: !day.future && pct >= 100 ? t.ok : t.ink2, fontVariantNumeric: "tabular-nums" }}>
+          {day.future ? "—" : `${pct}%`}
+        </span>
       </div>
     </div>
   );

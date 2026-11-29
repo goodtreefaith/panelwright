@@ -17,9 +17,9 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <script
-          // Set the theme before paint so there is no flash.
+          // Dark-first, matching the reference. Set before paint so there is no flash.
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem("supply-theme");var d=window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=(s==="light"||s==="dark")?s:(d?"dark":"light");}catch(e){document.documentElement.dataset.theme="light";}})();`,
+            __html: `(function(){try{var s=localStorage.getItem("supply-theme");document.documentElement.dataset.theme=(s==="light"||s==="dark")?s:"dark";}catch(e){document.documentElement.dataset.theme="dark";}})();`,
           }}
         />
       </head>

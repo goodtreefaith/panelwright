@@ -5,109 +5,324 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Person = { id: string; name: string; hue: number; paid: number; items: string };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Person = { id: string; ini: string; bal: number };
+type Expense = { id: number; title: string; note: string; amount: number; icon: "tag" | "cart" | "home" };
 
 const PEOPLE: Person[] = [
-  { id: "m", name: "Maya", hue: 328, paid: 212.4, items: "Dinner · tip" },
-  { id: "j", name: "Jonas", hue: 212, paid: 0, items: "Wine · dessert" },
-  { id: "p", name: "Priya", hue: 150, paid: 0, items: "Mains" },
-  { id: "d", name: "Dan", hue: 36, paid: 0, items: "Mains · cab" },
+  { id: "you", ini: "You", bal: -121 },
+  { id: "al", ini: "AL", bal: 447 },
+  { id: "bo", ini: "BO", bal: -73 },
+  { id: "cp", ini: "CP", bal: -253 },
 ];
 
-const TOTAL = 212.4;
-const money = (n: number) => `$${n.toFixed(2)}`;
+const BILLS: Expense[] = [
+  { id: 1, title: "Ski rental", note: "Ben paid · split 3 ways", amount: 180, icon: "tag" },
+  { id: 2, title: "Groceries", note: "You paid · split 4 ways", amount: 132, icon: "cart" },
+  { id: 3, title: "Cabin booking", note: "Ava paid · split 4 ways", amount: 640, icon: "home" },
+];
 
-export default function SplitExpenses({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [even, setEven] = useState(true);
-  const [settled, setSettled] = useState<Record<string, boolean>>({});
+export default function SplitExpenses({
+  theme = "dark",
+  accent = { h: 149, s: 0.77, v: 0.87 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const on = t.dark ? "#042014" : "#fff";
+  const [people, setPeople] = useState<Person[]>(PEOPLE);
+  const [bills, setBills] = useState<Expense[]>(BILLS);
+  const [adding, setAdding] = useState(false);
+  const [title, setTitle] = useState("");
+  const [amount, setAmount] = useState("");
+  const [settled, setSettled] = useState(false);
 
-  const weights: Record<string, number> = even ? { m: 1, j: 1, p: 1, d: 1 } : { m: 1.3, j: 1.1, p: 0.8, d: 0.8 };
-  const wsum = Object.values(weights).reduce((a, b) => a + b, 0) || 1;
-  const share = (p: Person) => (TOTAL * weights[p.id]) / wsum;
+  const you = people.find((p) => p.id === "you") ?? people[0];
+  const spent = bills.reduce((s, b) => s + b.amount, 0);
+  const max = Math.max(...people.map((p) => Math.abs(p.bal)), 1);
 
-  const owing = PEOPLE.filter((p) => p.paid === 0);
-  const outstanding = owing.reduce((n, p) => n + (settled[p.id] ? 0 : share(p)), 0);
-  const allDone = owing.every((p) => settled[p.id]);
+  const add = () => {
+    const n = Math.round(Number(amount));
+    const name = title.trim();
+    if (!name || !n) return;
+    const share = Math.round(n / 4);
+    setBills((rows) => [...rows, { id: Date.now(), title: name, note: "You paid · split 4 ways", amount: n, icon: "cart" }]);
+    setPeople((rows) =>
+      rows.map((p) => (p.id === "you" ? { ...p, bal: p.bal + (n - share) } : { ...p, bal: p.bal - share })),
+    );
+    setTitle("");
+    setAmount("");
+    setAdding(false);
+    setSettled(false);
+  };
+
+  const settle = () => {
+    setPeople((rows) => rows.map((p) => ({ ...p, bal: 0 })));
+    setSettled(true);
+  };
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Nobu dinner · Nov 22</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: MONO, color: t.muted }}>paid by Maya</span>
-      </div>
-      <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontFamily: MONO, fontVariantNumeric: "tabular-nums", marginTop: 6 }}>{money(TOTAL)}</div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(90% 50% at 80% 0%, ${t.accent}16, transparent 60%)`, pointerEvents: "none" }} />
+      )}
 
-      <div style={{ display: "flex", gap: 2, padding: 2, marginTop: 10, border: `1px solid ${t.line}`, borderRadius: 8, background: t.panel }}>
-        {[
-          { v: true, label: "Split evenly" },
-          { v: false, label: "By items" },
-        ].map((o) => (
-          <button
-            key={o.label}
-            aria-label={o.label}
-            onClick={() => setEven(o.v)}
-            style={{ flex: 1, border: 0, borderRadius: 6, padding: "5px 0", fontSize: 10.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer", background: even === o.v ? t.bg : "transparent", color: even === o.v ? t.ink : t.muted, boxShadow: even === o.v ? `0 0 0 1px ${t.line}` : "none" }}
-          >
-            {o.label}
-          </button>
-        ))}
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <path d="M3 18 9 8l4 6 3-4 5 8H3z" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Ski weekend</span>
+        <span style={{ marginLeft: "auto", display: "flex" }}>
+          {people.map((p, i) => (
+            <span
+              key={p.id}
+              style={{
+                width: 20,
+                height: 20,
+                marginLeft: i ? -6 : 0,
+                borderRadius: "50%",
+                background: t.accent,
+                color: on,
+                fontSize: p.ini === "You" ? 7 : 7.5,
+                fontWeight: 750,
+                display: "grid",
+                placeItems: "center",
+                boxShadow: `0 0 0 2px ${t.bg}`,
+                position: "relative",
+              }}
+            >
+              {p.ini === "You" ? "Y" : p.ini}
+              <span style={{ position: "absolute", right: -1, bottom: -1, width: 6, height: 6, borderRadius: "50%", background: t.ok, boxShadow: `0 0 0 1.5px ${t.bg}` }} />
+            </span>
+          ))}
+        </span>
       </div>
 
-      <div style={{ marginTop: 8 }}>
-        {PEOPLE.map((p) => {
-          const payer = p.paid > 0;
-          const done = payer || !!settled[p.id];
+      <div style={{ position: "relative", display: "flex", alignItems: "baseline", gap: 8, marginTop: 10 }}>
+        <span style={{ fontFamily: MONO, fontSize: 32, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>
+          ${Math.abs(you.bal)}
+        </span>
+        <span style={{ fontSize: 13, color: you.bal < 0 ? t.bad : t.ok }}>{you.bal < 0 ? "you owe" : you.bal > 0 ? "you are owed" : "settled"}</span>
+      </div>
+      <div style={{ position: "relative", marginTop: 2, fontSize: 11, color: t.muted }}>
+        ${spent.toLocaleString()} spent · {bills.length} expenses
+      </div>
+
+      <div style={{ position: "relative", marginTop: 14, display: "flex", flexDirection: "column", gap: 8 }}>
+        {people.map((p) => {
+          const w = (Math.abs(p.bal) / max) * 46;
+          const pos = p.bal >= 0;
           return (
-            <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "9px 0", borderBottom: `1px solid ${t.line}` }}>
-              <span style={{ width: 26, height: 26, borderRadius: 999, background: `hsl(${p.hue} 48% 52%)`, color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700, flexShrink: 0 }}>{p.name[0]}</span>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 550 }}>{p.name}</div>
-                <div style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO }}>{even ? "equal share" : p.items}</div>
+            <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: "50%",
+                  background: shadeLite(t.accent, t.dark),
+                  color: on,
+                  fontSize: p.ini === "You" ? 8 : 9,
+                  fontWeight: 750,
+                  display: "grid",
+                  placeItems: "center",
+                  flexShrink: 0,
+                }}
+              >
+                {p.ini === "You" ? "Y" : p.ini}
+              </span>
+              <div style={{ flex: 1, height: 10, position: "relative" }}>
+                <div style={{ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: t.lineStrong }} />
+                {p.bal !== 0 && (
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: 2,
+                      height: 6,
+                      borderRadius: 3,
+                      width: `${w}%`,
+                      left: pos ? "50%" : undefined,
+                      right: pos ? undefined : "50%",
+                      background: pos ? t.accent : t.bad,
+                      boxShadow: pos ? t.accentGlow : "none",
+                    }}
+                  />
+                )}
               </div>
-              <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: 12, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: done ? t.muted : t.ink, textDecoration: settled[p.id] ? "line-through" : "none" }}>{money(share(p))}</div>
-                <div style={{ fontSize: 9, fontFamily: MONO, color: payer ? t.ok : done ? t.ok : t.warn }}>{payer ? "paid" : done ? "settled" : "owes Maya"}</div>
-              </div>
+              <span style={{ width: 52, textAlign: "right", fontFamily: MONO, fontSize: 11.5, fontWeight: 650, color: pos ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
+                {pos ? "+" : "−"}${Math.abs(p.bal)}
+              </span>
             </div>
           );
         })}
       </div>
 
-      <button
-        onClick={() => setSettled(allDone ? {} : Object.fromEntries(owing.map((p) => [p.id, true])))}
-        aria-label={allDone ? "Reopen split" : "Settle up"}
-        style={{ marginTop: 12, width: "100%", height: 34, border: 0, borderRadius: 8, background: allDone ? t.ok : t.ink, color: allDone ? "#fff" : t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer", transition: "background .15s" }}
-      >
-        {allDone ? "✓ All settled · tap to reopen" : `Settle up ${money(outstanding)}`}
-      </button>
+      <div style={{ position: "relative", marginTop: 12, borderTop: `1px solid ${t.line}` }}>
+        {bills.map((b) => (
+          <div key={b.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: `1px solid ${t.line}` }}>
+            <span style={{ width: 26, height: 26, borderRadius: 7, background: t.raised, color: t.ink2, display: "grid", placeItems: "center" }}>
+              <BillIcon name={b.icon} />
+            </span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 12.5, fontWeight: 600 }}>{b.title}</span>
+              <span style={{ display: "block", fontSize: 10, color: t.muted, marginTop: 1 }}>{b.note}</span>
+            </span>
+            <span style={{ fontFamily: MONO, fontSize: 12.5, fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>${b.amount}</span>
+          </div>
+        ))}
+      </div>
+
+      {adding && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            add();
+          }}
+          style={{ position: "relative", display: "flex", gap: 6, marginTop: 10 }}
+        >
+          <input
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="What for?"
+            aria-label="Expense name"
+            style={field(t)}
+          />
+          <input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))}
+            placeholder="$"
+            aria-label="Amount"
+            inputMode="numeric"
+            style={{ ...field(t), width: 64, flex: "none" }}
+          />
+          <button type="submit" style={{ border: 0, borderRadius: 8, background: t.accent, color: on, font: "inherit", fontSize: 11, fontWeight: 700, padding: "0 10px", cursor: "pointer" }}>
+            Add
+          </button>
+        </form>
+      )}
+
+      <div style={{ position: "relative", display: "flex", gap: 8, marginTop: 12 }}>
+        <button
+          onClick={() => setAdding((v) => !v)}
+          style={{
+            flex: 1,
+            borderRadius: 8,
+            border: `1px solid ${t.line}`,
+            background: "transparent",
+            color: t.ink,
+            font: "inherit",
+            fontSize: 12,
+            fontWeight: 600,
+            padding: "9px 8px",
+            cursor: "pointer",
+          }}
+        >
+          + Add expense
+        </button>
+        <button
+          onClick={settle}
+          style={{
+            flex: 1.15,
+            border: 0,
+            borderRadius: 8,
+            background: settled ? t.raised : t.accent,
+            color: settled ? t.ink2 : on,
+            font: "inherit",
+            fontSize: 12.5,
+            fontWeight: 700,
+            padding: "9px 8px",
+            cursor: "pointer",
+            boxShadow: settled ? "none" : t.accentGlow,
+            display: "inline-flex",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+            <path d="M7 7h11M16 4l3 3-3 3M17 17H6M8 14l-3 3 3 3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {settled ? "Settled" : "Settle up"}
+        </button>
+      </div>
     </div>
+  );
+}
+
+function shadeLite(accent: string, dark: boolean) {
+  return dark ? accent : accent;
+}
+
+function field(t: ReturnType<typeof kit>) {
+  return {
+    flex: 1,
+    minWidth: 0,
+    borderRadius: 8,
+    border: `1px solid ${t.line}`,
+    background: t.sunken,
+    color: t.ink,
+    font: "inherit",
+    fontSize: 12,
+    padding: "7px 8px",
+    outline: "none",
+  } as const;
+}
+
+function BillIcon({ name }: { name: Expense["icon"] }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+      {name === "tag" && <path d="M3 12V4h8l10 10-8 8L3 12z" />}
+      {name === "cart" && (
+        <>
+          <path d="M4 5h2l2 11h10l2-7H8" />
+          <circle cx="9" cy="20" r="1.2" fill="currentColor" />
+          <circle cx="17" cy="20" r="1.2" fill="currentColor" />
+        </>
+      )}
+      {name === "home" && <path d="M4 11 12 4l8 7v8H4v-8z" />}
+    </svg>
   );
 }

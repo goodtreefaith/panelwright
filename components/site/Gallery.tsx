@@ -151,9 +151,7 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
 
 function ComponentCard({ meta, index }: { meta: ComponentMeta; index: number }) {
   const Preview = PREVIEWS[meta.slug];
-  const [stageTheme, setStageTheme] = useState<"light" | "dark">(
-    index % 5 === 1 || index % 5 === 3 ? "dark" : "light",
-  );
+  const [stageTheme, setStageTheme] = useState<"light" | "dark">("dark");
 
   const toggleStage = useCallback(() => {
     setStageTheme((t) => (t === "dark" ? "light" : "dark"));
@@ -165,7 +163,7 @@ function ComponentCard({ meta, index }: { meta: ComponentMeta; index: number }) 
     <article className="card">
       <Link
         href={`/components/${meta.slug}`}
-        className={`card-stage ${stageTheme === "dark" ? "stage-dark" : ""}`}
+        className={`card-stage ${stageTheme === "light" ? "stage-light" : ""}`}
         aria-label={`Open ${meta.title}`}
       >
         {Preview ? (

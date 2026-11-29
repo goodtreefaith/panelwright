@@ -3,161 +3,197 @@
 // Access Request — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/access-request.tsx and render <AccessRequest />.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Role = "Viewer" | "Commenter" | "Editor";
-type State = "pending" | "approved" | "denied";
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
-const ROLES: Role[] = ["Viewer", "Commenter", "Editor"];
-const ROLE_HINT: Record<Role, string> = {
-  Viewer: "Can open and read",
-  Commenter: "Can read and leave comments",
-  Editor: "Can edit and share",
-};
+const ROLES = [
+  { id: "Viewer", hint: "Can view" },
+  { id: "Commenter", hint: "Can comment" },
+  { id: "Editor", hint: "Can edit" },
+] as const;
 
-export default function AccessRequest({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [role, setRole] = useState<Role>("Commenter");
-  const [state, setState] = useState<State>("pending");
+type Role = (typeof ROLES)[number]["id"];
+
+function Ico({ c, size = 14, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
+
+export default function AccessRequest({
+  theme = "dark",
+  accent = { h: 343, s: 0.73, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [role, setRole] = useState<Role>("Editor");
+  const [note, setNote] = useState("");
+  const [sent, setSent] = useState(false);
+  const wash = `hsl(${accent.h} ${accent.s * 100}% 62% / 0.16)`;
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <div
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 999,
-            background: "hsl(284 46% 54%)",
-            color: "#fff",
-            display: "grid",
-            placeItems: "center",
-            fontSize: 12,
-            fontWeight: 700,
-            flexShrink: 0,
-          }}
-        >
-          TW
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12.5, fontWeight: 600 }}>Theo Whitfield</div>
-          <div style={{ fontSize: 10, color: t.muted, fontFamily: MONO }}>theo@brightlane.co · 2m ago</div>
-        </div>
-      </div>
-
-      <div style={{ fontSize: 11.5, color: t.ink2, marginTop: 11, lineHeight: 1.5 }}>
-        is requesting access to
-      </div>
-
-      <div style={{ display: "flex", alignItems: "center", gap: 9, marginTop: 7, padding: "9px 10px", background: t.panel, border: `1px solid ${t.line}`, borderRadius: 10 }}>
-        <span style={{ width: 26, height: 26, borderRadius: 7, background: `${t.accent}1c`, color: t.accent, display: "grid", placeItems: "center", flexShrink: 0 }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" />
-            <path d="M14 3v5h5" />
-          </svg>
-        </span>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 11.5, fontWeight: 550, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Q1 2025 Launch Plan</div>
-          <div style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO }}>Marketing / Campaigns</div>
-        </div>
-      </div>
-
-      {state === "pending" ? (
-        <>
-          <div style={{ marginTop: 13, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Grant as</div>
-          <div role="radiogroup" aria-label="Role to grant" style={{ display: "flex", gap: 4, marginTop: 6, padding: 3, background: t.panel, borderRadius: 9, border: `1px solid ${t.line}` }}>
-            {ROLES.map((r) => (
-              <button
-                key={r}
-                role="radio"
-                aria-checked={role === r}
-                aria-label={`Grant ${r}`}
-                onClick={() => setRole(r)}
-                style={{
-                  flex: 1,
-                  border: 0,
-                  borderRadius: 6,
-                  padding: "6px 0",
-                  fontSize: 10.5,
-                  fontWeight: 550,
-                  fontFamily: "inherit",
-                  cursor: "pointer",
-                  background: role === r ? t.bg : "transparent",
-                  color: role === r ? t.ink : t.muted,
-                  boxShadow: role === r ? `0 0 0 1px ${t.line}` : "none",
-                }}
-              >
-                {r}
-              </button>
-            ))}
-          </div>
-          <div style={{ marginTop: 6, fontSize: 10, color: t.muted }}>{ROLE_HINT[role]}</div>
-
-          <div style={{ display: "flex", gap: 7, marginTop: 13 }}>
-            <button
-              onClick={() => setState("denied")}
-              aria-label="Deny access request"
-              style={{ height: 32, padding: "0 16px", borderRadius: 8, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, fontSize: 11.5, fontFamily: "inherit", cursor: "pointer" }}
-            >
-              Deny
-            </button>
-            <button
-              onClick={() => setState("approved")}
-              aria-label={`Approve as ${role}`}
-              style={{ flex: 1, height: 32, borderRadius: 8, border: 0, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
-            >
-              Approve as {role}
-            </button>
-          </div>
-        </>
-      ) : (
-        <div
-          style={{
-            marginTop: 13,
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "9px 11px",
-            borderRadius: 9,
-            background: `${state === "approved" ? t.ok : t.muted}14`,
-            border: `1px solid ${state === "approved" ? `${t.ok}40` : t.line}`,
-          }}
-        >
-          <span style={{ fontSize: 11.5, fontWeight: 550, color: state === "approved" ? t.ok : t.ink2 }}>
-            {state === "approved" ? `✓ Access granted as ${role}` : "Request denied"}
-          </span>
-          <button onClick={() => setState("pending")} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontFamily: MONO, fontSize: 10, cursor: "pointer" }}>
-            undo
-          </button>
-        </div>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(90% 50% at 50% 0%, ${wash}, transparent 60%), radial-gradient(80% 40% at 50% 110%, ${wash}, transparent 70%)` }} />
       )}
+      <div style={{ position: "relative" }}>
+        <div style={{ height: 96, borderRadius: 14, background: t.sunken, border: `1px solid ${t.line}`, position: "relative", overflow: "hidden" }}>
+          <div aria-hidden style={{ filter: "blur(5px)", opacity: 0.9, padding: "12px 12px 0" }}>
+            <div style={{ width: "46%", height: 8, borderRadius: 4, background: t.ink, opacity: 0.35 }} />
+            <div style={{ width: "28%", height: 6, borderRadius: 4, background: t.muted, marginTop: 6 }} />
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 4, height: 46, marginTop: 10 }}>
+              {[42, 68, 36, 84, 55, 92, 48, 74, 60].map((h, i) => (
+                <div key={h + i} style={{ flex: 1, height: `${h}%`, borderRadius: 2, background: t.accent, opacity: i === 5 ? 1 : 0.35 }} />
+              ))}
+            </div>
+          </div>
+          <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
+            <div style={{ width: 36, height: 36, borderRadius: 18, background: t.bg, border: `1px solid ${t.lineStrong}`, display: "grid", placeItems: "center", boxShadow: t.accentGlow }}>
+              <Ico c={t.accent} size={15}>
+                <rect x="5" y="11" width="14" height="10" rx="2" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+              </Ico>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ marginTop: 14, fontSize: 15, fontWeight: 640, letterSpacing: "-0.02em" }}>You need access</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
+          <div style={{ width: 22, height: 22, borderRadius: 11, background: t.accent, color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700, flex: "none" }}>M</div>
+          <div style={{ fontSize: 12.5, color: t.ink2 }}>
+            Maya Chen owns <b style={{ color: t.ink, fontWeight: 650 }}>Q4 Launch Plan</b>
+          </div>
+        </div>
+
+        {sent ? (
+          <div style={{ marginTop: 14, padding: "14px 12px", borderRadius: 12, background: t.accentSoft, border: `1px solid ${t.lineStrong}` }}>
+            <div style={{ fontSize: 13, fontWeight: 650 }}>Request sent</div>
+            <div style={{ marginTop: 4, fontSize: 12, color: t.ink2, lineHeight: 1.45 }}>
+              Asked Maya for {role.toLowerCase()} access{note.trim() ? ` — “${note.trim()}”` : "."}
+            </div>
+            <button
+              onClick={() => setSent(false)}
+              style={{ marginTop: 10, border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12, fontWeight: 650, cursor: "pointer", padding: 0 }}
+            >
+              Edit request
+            </button>
+          </div>
+        ) : (
+          <>
+            <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+              {ROLES.map((r) => {
+                const on = role === r.id;
+                return (
+                  <button
+                    key={r.id}
+                    onClick={() => setRole(r.id)}
+                    aria-pressed={on}
+                    style={{
+                      flex: 1,
+                      border: `1px solid ${on ? t.accent : t.line}`,
+                      background: on ? t.accent : t.raised,
+                      color: on ? "#fff" : t.ink,
+                      borderRadius: 12,
+                      padding: "8px 4px 7px",
+                      cursor: "pointer",
+                      font: "inherit",
+                      boxShadow: on ? t.accentGlow : "none",
+                    }}
+                  >
+                    <div style={{ fontSize: 12, fontWeight: 650 }}>{r.id}</div>
+                    <div style={{ marginTop: 2, fontSize: 10, color: on ? "rgba(255,255,255,0.82)" : t.muted }}>{r.hint}</div>
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{ position: "relative", marginTop: 12 }}>
+              {note === "" && (
+                <span style={{ position: "absolute", left: 12, top: 11, fontSize: 12.5, color: t.muted, pointerEvents: "none" }}>
+                  Add a note for Maya (optional)
+                </span>
+              )}
+              <input
+                value={note}
+                onChange={(e) => setNote(e.target.value.slice(0, 140))}
+                aria-label="Note for Maya"
+                style={{ width: "100%", boxSizing: "border-box", border: `1px solid ${t.line}`, background: t.sunken, color: t.ink, borderRadius: 12, padding: "10px 12px", font: "inherit", fontSize: 12.5, outline: "none" }}
+              />
+            </div>
+            <button
+              onClick={() => setSent(true)}
+              style={{
+                marginTop: 12,
+                width: "100%",
+                height: 42,
+                border: 0,
+                borderRadius: 12,
+                background: t.accent,
+                color: "#fff",
+                font: "inherit",
+                fontSize: 13.5,
+                fontWeight: 650,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 8,
+                boxShadow: t.accentGlow,
+              }}
+            >
+              <Ico c="#fff" size={14}>
+                <path d="M22 2 11 13" />
+                <path d="M22 2 15 22l-4-9-9-4 20-7z" />
+              </Ico>
+              Request {role.toLowerCase()} access
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 }

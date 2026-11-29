@@ -3,167 +3,302 @@
 // Rotary Dial — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/rotary-dial.tsx and render <RotaryDial />.
 
-import { useRef, useState } from "react";
-import type { PointerEvent, KeyboardEvent } from "react";
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MIN = 0;
-const MAX = 10;
-const SWEEP = 135; // degrees either side of top
-const SIZE = 210;
-const C = SIZE / 2;
-const R_ARC = 90;
-const R_KNOB = 62;
-const MODES: string[] = ["Clean", "Warm", "Crunch", "Fuzz"];
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const polar = (r: number, deg: number): [number, number] => {
-  const a = ((deg - 90) * Math.PI) / 180;
-  return [C + Math.cos(a) * r, C + Math.sin(a) * r];
-};
-const arc = (r: number, a0: number, a1: number): string => {
-  const [x0, y0] = polar(r, a0);
-  const [x1, y1] = polar(r, a1);
-  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
-};
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const ORDER = [4, 3, 2, 1, 0, 9, 8, 7, 6, 5];
+const STOP = 126;
+const CX = 120;
+const CY = 120;
+const ORBIT = 74;
 
-export default function RotaryDial({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [value, setValue] = useState(6);
-  const [drag, setDrag] = useState(false);
-  const [live, setLive] = useState<number | null>(null); // continuous angle while dragging
-  const ref = useRef<HTMLDivElement>(null);
+function angleOf(digit: number) {
+  const i = ORDER.indexOf(digit);
+  return (i < 0 ? 0 : i) * 36;
+}
+function cw(from: number, to: number) {
+  return (to - from + 360) % 360;
+}
+function signed(from: number, to: number) {
+  return ((to - from + 540) % 360) - 180;
+}
 
-  const toDeg = (v: number) => -SWEEP + ((v - MIN) / (MAX - MIN)) * SWEEP * 2;
-  const deg = live ?? toDeg(value);
-  const modeIdx = Math.min(MODES.length - 1, Math.floor((value / (MAX + 0.001)) * MODES.length));
+export default function RotaryDial({
+  theme = "dark",
+  accent = { h: 344, s: 0.72, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const shade = (l: number) => `hsl(${accent.h} ${accent.s * 100}% ${l}%)`;
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ digit: number; max: number; prev: number; rot: number; moved: boolean } | null>(null);
+  const lock = useRef(false);
+  const [digits, setDigits] = useState("");
+  const [rot, setRot] = useState(0);
+  const [anim, setAnim] = useState(true);
+  const [calling, setCalling] = useState(false);
 
-  const fromPointer = (cx: number, cy: number) => {
-    const r = ref.current?.getBoundingClientRect();
+  const commit = (digit: number) => {
+    setDigits((s) => (s.length >= 10 ? s : s + String(digit)));
+  };
+
+  const pointerAngle = (clientX: number, clientY: number) => {
+    const r = svg.current?.getBoundingClientRect();
+    if (!r) return 0;
+    const dx = clientX - (r.left + r.width / 2);
+    const dy = clientY - (r.top + r.height / 2);
+    return (Math.atan2(dx, -dy) * 180) / Math.PI;
+  };
+
+  const begin = (e: PointerEvent<SVGSVGElement>) => {
+    if (lock.current || calling || digits.length >= 10) return;
+    const r = svg.current?.getBoundingClientRect();
     if (!r) return;
-    const dx = cx - (r.left + r.width / 2);
-    const dy = cy - (r.top + r.height / 2);
-    const a = (Math.atan2(dx, -dy) * 180) / Math.PI; // 0 = up
-    if (Math.abs(a) > SWEEP) return; // dead gap at the bottom
-    const v = MIN + ((a + SWEEP) / (SWEEP * 2)) * (MAX - MIN);
-    setLive(a);
-    setValue(Math.round(Math.min(MAX, Math.max(MIN, v))));
+    const dx = e.clientX - (r.left + r.width / 2);
+    const dy = e.clientY - (r.top + r.height / 2);
+    const dist = Math.hypot(dx, dy);
+    const scale = r.width / 240 || 1;
+    if (Math.abs(dist - ORBIT * scale) > 26 * scale) return;
+    const ang = (pointerAngle(e.clientX, e.clientY) + 360) % 360;
+    let best = ORDER[0];
+    let gap = 999;
+    for (const digit of ORDER) {
+      const d = Math.abs(signed(angleOf(digit), ang));
+      if (d < gap) {
+        gap = d;
+        best = digit;
+      }
+    }
+    if (gap > 22) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const max = cw(angleOf(best), STOP) || 360;
+    drag.current = { digit: best, max, prev: ang, rot: 0, moved: false };
+    setAnim(false);
+    setRot(0);
+  };
+
+  const move = (e: PointerEvent<SVGSVGElement>) => {
+    const d = drag.current;
+    if (!d || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const ang = (pointerAngle(e.clientX, e.clientY) + 360) % 360;
+    const step = signed(d.prev, ang);
+    d.prev = ang;
+    if (Math.abs(step) > 0.4) d.moved = true;
+    d.rot = Math.min(d.max, Math.max(0, d.rot + step));
+    setRot(d.rot);
+  };
+
+  const end = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    const click = !d.moved;
+    const reached = d.rot >= d.max * 0.82;
+    setAnim(true);
+    if (click || reached) {
+      setRot(d.max);
+      lock.current = true;
+      window.setTimeout(() => {
+        commit(d.digit);
+        setRot(0);
+        window.setTimeout(() => {
+          lock.current = false;
+        }, 280);
+      }, click ? 240 : 40);
+      return;
+    }
+    setRot(0);
   };
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "ArrowRight" || e.key === "ArrowUp") setValue((v) => Math.min(MAX, v + 1));
-    if (e.key === "ArrowLeft" || e.key === "ArrowDown") setValue((v) => Math.max(MIN, v - 1));
+    if (calling) return;
+    if (e.key >= "0" && e.key <= "9") {
+      e.preventDefault();
+      commit(Number(e.key));
+    } else if (e.key === "Backspace") {
+      e.preventDefault();
+      setDigits((s) => s.slice(0, -1));
+    }
   };
+
+  const stopA = (STOP * Math.PI) / 180;
+  const sx1 = CX + Math.sin(stopA) * (ORBIT + 18);
+  const sy1 = CY - Math.cos(stopA) * (ORBIT + 18);
+  const sx2 = CX + Math.sin(stopA) * (ORBIT + 6);
+  const sy2 = CY - Math.cos(stopA) * (ORBIT + 6);
 
   return (
     <div
+      tabIndex={0}
+      onKeyDown={onKey}
       style={{
-        width: 344,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        position: "relative",
+        overflow: "hidden",
+        outline: "none",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Amp drive</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          detent · 11 steps
-        </span>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+          <path d="M7 3h6l2 4-3 1a8 8 0 0 0 4 7l1-1 4 2-2 4a2 2 0 0 1-2 .9A15 15 0 0 1 4 8a2 2 0 0 1 1-2l2-3Z" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Dial</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{digits.length}/10</span>
       </div>
 
-      <div style={{ display: "grid", placeItems: "center", marginTop: 6 }}>
-        <div
-          ref={ref}
-          role="slider"
-          tabIndex={0}
-          aria-label="Drive"
-          aria-valuemin={MIN}
-          aria-valuemax={MAX}
-          aria-valuenow={value}
-          onKeyDown={onKey}
-          onPointerDown={(e: PointerEvent<HTMLDivElement>) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            setDrag(true);
-            fromPointer(e.clientX, e.clientY);
-          }}
-          onPointerMove={(e: PointerEvent<HTMLDivElement>) => {
-            if (drag) fromPointer(e.clientX, e.clientY);
-          }}
-          onPointerUp={() => {
-            setDrag(false);
-            setLive(null);
-          }}
-          onPointerCancel={() => {
-            setDrag(false);
-            setLive(null);
-          }}
-          style={{ position: "relative", width: SIZE, height: SIZE, touchAction: "none", cursor: drag ? "grabbing" : "grab", outline: "none" }}
+      <div style={{ position: "relative", textAlign: "center", marginTop: 10, minHeight: 32 }}>
+        {calling ? (
+          <div style={{ fontSize: 13, color: t.accent }}>Calling {digits}</div>
+        ) : digits ? (
+          <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: "0.08em", fontVariantNumeric: "tabular-nums" }}>{digits}</div>
+        ) : (
+          <>
+            <div style={{ fontSize: 13, color: t.ink2 }}>Drag a hole to the stop</div>
+            <div style={{ marginTop: 2, fontSize: 11, color: t.muted }}>or type digits on your keyboard</div>
+          </>
+        )}
+      </div>
+
+      <svg
+        ref={svg}
+        width="232"
+        height="232"
+        viewBox="0 0 240 240"
+        role="img"
+        aria-label="Rotary dial"
+        onPointerDown={begin}
+        onPointerMove={move}
+        onPointerUp={end}
+        onPointerCancel={end}
+        style={{ display: "block", margin: "4px auto 0", cursor: calling ? "default" : "grab", touchAction: "none" }}
+      >
+        <circle cx={CX} cy={CY} r="104" fill={shade(t.dark ? 36 : 42)} />
+        <circle cx={CX} cy={CY} r="98" fill={t.accent} />
+        <g style={{ transform: `rotate(${rot}deg)`, transformOrigin: "120px 120px", transition: anim ? "transform .28s cubic-bezier(.2,.8,.2,1)" : "none" }}>
+          {ORDER.map((digit) => {
+            const a = (angleOf(digit) * Math.PI) / 180;
+            const x = CX + Math.sin(a) * ORBIT;
+            const y = CY - Math.cos(a) * ORBIT;
+            return (
+              <g key={digit}>
+                <circle cx={x} cy={y} r="16" fill={t.sunken} />
+                <text x={x} y={y + 4} textAnchor="middle" fill={t.ink} fontSize="13" fontFamily={SANS} fontWeight="600">
+                  {digit}
+                </text>
+              </g>
+            );
+          })}
+        </g>
+        <circle cx={CX} cy={CY} r="46" fill={t.sunken} stroke={t.line} />
+        {digits ? (
+          <text x={CX} y={CY + 5} textAnchor="middle" fill={t.ink} fontSize={digits.length > 7 ? 11 : 15} fontFamily={MONO}>
+            {digits}
+          </text>
+        ) : (
+          <>
+            <text x={CX} y={CY - 2} textAnchor="middle" fill={t.ink2} fontSize="8" fontFamily={MONO} letterSpacing="0.18em">
+              OVERSIGHT
+            </text>
+            <text x={CX} y={CY + 14} textAnchor="middle" fill={t.muted} fontSize="10" fontFamily={SANS}>
+              dial
+            </text>
+          </>
+        )}
+        <line x1={sx1} y1={sy1} x2={sx2} y2={sy2} stroke="#f4f4f2" strokeWidth="4" strokeLinecap="round" />
+      </svg>
+
+      <div style={{ position: "relative", display: "flex", gap: 8, marginTop: 6 }}>
+        <button
+          type="button"
+          aria-label="Delete digit"
+          disabled={!digits || calling}
+          onClick={() => setDigits((s) => s.slice(0, -1))}
+          style={foot(t, false, !digits || calling)}
         >
-          <svg width={SIZE} height={SIZE} style={{ position: "absolute", inset: 0 }}>
-            <path d={arc(R_ARC, -SWEEP, SWEEP)} fill="none" stroke={t.panel} strokeWidth="7" strokeLinecap="round" />
-            {value > MIN && <path d={arc(R_ARC, -SWEEP, toDeg(value))} fill="none" stroke={t.accent} strokeWidth="7" strokeLinecap="round" />}
-            {Array.from({ length: MAX - MIN + 1 }, (_, i) => {
-              const d = toDeg(MIN + i);
-              const [x0, y0] = polar(R_ARC + 10, d);
-              const [x1, y1] = polar(R_ARC + (i === value ? 17 : 14), d);
-              const [lx, ly] = polar(R_ARC + 26, d);
-              return (
-                <g key={i}>
-                  <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={i === value ? t.accent : t.line} strokeWidth={i === value ? 2.4 : 1.4} strokeLinecap="round" />
-                  {i % 5 === 0 && (
-                    <text x={lx} y={ly + 3} textAnchor="middle" fontSize="9" fill={t.muted} fontFamily="ui-monospace, monospace">
-                      {i}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M8 6h12a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H8l-5-6 5-6Z" />
+            <path d="m11 10 5 5M16 10l-5 5" />
           </svg>
-
-          <div
-            style={{
-              position: "absolute",
-              left: C - R_KNOB,
-              top: C - R_KNOB,
-              width: R_KNOB * 2,
-              height: R_KNOB * 2,
-              borderRadius: 999,
-              background: `radial-gradient(circle at 34% 28%, ${t.bg}, ${t.panel} 70%)`,
-              border: `1px solid ${t.line}`,
-              boxShadow: drag ? "0 10px 24px rgba(0,0,0,.2), inset 0 -3px 6px rgba(0,0,0,.05)" : "0 5px 14px rgba(0,0,0,.14), inset 0 -3px 6px rgba(0,0,0,.05)",
-              transform: `rotate(${deg}deg)`,
-              transition: drag ? "box-shadow 0.15s ease" : "transform 0.2s cubic-bezier(.3,1.4,.5,1), box-shadow 0.15s ease",
-            }}
-          >
-            <div style={{ position: "absolute", left: "50%", top: 9, width: 4, height: 18, marginLeft: -2, borderRadius: 999, background: t.accent }} />
-            <div style={{ position: "absolute", inset: 18, borderRadius: 999, border: `1px dashed ${t.line}` }} />
-          </div>
-
-          <div style={{ position: "absolute", left: C - R_KNOB, top: C - R_KNOB, width: R_KNOB * 2, height: R_KNOB * 2, display: "grid", placeItems: "center", pointerEvents: "none" }}>
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{value}</div>
-              <div style={{ marginTop: 3, fontSize: 9, textTransform: "uppercase", letterSpacing: "0.12em", fontFamily: "ui-monospace, monospace", color: t.muted }}>
-                {MODES[modeIdx]}
-              </div>
-            </div>
-          </div>
-        </div>
+          Delete
+        </button>
+        <button
+          type="button"
+          aria-label={calling ? "End call" : "Call"}
+          disabled={!digits}
+          onClick={() => digits && setCalling((c) => !c)}
+          style={foot(t, Boolean(digits) && !calling, !digits)}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M7 3h4l1 4-2 1a9 9 0 0 0 5 5l1-2 4 1v4a2 2 0 0 1-2 2A15 15 0 0 1 5 7a2 2 0 0 1 2-4Z" />
+          </svg>
+          {calling ? "End" : "Call"}
+        </button>
       </div>
     </div>
   );
+}
+
+function foot(
+  t: ReturnType<typeof kit>,
+  accent: boolean,
+  off: boolean,
+) {
+  return {
+    flex: 1,
+    height: 36,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    borderRadius: 10,
+    border: `1px solid ${accent ? t.accent : t.line}`,
+    background: accent ? t.accentSoft : t.raised,
+    color: off ? t.muted : accent ? t.accent : t.ink,
+    fontFamily: SANS,
+    fontSize: 12.5,
+    fontWeight: 600,
+    cursor: off ? "default" : "pointer",
+    opacity: off ? 0.55 : 1,
+  } as const;
 }

@@ -3,169 +3,205 @@
 // Product Tour — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/product-tour.tsx and render <ProductTour />.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const STEPS: { title: string; body: string; target: number }[] = [
-  { title: "Create your first board", body: "Boards keep a project's tasks, files and chat in one place.", target: 0 },
-  { title: "Invite your team", body: "Add teammates by email. They'll see this board the moment they join.", target: 1 },
-  { title: "Track progress", body: "Switch to the timeline to see what's slipping before it does.", target: 2 },
-  { title: "You're set", body: "Press ? any time to see keyboard shortcuts.", target: 3 },
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const STEPS = [
+  { title: "Search anything", body: "Jump to any widget, page or setting.", hint: "Press ⌘K from anywhere." },
+  { title: "Start something new", body: "Boards, docs and tasks open from one button.", hint: "It stays in the corner on every page." },
+  { title: "Watch the number", body: "Revenue updates as payments land.", hint: "This week closed at $12.4k." },
+  { title: "Use the rail", body: "Search, inbox, calendar and settings live here.", hint: "Arrow keys move between steps." },
 ];
 
-const NAV: string[] = ["Boards", "People", "Timeline", "Help"];
+const BARS = [34, 48, 28, 62, 40, 78, 52, 70];
 
-export default function ProductTour({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [i, setI] = useState(1);
-  const [skipped, setSkipped] = useState(false);
+export default function ProductTour({
+  theme = "dark",
+  accent = { h: 258, s: 0.6, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [step, setStep] = useState(0);
+  const [done, setDone] = useState(false);
+  const wash = `hsl(${accent.h} ${accent.s * 100}% ${t.dark ? 66 : 46}% / 0.12)`;
+  const onInk = t.dark ? "#141414" : "#ffffff";
+  const s = STEPS[step];
 
-  const s = STEPS[i];
-  const last = i === STEPS.length - 1;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDone(true);
+      if (e.key === "ArrowRight") setStep((n) => Math.min(STEPS.length - 1, n + 1));
+      if (e.key === "ArrowLeft") setStep((n) => Math.max(0, n - 1));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
-  if (skipped) {
-    return (
-      <div style={{ width: 340, padding: 22, border: `1px dashed ${t.line}`, borderRadius: 14, textAlign: "center", color: t.muted, fontSize: 11.5, fontFamily: MONO, boxSizing: "border-box" }}>
-        tour skipped ·{" "}
-        <button
-          onClick={() => {
-            setSkipped(false);
-            setI(0);
-          }}
-          style={{ border: 0, background: "transparent", color: t.accent, cursor: "pointer", font: "inherit" }}
-        >
-          restart
-        </button>
-      </div>
-    );
-  }
+  const next = () => {
+    if (step === STEPS.length - 1) setDone(true);
+    else setStep((n) => n + 1);
+  };
 
   return (
     <div
       style={{
-        width: 340,
-        background: t.panel,
+        width: 360,
+        background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 14,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", gap: 6, background: t.bg, border: `1px solid ${t.line}`, borderRadius: 9, padding: 5 }}>
-        {NAV.map((n, idx) => {
-          const on = idx === s.target;
-          return (
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(90% 50% at 50% 110%, ${wash}, transparent 60%)` }} />}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <path d="M12 3v4M12 17v4M3 12h4M17 12h4" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Product tour</span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>STEP {done ? STEPS.length : step + 1} OF {STEPS.length}</span>
+        </div>
+
+        <div style={{ position: "relative", marginTop: 10, borderRadius: 14, border: `1px solid ${t.line}`, background: t.sunken, minHeight: 196, padding: 10 }}>
+          <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ width: 22, display: "grid", gap: 8, alignContent: "start", paddingTop: 4, outline: !done && step === 3 ? `1px solid ${t.accent}` : "none", outlineOffset: 3, borderRadius: 6 }}>
+              {["search", "inbox", "chart", "gear"].map((name, i) => (
+                <span key={name} style={{ width: 14, height: 14, borderRadius: 4, background: i === (step === 3 ? 0 : 2) ? t.accent : t.lineStrong, opacity: i === (step === 3 ? 0 : 2) ? 1 : 0.55 }} />
+              ))}
+            </div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <div
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    height: 28,
+                    borderRadius: 8,
+                    padding: "0 8px",
+                    background: t.bg,
+                    border: `1px solid ${!done && step === 0 ? t.accent : t.line}`,
+                    boxShadow: !done && step === 0 ? `0 0 0 3px hsl(${accent.h} ${accent.s * 100}% 62% / 0.25)` : "none",
+                    color: t.muted,
+                    fontSize: 11,
+                  }}
+                >
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+                  Search
+                  <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, border: `1px solid ${t.line}`, borderRadius: 4, padding: "1px 4px" }}>⌘K</span>
+                </div>
+                <button
+                  type="button"
+                  style={{
+                    border: 0,
+                    borderRadius: 8,
+                    background: t.accent,
+                    color: onInk,
+                    font: "inherit",
+                    fontSize: 11,
+                    fontWeight: 650,
+                    padding: "6px 8px",
+                    boxShadow: !done && step === 1 ? `0 0 0 3px hsl(${accent.h} ${accent.s * 100}% 62% / 0.35)` : "none",
+                    cursor: "default",
+                  }}
+                >
+                  + New
+                </button>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12, fontSize: 10, color: t.muted }}>
+                <span>Revenue</span>
+                <b style={{ color: t.ink, fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>$12.4k</b>
+              </div>
+              <div style={{ display: "flex", alignItems: "flex-end", gap: 6, height: 72, marginTop: 8, outline: !done && step === 2 ? `1px solid ${t.accent}` : "none", outlineOffset: 4, borderRadius: 6 }}>
+                {BARS.map((h, i) => (
+                  <span key={i} style={{ flex: 1, height: h, borderRadius: 3, background: t.accent, opacity: i === 5 ? 1 : 0.4, boxShadow: i === 5 ? `0 0 12px hsl(${accent.h} ${accent.s * 100}% 62% / 0.45)` : "none" }} />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {!done && (
             <div
-              key={n}
               style={{
-                flex: 1,
-                textAlign: "center",
-                fontSize: 10.5,
-                padding: "6px 0",
-                borderRadius: 6,
-                color: on ? t.ink : t.muted,
-                fontWeight: on ? 600 : 400,
-                background: on ? t.panel : "transparent",
-                boxShadow: on ? `0 0 0 2px ${t.accent}66` : "none",
-                transition: "all .2s ease",
+                position: "absolute",
+                left: step === 1 ? 108 : 34,
+                top: step === 2 ? 92 : 52,
+                width: 210,
+                borderRadius: 12,
+                background: t.raised,
+                border: `1px solid ${t.lineStrong}`,
+                boxShadow: "0 16px 30px -18px rgba(0,0,0,0.85)",
+                padding: 10,
               }}
             >
-              {n}
+              <div style={{ fontFamily: MONO, fontSize: 8.5, letterSpacing: "0.12em", color: t.muted }}>STEP {step + 1} OF {STEPS.length}</div>
+              <div style={{ marginTop: 4, fontSize: 13, fontWeight: 670, letterSpacing: "-0.02em" }}>{s.title}</div>
+              <div style={{ marginTop: 3, fontSize: 11, color: t.ink2, lineHeight: 1.4 }}>{s.body}</div>
+              <div style={{ marginTop: 2, fontSize: 11, color: t.ink2 }}>{s.hint}</div>
+              <div style={{ display: "flex", alignItems: "center", marginTop: 10 }}>
+                <span style={{ display: "flex", gap: 4 }}>
+                  {STEPS.map((_, i) => (
+                    <span key={i} style={{ width: i === step ? 12 : 4, height: 4, borderRadius: 99, background: i === step ? t.accent : t.lineStrong }} />
+                  ))}
+                </span>
+                <button type="button" onClick={() => setDone(true)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, font: "inherit", fontSize: 11, cursor: "pointer" }}>Skip</button>
+                <button type="button" onClick={next} style={{ marginLeft: 8, border: 0, borderRadius: 8, background: t.accent, color: onInk, font: "inherit", fontSize: 11.5, fontWeight: 670, padding: "5px 10px", cursor: "pointer" }}>
+                  {step === STEPS.length - 1 ? "Done" : "Next"} ›
+                </button>
+              </div>
             </div>
-          );
-        })}
-      </div>
+          )}
 
-      <div style={{ display: "flex", paddingLeft: `calc(${(s.target + 0.5) * 25}% - 6px)`, transition: "padding .25s ease", marginTop: 4 }}>
-        <div style={{ width: 12, height: 12, background: t.bg, borderLeft: `1px solid ${t.line}`, borderTop: `1px solid ${t.line}`, transform: "rotate(45deg)", marginBottom: -7, position: "relative", zIndex: 1 }} />
-      </div>
-
-      <div
-        key={i}
-        style={{
-          background: t.bg,
-          border: `1px solid ${t.line}`,
-          borderRadius: 11,
-          padding: 13,
-          boxShadow: "0 14px 30px -20px rgba(0,0,0,.45)",
-          animation: "ptin .25s ease",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center" }}>
-          <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.accent }}>
-            Step {i + 1} of {STEPS.length}
-          </span>
-          <button aria-label="Close tour" onClick={() => setSkipped(true)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}>
-            ×
-          </button>
+          {done && (
+            <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: t.dark ? "rgba(20,20,20,0.72)" : "rgba(255,255,255,0.72)", borderRadius: 14 }}>
+              <div style={{ textAlign: "center" }}>
+                <div style={{ fontSize: 13, fontWeight: 650 }}>Tour complete</div>
+                <button type="button" onClick={() => { setDone(false); setStep(0); }} style={{ marginTop: 8, border: 0, borderRadius: 8, background: t.accent, color: onInk, font: "inherit", fontSize: 12, fontWeight: 650, padding: "6px 10px", cursor: "pointer" }}>Replay</button>
+              </div>
+            </div>
+          )}
         </div>
-        <div style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: "-0.01em", marginTop: 6 }}>{s.title}</div>
-        <div style={{ fontSize: 11, color: t.ink2, marginTop: 4, lineHeight: 1.5 }}>{s.body}</div>
 
-        <div style={{ display: "flex", alignItems: "center", marginTop: 13 }}>
-          <div style={{ display: "flex", gap: 5 }}>
-            {STEPS.map((_, idx) => (
-              <button
-                key={idx}
-                aria-label={`Go to step ${idx + 1}`}
-                onClick={() => setI(idx)}
-                style={{
-                  width: idx === i ? 16 : 6,
-                  height: 6,
-                  borderRadius: 999,
-                  border: 0,
-                  padding: 0,
-                  cursor: "pointer",
-                  background: idx === i ? t.accent : idx < i ? `${t.accent}77` : t.line,
-                  transition: "all .2s ease",
-                }}
-              />
-            ))}
-          </div>
-          <div style={{ marginLeft: "auto", display: "flex", gap: 6, alignItems: "center" }}>
-            {!last && (
-              <button onClick={() => setSkipped(true)} style={{ border: 0, background: "transparent", color: t.muted, fontSize: 11, fontFamily: "inherit", cursor: "pointer" }}>
-                Skip
-              </button>
-            )}
-            {i > 0 && (
-              <button
-                onClick={() => setI(i - 1)}
-                aria-label="Previous step"
-                style={{ height: 28, padding: "0 10px", borderRadius: 7, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, fontSize: 11, fontFamily: "inherit", cursor: "pointer" }}
-              >
-                Back
-              </button>
-            )}
-            <button
-              onClick={() => (last ? setI(0) : setI(i + 1))}
-              aria-label={last ? "Finish tour" : "Next step"}
-              style={{ height: 28, padding: "0 12px", borderRadius: 7, border: 0, background: t.ink, color: t.bg, fontSize: 11, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
-            >
-              {last ? "Done" : "Next"}
-            </button>
-          </div>
-        </div>
+        <div style={{ marginTop: 8, fontSize: 10, color: t.muted }}>Arrow keys move between steps, Esc skips</div>
       </div>
-
-      <style>{`@keyframes ptin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}`}</style>
     </div>
   );
 }

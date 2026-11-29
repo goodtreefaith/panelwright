@@ -3,171 +3,208 @@
 // Price Spark — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/price-spark.tsx and render <PriceSpark />.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    A,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const SERIES: number[] = [
-  212.4, 213.9, 211.2, 214.8, 216.3, 215.1, 217.9, 219.4, 218.2, 221.7,
-  220.1, 223.5, 222.8, 225.9, 224.3, 227.1, 226.0, 228.8, 227.4, 229.9,
-  228.1, 230.6, 229.2, 231.9, 230.4, 232.8, 231.1, 233.4, 232.0, 231.48,
-];
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const RANGES: { label: string; n: number }[] = [
-  { label: "1W", n: 7 },
-  { label: "2W", n: 14 },
-  { label: "1M", n: 30 },
-];
+const OPEN = 107_780.12;
+const SEED = [
+  0, 120, -40, 90, -60, 30, 210, 260, 120, -90, -120, -140, -60, -110, 20, -80, -150, -190, -170, -80, -10, 40, 140, 230, 310, 380, 290,
+  340, 420, 410, 540, 680, 790, 880, 980, 1180, 1420, 1610,
+].map((d) => OPEN + d);
 
-export default function PriceSpark({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [range, setRange] = useState(2);
-  const [hover, setHover] = useState<number | null>(null);
+export default function PriceSpark({
+  theme = "dark",
+  accent = { h: 253, s: 0.51, v: 0.95 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [series, setSeries] = useState<number[]>(SEED);
 
-  const data = SERIES.slice(SERIES.length - RANGES[range].n);
-  const w = 290;
-  const h = 76;
-  const lo = Math.min(...data);
-  const hi = Math.max(...data);
-  const span = hi - lo || 1;
-  const x = (i: number) => (i / (data.length - 1 || 1)) * w;
-  const y = (v: number) => h - 6 - ((v - lo) / span) * (h - 14);
-  const line = data.map((v, i) => `${i === 0 ? "M" : "L"} ${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
-  const area = `${line} L ${w} ${h} L 0 ${h} Z`;
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setSeries((s) => {
+        const last = s[s.length - 1];
+        const next = last + (Math.random() - 0.46) * 160;
+        return [...s.slice(1), next];
+      });
+    }, 1600);
+    return () => window.clearInterval(id);
+  }, []);
 
-  const first = data[0];
-  const shown = hover === null ? data[data.length - 1] : data[hover];
-  const delta = shown - first;
-  const pct = (delta / (first || 1)) * 100;
+  const last = series[series.length - 1];
+  const delta = ((last - OPEN) / (OPEN || 1)) * 100;
   const up = delta >= 0;
-  const color = up ? t.ok : t.bad;
+  const [whole, cents] = last.toFixed(2).split(".");
+  const wholeFmt = Number(whole).toLocaleString();
 
-  const yrLo = 164.08;
-  const yrHi = 237.49;
-  const yrPos = ((shown - yrLo) / (yrHi - yrLo || 1)) * 100;
+  const W = 320;
+  const H = 96;
+  const lo = Math.min(...series, OPEN) - 40;
+  const hi = Math.max(...series, OPEN) + 40;
+  const x = (i: number) => (i / ((series.length - 1) || 1)) * W;
+  const y = (v: number) => H - ((v - lo) / ((hi - lo) || 1)) * H;
+  const line = series.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const area = `${line} L${W} ${H} L0 ${H}Z`;
+  const tone = up ? t.ok : t.bad;
 
   return (
     <div
       style={{
-        width: 320,
+        width: 352,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            AAPL · NASDAQ
-          </div>
-          <div style={{ fontSize: 12, color: t.ink2, marginTop: 2 }}>Apple Inc.</div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 70% at 50% 130%, ${t.accent}26, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 10, position: "relative" }}>
+        <div
+          style={{
+            width: 34,
+            height: 34,
+            borderRadius: 10,
+            background: t.accentSoft,
+            border: `1px solid ${t.accent}44`,
+            color: t.accent,
+            display: "grid",
+            placeItems: "center",
+            fontSize: 14,
+            fontWeight: 600,
+          }}
+        >
+          A
         </div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 2, background: t.panel, borderRadius: 7, padding: 2 }}>
-          {RANGES.map((r, i) => (
-            <button
-              key={r.label}
-              aria-label={`Show ${r.label} range`}
-              onClick={() => setRange(i)}
-              style={{
-                border: "none",
-                cursor: "pointer",
-                padding: "3px 8px",
-                borderRadius: 5,
-                fontSize: 10,
-                fontFamily: MONO,
-                background: range === i ? t.bg : "transparent",
-                color: range === i ? t.ink : t.muted,
-                boxShadow: range === i ? `0 0 0 1px ${t.line}` : "none",
-              }}
-            >
-              {r.label}
-            </button>
+        <div style={{ lineHeight: 1.25 }}>
+          <div style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Acme Corp</div>
+          <div style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, letterSpacing: "0.04em" }}>ACME</div>
+        </div>
+        <span
+          style={{
+            marginLeft: "auto",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            padding: "3px 8px",
+            borderRadius: 8,
+            fontSize: 9.5,
+            fontWeight: 600,
+            background: t.raised,
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          <span style={{ width: 5, height: 5, borderRadius: "50%", background: t.accent, boxShadow: t.accentGlow }} />
+          Live
+        </span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 14, display: "flex", alignItems: "baseline" }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          ${wholeFmt}
+        </span>
+        <span style={{ fontSize: 17, fontWeight: 600, color: t.muted, fontVariantNumeric: "tabular-nums" }}>.{cents}</span>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            padding: "3px 8px",
+            borderRadius: 8,
+            fontFamily: MONO,
+            fontSize: 9.5,
+            fontWeight: 600,
+            color: tone,
+            background: `${tone}1f`,
+            border: `1px solid ${tone}44`,
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke={tone} strokeWidth="2.600" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d={up ? "M3 17l6-6 4 4 8-8M15 7h6v6" : "M3 7l6 6 4-4 8 8M15 17h6v-6"} />
+          </svg>
+          {up ? "+" : ""}
+          {delta.toFixed(2)}%
+        </span>
+        <span style={{ fontSize: 10.500, color: t.muted }}>since open</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 14, marginLeft: -2 }}>
+        <svg width={W} height={H + 8} viewBox={`0 -4 ${W} ${H + 8}`} style={{ display: "block", overflow: "visible" }} role="img" aria-label="Price since open">
+          <defs>
+            <linearGradient id="ps-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={t.accent} stopOpacity="0.32" />
+              <stop offset="1" stopColor={t.accent} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={area} fill="url(#ps-area)" />
+          <line x1="0" x2={W} y1={y(OPEN)} y2={y(OPEN)} stroke={t.lineStrong} strokeDasharray="2 3" />
+          <text x={W} y={y(OPEN) - 4} textAnchor="end" fontSize="7.500" fontFamily={MONO} letterSpacing="0.1em" fill={t.muted}>
+            OPEN
+          </text>
+          <path d={line} fill="none" stroke={t.accent} strokeWidth="1.700" strokeLinejoin="round" strokeLinecap="round" />
+          <circle cx={x(series.length - 1)} cy={y(last)} r="6.500" fill={t.accent} opacity="0.25" />
+          <circle cx={x(series.length - 1)} cy={y(last)} r="3.200" fill={t.accent} stroke={t.dark ? "#f5f5f4" : "#ffffff"} strokeWidth="1.200" style={{ filter: `drop-shadow(0 0 6px ${t.accent})` }} />
+        </svg>
+        <div style={{ display: "flex", justifyContent: "space-between", height: 7, marginTop: 4 }}>
+          {Array.from({ length: 41 }).map((_, i) => (
+            <span key={i} style={{ width: 1, height: i % 10 === 0 ? 7 : 4, background: t.lineStrong }} />
           ))}
         </div>
-      </div>
-
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 10 }}>
-        <span style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>
-          ${shown.toFixed(2)}
-        </span>
-        <span style={{ fontSize: 12, color, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-          {up ? "▲" : "▼"} {Math.abs(delta).toFixed(2)} ({up ? "+" : "−"}
-          {Math.abs(pct).toFixed(2)}%)
-        </span>
-      </div>
-
-      <svg
-        width={w}
-        height={h}
-        style={{ display: "block", marginTop: 8, cursor: "crosshair" }}
-        onMouseMove={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          const f = (e.clientX - r.left) / (r.width || 1);
-          setHover(Math.max(0, Math.min(data.length - 1, Math.round(f * (data.length - 1)))));
-        }}
-        onMouseLeave={() => setHover(null)}
-      >
-        <defs>
-          <linearGradient id="ps-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={color} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <line x1="0" y1={y(first)} x2={w} y2={y(first)} stroke={t.line} strokeDasharray="2 3" />
-        <path d={area} fill="url(#ps-fill)" />
-        <path d={line} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
-        {hover !== null && (
-          <g>
-            <line x1={x(hover)} y1="0" x2={x(hover)} y2={h} stroke={t.muted} strokeWidth="0.8" />
-            <circle cx={x(hover)} cy={y(data[hover])} r="3.6" fill={t.bg} stroke={color} strokeWidth="2" />
-          </g>
-        )}
-        {hover === null && <circle cx={x(data.length - 1)} cy={y(data[data.length - 1])} r="3.2" fill={color} />}
-      </svg>
-
-      <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${t.line}` }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, fontFamily: MONO, color: t.muted, letterSpacing: "0.12em", textTransform: "uppercase" }}>
-          <span>52-week range</span>
-          <span style={{ fontVariantNumeric: "tabular-nums", letterSpacing: 0, textTransform: "none" }}>
-            {Math.round(yrPos)}% of range
-          </span>
-        </div>
-        <div style={{ position: "relative", height: 6, borderRadius: 999, background: t.panel, marginTop: 8 }}>
-          <div style={{ position: "absolute", inset: 0, borderRadius: 999, background: `linear-gradient(90deg, ${t.bad}, ${t.warn}, ${t.ok})`, opacity: 0.35 }} />
-          <div
-            style={{
-              position: "absolute",
-              left: `calc(${Math.max(0, Math.min(100, yrPos))}% - 5px)`,
-              top: -2,
-              width: 10,
-              height: 10,
-              borderRadius: 999,
-              background: t.bg,
-              border: `2px solid ${t.ink}`,
-              transition: "left 0.15s ease",
-            }}
-          />
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontFamily: MONO, fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
-          <span>L ${yrLo.toFixed(2)}</span>
-          <span>H ${yrHi.toFixed(2)}</span>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontFamily: MONO, fontSize: 8.500, letterSpacing: "0.1em", color: t.muted }}>
+          <span>1 MIN AGO</span>
+          <span>NOW</span>
         </div>
       </div>
     </div>

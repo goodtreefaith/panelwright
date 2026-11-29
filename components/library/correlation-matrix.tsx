@@ -5,120 +5,191 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
-
-const VARS: string[] = ["Visits", "Signups", "Revenue", "Churn"];
-
-const M: number[][] = [
-  [1.0, 0.82, 0.64, -0.21],
-  [0.82, 1.0, 0.71, -0.34],
-  [0.64, 0.71, 1.0, -0.58],
-  [-0.21, -0.34, -0.58, 1.0],
-];
-
-function describe(r: number): string {
-  const a = Math.abs(r);
-  const s = a >= 0.8 ? "very strong" : a >= 0.6 ? "strong" : a >= 0.4 ? "moderate" : a >= 0.2 ? "weak" : "negligible";
-  return `${s} ${r >= 0 ? "positive" : "negative"}`;
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
 }
 
-export default function CorrelationMatrix({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hover, setHover] = useState<[number, number] | null>(null);
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-  const cell = 56;
-  // Positive → accent, negative → bad; intensity = |r|.
-  const bgFor = (r: number) => {
-    const a = Math.min(1, Math.abs(r));
-    const base = r >= 0 ? t.accent : t.bad;
-    const pct = Math.round(a * 85);
-    return `color-mix(in srgb, ${base} ${pct}%, ${t.panel})`;
+const LABELS = ["Sessions", "Signups", "Revenue", "Latency", "Errors", "NPS"];
+const SHORT = ["Sess", "Sign", "Reve", "Late", "Erro", "NPS"];
+const LOWER: number[][] = [
+  [],
+  [0.8],
+  [0.7, 0.8],
+  [-0.1, -0.2, -0.3],
+  [-0.1, -0.2, -0.3, 0.7],
+  [0.3, 0.4, 0.5, -0.6, -0.6],
+];
+
+function valueAt(r: number, c: number) {
+  if (r === c) return 1;
+  const hi = Math.max(r, c);
+  const lo = Math.min(r, c);
+  return LOWER[hi]?.[lo] ?? 0;
+}
+
+function fmtR(r: number) {
+  if (Math.abs(r - 1) < 0.001) return "1";
+  const sign = r < 0 ? "-" : "";
+  return sign + Math.abs(r).toFixed(1).replace(/^0/, "");
+}
+
+function words(a: string, b: string, r: number) {
+  if (a === b) return `${a} with itself · r = 1`;
+  const mag = Math.abs(r);
+  const rel =
+    mag >= 0.7 ? (r > 0 ? "move together" : "move apart") :
+    mag >= 0.4 ? (r > 0 ? "tend to rise together" : "tend to move apart") :
+    mag >= 0.2 ? "are loosely linked" :
+    "barely relate";
+  return `${a} and ${b} ${rel} · r = ${fmtR(r)}`;
+}
+
+export default function CorrelationMatrix({
+  theme = "dark",
+  accent = { h: 15, s: 0.62, v: 0.85 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [half, setHalf] = useState(true);
+  const [values, setValues] = useState(true);
+  const [hover, setHover] = useState<{ r: number; c: number } | null>(null);
+
+  const posH = (accent.h + 240) % 360;
+  const cellColor = (r: number) => {
+    const mag = Math.min(1, Math.abs(r));
+    const hue = r >= 0 ? posH : accent.h;
+    const l = t.dark ? 24 + mag * 34 : 88 - mag * 36;
+    const s = accent.s * 100 * (0.45 + mag * 0.55);
+    return `hsl(${hue} ${s}% ${l}%)`;
   };
 
-  const sel = hover ?? [2, 3];
+  const n = LABELS.length;
+  const cell = 34;
 
   return (
     <div
       style={{
-        width: 330,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
+      onMouseLeave={() => setHover(null)}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Metric correlations</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: MONO }}>Pearson r · 90d</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden>
+          <rect x="3" y="3" width="7" height="7" rx="1.4" fill={t.accent} />
+          <rect x="14" y="3" width="7" height="7" rx="1.4" fill={t.accent} opacity="0.45" />
+          <rect x="3" y="14" width="7" height="7" rx="1.4" fill={t.accent} opacity="0.7" />
+          <rect x="14" y="14" width="7" height="7" rx="1.4" fill={t.accent} opacity="0.3" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Correlations</span>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
+          {([
+            ["Half", half, () => setHalf((v) => !v)],
+            ["Values", values, () => setValues((v) => !v)],
+          ] as const).map(([label, on, toggle]) => (
+            <button
+              key={label}
+              onClick={toggle}
+              aria-pressed={on}
+              style={{
+                border: 0,
+                borderRadius: 20,
+                padding: "3px 9px",
+                font: "inherit",
+                fontSize: 10.5,
+                cursor: "pointer",
+                background: on ? t.accent : t.accentSoft,
+                color: on ? (t.dark ? "#1a1020" : "#fff") : t.accent,
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: `50px repeat(4, ${cell}px)`, gap: 3, marginTop: 14, alignItems: "center" }}>
-        <div />
-        {VARS.map((v, j) => (
-          <div
-            key={v}
+      <div style={{ marginTop: 14, display: "grid", gridTemplateColumns: `72px repeat(${n}, ${cell}px)`, gap: 4, justifyContent: "start" }}>
+        <span />
+        {SHORT.map((s, i) => (
+          <span
+            key={s}
             style={{
-              fontSize: 9.5,
               fontFamily: MONO,
+              fontSize: 8,
+              color: hover?.c === i || hover?.r === i ? t.ink : t.muted,
               textAlign: "center",
-              color: sel[1] === j ? t.ink : t.muted,
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              paddingBottom: 3,
             }}
           >
-            {v}
-          </div>
+            {s}
+          </span>
         ))}
-        {VARS.map((rv, i) => (
-          <div key={rv} style={{ display: "contents" }}>
-            <div style={{ fontSize: 9.5, fontFamily: MONO, color: sel[0] === i ? t.ink : t.muted, textAlign: "right", paddingRight: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-              {rv}
-            </div>
-            {VARS.map((cv, j) => {
-              const r = M[i][j];
-              const on = hover !== null && hover[0] === i && hover[1] === j;
-              const strong = Math.abs(r) > 0.5;
+        {LABELS.map((label, r) => (
+          <div key={label} style={{ display: "contents" }}>
+            <span style={{ fontSize: 10.5, color: hover?.r === r || hover?.c === r ? t.ink : t.ink2, alignSelf: "center" }}>{label}</span>
+            {LABELS.map((_, c) => {
+              const hidden = half && c > r;
+              const diag = r === c;
+              const show = !hidden && !(half && diag);
+              const v = valueAt(r, c);
+              const hot = r === 2 && c === 1;
+              const on = hover?.r === r && hover?.c === c;
               return (
                 <div
-                  key={cv}
-                  onMouseEnter={() => setHover([i, j])}
-                  onMouseLeave={() => setHover(null)}
+                  key={`${r}-${c}`}
+                  onMouseEnter={() => {
+                    if (show) setHover({ r, c });
+                  }}
                   style={{
-                    height: cell,
-                    borderRadius: 6,
-                    background: bgFor(r),
+                    height: cell - 2,
+                    borderRadius: 5,
+                    background: show ? cellColor(diag ? 1 : v) : t.sunken,
+                    boxShadow: hot && show ? t.accentGlow : on ? `inset 0 0 0 1px ${t.ink}` : "none",
                     display: "grid",
                     placeItems: "center",
                     fontFamily: MONO,
-                    fontSize: 12,
-                    fontVariantNumeric: "tabular-nums",
-                    color: strong ? "#fff" : t.ink,
-                    outline: on ? `2px solid ${t.ink}` : "none",
-                    outlineOffset: -1,
-                    opacity: hover !== null && !on && hover[0] !== i && hover[1] !== j ? 0.55 : 1,
-                    transition: "opacity 0.15s ease",
-                    cursor: "default",
+                    fontSize: 10,
+                    color: t.dark ? "#f6f3ff" : "#1a1020",
+                    cursor: show ? "default" : "auto",
                   }}
                 >
-                  {r < 0 ? "−" : ""}{Math.abs(r).toFixed(2)}
+                  {show && values ? fmtR(diag ? 1 : v) : ""}
                 </div>
               );
             })}
@@ -126,15 +197,23 @@ export default function CorrelationMatrix({ theme = "light" }: { theme?: "light"
         ))}
       </div>
 
-      <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontSize: 9.5, fontFamily: MONO, color: t.muted }}>−1</span>
-        <div style={{ flex: 1, height: 6, borderRadius: 999, background: `linear-gradient(90deg, ${t.bad}, ${t.panel}, ${t.accent})` }} />
-        <span style={{ fontSize: 9.5, fontFamily: MONO, color: t.muted }}>+1</span>
+      <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>−1</span>
+        <div style={{ flex: 1, height: 6, borderRadius: 3, background: `linear-gradient(90deg, hsl(${accent.h} ${accent.s * 100}% ${t.dark ? 52 : 42}%), ${t.sunken} 50%, hsl(${posH} ${accent.s * 100}% ${t.dark ? 58 : 46}%))` }} />
+        <span style={{ fontFamily: MONO, fontSize: 9, color: t.muted }}>+1</span>
       </div>
-
-      <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontSize: 11, color: t.ink2 }}>
-        <b style={{ fontWeight: 600 }}>{VARS[sel[0]]}</b> ↔ <b style={{ fontWeight: 600 }}>{VARS[sel[1]]}</b>:{" "}
-        <span style={{ color: t.muted }}>{sel[0] === sel[1] ? "identical" : describe(M[sel[0]][sel[1]])}</span>
+      <div
+        style={{
+          marginTop: 10,
+          borderRadius: 8,
+          border: `1px solid ${t.line}`,
+          background: t.sunken,
+          padding: "7px 10px",
+          fontSize: 11,
+          color: t.ink2,
+        }}
+      >
+        {hover ? words(LABELS[hover.r] ?? "", LABELS[hover.c] ?? "", valueAt(hover.r, hover.c)) : "Hover a cell to read the correlation"}
       </div>
     </div>
   );

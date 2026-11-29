@@ -3,137 +3,169 @@
 // Event Counters — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/event-counters.tsx and render <EventCounters />.
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Ev = { name: string; rate: number; total: number; color: string };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const INITIAL: Ev[] = [
-  { name: "page_view", rate: 142, total: 918204, color: "#4b5bd6" },
-  { name: "click", rate: 88, total: 604117, color: "#1f8a5b" },
-  { name: "api_request", rate: 61, total: 411882, color: "#b8791a" },
-  { name: "signup_completed", rate: 3, total: 2140, color: "#4b5bd6" },
-  { name: "error_thrown", rate: 1, total: 842, color: "#c0453a" },
+const EVENTS = [
+  { id: "checkout", name: "checkout_completed", rate: 4, total: 525, seed: 1.2 },
+  { id: "page", name: "page_view", rate: 63, total: 8111, seed: 2.4 },
+  { id: "signup", name: "signup_started", rate: 8, total: 1298, seed: 3.1 },
+  { id: "export", name: "export_csv", rate: 6, total: 922, seed: 4.2 },
+  { id: "ai", name: "ai_summary_used", rate: 14, total: 2130, seed: 5.5 },
 ];
 
-export default function EventCounters({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [events, setEvents] = useState<Ev[]>(INITIAL);
-  const [paused, setPaused] = useState(false);
-  const [tick, setTick] = useState(0);
+function bars(seed: number) {
+  return Array.from({ length: 16 }, (_, i) => 0.28 + Math.abs(Math.sin(seed * 3 + i * 0.85)) * 0.72);
+}
 
-  useEffect(() => {
-    if (paused) return;
-    const id = setInterval(() => {
-      setEvents((prev) =>
-        prev.map((e) => {
-          const rate = Math.max(1, Math.round(e.rate + (Math.random() - 0.5) * Math.max(2, e.rate * 0.12)));
-          return { ...e, rate, total: e.total + rate };
-        }),
-      );
-      setTick((n) => n + 1);
-    }, 1000);
-    return () => clearInterval(id);
-  }, [paused]);
-
-  const totalRate = events.reduce((a, e) => a + e.rate, 0);
-  const maxRate = Math.max(...events.map((e) => e.rate), 1);
+export default function EventCounters({
+  theme = "dark",
+  accent = { h: 224, s: 0.66, v: 0.98 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [pinned, setPinned] = useState("checkout");
+  const perMinute = EVENTS.reduce((a, e) => a + e.rate, 0);
 
   return (
     <div
       style={{
-        width: 344,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-        <span
+      <style>{`@keyframes pwLive { 50% { opacity: .35 } }`}</style>
+      {t.dark && (
+        <div
+          aria-hidden
           style={{
-            width: 7,
-            height: 7,
-            borderRadius: 999,
-            background: paused ? t.muted : t.ok,
-            boxShadow: paused ? "none" : `0 0 0 3px ${t.ok}22`,
-            animation: paused ? "none" : "ecpulse 1.4s ease-in-out infinite",
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 70% at 50% -20%, ${t.accent}14, transparent 55%), radial-gradient(80% 40% at 50% 120%, ${t.accent}16, transparent 60%)`,
+            pointerEvents: "none",
           }}
         />
-        <span style={{ fontSize: 12, fontWeight: 600 }}>{paused ? "Paused" : "Streaming events"}</span>
-        <button
-          aria-label={paused ? "Resume stream" : "Pause stream"}
-          onClick={() => setPaused((p) => !p)}
-          style={{
-            marginLeft: "auto",
-            border: `1px solid ${t.line}`,
-            background: t.panel,
-            color: t.ink2,
-            borderRadius: 6,
-            padding: "2px 8px",
-            fontSize: 10,
-            fontFamily: MONO,
-            cursor: "pointer",
-          }}
-        >
-          {paused ? "▶ resume" : "❚❚ pause"}
-        </button>
-      </div>
+      )}
 
-      <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 8 }}>
-        <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{totalRate}</span>
-        <span style={{ fontSize: 11.5, color: t.muted }}>events / sec</span>
-      </div>
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" aria-hidden>
+            <path d="M13 3 5 14h7l-1 7 8-11h-7l1-7z" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Live events</span>
+          <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 5, fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.accent }}>
+            <span style={{ width: 6, height: 6, borderRadius: 999, background: t.accent, boxShadow: t.accentGlow, animation: "pwLive 1.6s ease infinite" }} />
+            LIVE
+          </span>
+        </div>
 
-      <div style={{ display: "grid", gap: 2, marginTop: 12 }}>
-        {events.map((e) => (
-          <div key={e.name} style={{ padding: "7px 0", borderTop: `1px solid ${t.line}` }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-              <span
-                key={`${e.name}-${tick}`}
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 12 }}>
+          <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{perMinute}</span>
+          <span style={{ fontSize: 12.5, color: t.ink2 }}>events a minute</span>
+        </div>
+        <div style={{ marginTop: 2, fontSize: 11.5, color: t.muted }}>Across {EVENTS.length} tracked events</div>
+
+        <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+          {EVENTS.map((event) => {
+            const on = pinned === event.id;
+            const heights = bars(event.seed);
+            return (
+              <button
+                key={event.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setPinned(event.id)}
                 style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: 999,
-                  background: e.color,
-                  animation: paused ? "none" : "ecblip 1s ease-out",
-                  flexShrink: 0,
+                  display: "grid",
+                  gridTemplateColumns: "1fr auto auto",
+                  gap: 8,
+                  alignItems: "center",
+                  textAlign: "left",
+                  borderRadius: 10,
+                  border: `1px solid ${on ? `${t.accent}77` : t.line}`,
+                  background: on ? t.accentSoft : "transparent",
+                  color: t.ink,
+                  font: "inherit",
+                  padding: "7px 8px",
+                  cursor: "pointer",
+                  boxShadow: on ? t.accentGlow : "none",
                 }}
-              />
-              <span style={{ fontFamily: MONO, fontSize: 11, color: t.ink, flex: 1 }}>{e.name}</span>
-              <span style={{ fontFamily: MONO, fontSize: 10.5, color: e.name === "error_thrown" ? t.bad : t.ink2, fontVariantNumeric: "tabular-nums", width: 52, textAlign: "right" }}>
-                {e.rate}/s
-              </span>
-              <span style={{ fontFamily: MONO, fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums", width: 66, textAlign: "right" }}>
-                {e.total.toLocaleString()}
-              </span>
-            </div>
-            <div style={{ height: 3, borderRadius: 999, background: t.panel, marginTop: 6, marginLeft: 13, overflow: "hidden" }}>
-              <div style={{ width: `${(e.rate / maxRate) * 100}%`, height: "100%", background: e.color, opacity: 0.7, borderRadius: 999, transition: "width .6s ease" }} />
-            </div>
-          </div>
-        ))}
+              >
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: "block", fontFamily: MONO, fontSize: 11.5, fontWeight: 650, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    {event.name}
+                  </span>
+                  <span style={{ display: "block", marginTop: 2, fontFamily: MONO, fontSize: 9.5, color: t.muted }}>
+                    {event.rate}/min
+                  </span>
+                </span>
+                <span style={{ display: "flex", alignItems: "flex-end", gap: 1.5, height: 18 }}>
+                  {heights.map((h, i) => (
+                    <span
+                      key={i}
+                      style={{
+                        width: 2,
+                        height: 4 + h * 14,
+                        borderRadius: 1,
+                        background: t.accent,
+                        opacity: on ? 0.45 + h * 0.55 : 0.28 + h * 0.25,
+                      }}
+                    />
+                  ))}
+                </span>
+                <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{ fontFamily: MONO, fontSize: 12, fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>
+                    {event.total.toLocaleString()}
+                  </span>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill={on ? t.accent : "none"} stroke={on ? t.accent : t.muted} strokeWidth="2" aria-hidden>
+                    <path d="M9 3.5h6l-1 6.5h3.2L12 20.5 6.8 10H10L9 3.5z" strokeLinejoin="round" />
+                  </svg>
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-
-      <div style={{ marginTop: 8, fontSize: 10, fontFamily: MONO, color: t.muted }}>session total since 00:00 UTC</div>
-      <style>{`@keyframes ecpulse{0%,100%{opacity:1}50%{opacity:.4}}@keyframes ecblip{0%{transform:scale(2.4);opacity:.4}100%{transform:scale(1);opacity:1}}`}</style>
     </div>
   );
 }

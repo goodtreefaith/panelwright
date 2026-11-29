@@ -5,120 +5,123 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Level = { emoji: string; label: string; score: number };
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const LEVELS: Level[] = [
-  { emoji: "😄", label: "Great", score: 5 },
-  { emoji: "🙂", label: "Good", score: 4 },
-  { emoji: "😐", label: "Okay", score: 3 },
-  { emoji: "😕", label: "Meh", score: 2 },
-  { emoji: "😣", label: "Rough", score: 1 },
-];
+const MOODS = [
+  { id: "rough", label: "Rough", mouth: "M8 16c1.4-1.6 6.6-1.6 8 0" },
+  { id: "meh", label: "Meh", mouth: "M8 15h8" },
+  { id: "okay", label: "Okay", mouth: "M8 14.5c1.2 1 6.8 1 8 0" },
+  { id: "good", label: "Good", mouth: "M8 14c1.6 2.2 6.4 2.2 8 0" },
+  { id: "great", label: "Great", mouth: "M7.5 13.5c1.8 3 7.2 3 9 0" },
+] as const;
 
-// Votes per level (Great → Rough) for the last 6 weeks, oldest first.
-const WEEKS: { label: string; votes: number[] }[] = [
-  { label: "W43", votes: [4, 8, 7, 4, 2] },
-  { label: "W44", votes: [5, 8, 6, 4, 2] },
-  { label: "W45", votes: [4, 7, 8, 5, 3] },
-  { label: "W46", votes: [6, 9, 6, 3, 1] },
-  { label: "W47", votes: [7, 9, 5, 3, 1] },
-  { label: "W48", votes: [9, 9, 5, 2, 1] },
-];
-
-const avg = (votes: number[]) => {
-  const n = votes.reduce((a, b) => a + b, 0) || 1;
-  return votes.reduce((a, v, i) => a + v * LEVELS[i].score, 0) / n;
-};
-
-export default function TeamPulse({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [mine, setMine] = useState<number | null>(null);
-
-  const cur = WEEKS[WEEKS.length - 1].votes.map((v, i) => (mine === i ? v + 1 : v));
-  const total = cur.reduce((a, b) => a + b, 0) || 1;
-  const max = Math.max(...cur) || 1;
-  const score = avg(cur);
-  const prev = avg(WEEKS[WEEKS.length - 2].votes);
-  const diff = score - prev;
-  const trend = [...WEEKS.slice(0, -1).map((w) => avg(w.votes)), score];
-  const lo = Math.min(...trend) - 0.1;
-  const hi = Math.max(...trend) + 0.1;
-  const pts = trend.map((v, i) => `${(i / (trend.length - 1 || 1)) * 70},${22 - ((v - lo) / (hi - lo || 1)) * 20}`).join(" ");
-
-  const colors = [t.ok, t.ok, t.warn, t.warn, t.bad];
+export default function TeamPulse({
+  theme = "dark",
+  accent = { h: 253, s: 0.58, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const on = t.dark ? "#100818" : "#fff";
+  const [mood, setMood] = useState<string | null>(null);
 
   return (
     <div
       style={{
-        width: 340,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Team pulse · Week 48</div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 5 }}>
-            <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{score.toFixed(2)}</span>
-            <span style={{ fontSize: 11, color: t.muted, fontFamily: MONO }}>/ 5</span>
-            <span style={{ fontSize: 10, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: diff >= 0 ? t.ok : t.bad }}>
-              {diff >= 0 ? "▲" : "▼"} {Math.abs(diff).toFixed(2)}
-            </span>
-          </div>
-        </div>
-        <svg width="70" height="26" viewBox="0 0 70 24" style={{ marginLeft: "auto", marginTop: 8, overflow: "visible" }}>
-          <polyline points={pts} fill="none" stroke={t.accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="70" cy={pts.split(" ")[trend.length - 1].split(",")[1]} r="2.6" fill={t.accent} />
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}16, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.6-7 9-7 9z" />
         </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Daily pulse</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.14em", color: t.muted }}>FRIDAY</span>
       </div>
 
-      <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
-        {LEVELS.map((l, i) => {
-          const mineHere = mine === i;
+      <div style={{ position: "relative", marginTop: 14, fontSize: 15, fontWeight: 620, letterSpacing: "-0.02em" }}>
+        How are you feeling today?
+      </div>
+
+      <div style={{ position: "relative", display: "flex", gap: 6, marginTop: 14 }}>
+        {MOODS.map((m) => {
+          const onMood = mood === m.id;
           return (
             <button
-              key={l.label}
-              aria-label={`Vote ${l.label}`}
-              aria-pressed={mineHere}
-              onClick={() => setMine(mineHere ? null : i)}
-              style={{ display: "flex", alignItems: "center", gap: 8, border: 0, background: "transparent", padding: 0, cursor: "pointer", fontFamily: "inherit", color: t.ink }}
+              key={m.id}
+              onClick={() => setMood(m.id)}
+              aria-pressed={onMood}
+              style={{
+                flex: 1,
+                borderRadius: 10,
+                border: `1px solid ${onMood ? t.accent : t.line}`,
+                background: onMood ? t.accent : t.dark ? "rgba(255,255,255,0.03)" : t.sunken,
+                color: onMood ? on : t.ink,
+                font: "inherit",
+                cursor: "pointer",
+                padding: "8px 2px 7px",
+                boxShadow: onMood ? t.accentGlow : "none",
+              }}
             >
-              <span style={{ fontSize: 15, width: 20, textAlign: "center", filter: mine !== null && !mineHere ? "grayscale(.6)" : "none" }}>{l.emoji}</span>
-              <span style={{ fontSize: 10.5, color: t.ink2, width: 34, textAlign: "left" }}>{l.label}</span>
-              <div style={{ flex: 1, height: 9, borderRadius: 999, background: t.panel, border: `1px solid ${t.line}`, overflow: "hidden", boxSizing: "border-box" }}>
-                <div style={{ width: `${(cur[i] / max) * 100}%`, height: "100%", borderRadius: 999, background: colors[i], opacity: mine === null || mineHere ? 1 : 0.55, transition: "width .3s ease, opacity .2s" }} />
-              </div>
-              <span style={{ fontSize: 10, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.muted, width: 28, textAlign: "right" }}>{Math.round((cur[i] / total) * 100)}%</span>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={onMood ? on : t.accent} strokeWidth="1.7" strokeLinecap="round" aria-hidden>
+                <circle cx="12" cy="12" r="8" />
+                <path d="M8.5 10h.01M15.5 10h.01" />
+                <path d={m.mouth} />
+              </svg>
+              <div style={{ marginTop: 4, fontSize: 9.5, color: onMood ? on : t.muted }}>{m.label}</div>
             </button>
           );
         })}
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-        <span>{total} of 28 responded</span>
-        <span>{mine === null ? "tap an emoji to vote" : `you voted ${LEVELS[mine].label.toLowerCase()}`}</span>
-      </div>
+      {mood && (
+        <div style={{ position: "relative", marginTop: 10, fontSize: 11.5, color: t.ink2 }}>
+          Logged for Friday.
+        </div>
+      )}
     </div>
   );
 }

@@ -3,130 +3,150 @@
 // Incident Banner — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/incident-banner.tsx and render <IncidentBanner />.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Sev = "minor" | "major" | "resolved";
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const DATA: Record<Sev, { label: string; title: string; area: string; since: string }> = {
-  minor: { label: "Degraded", title: "Slower dashboard loads", area: "Dashboard · EU-West", since: "Started 14:08 UTC" },
-  major: { label: "Major outage", title: "Payments are failing", area: "Checkout · Global", since: "Started 14:21 UTC" },
-  resolved: { label: "Resolved", title: "All systems operational", area: "No affected areas", since: "Resolved 15:02 UTC" },
-};
+const STAGES = ["Investigating", "Identified", "Monitoring", "Resolved"] as const;
+const NOTES = [
+  "Elevated error rates on write requests. We're investigating.",
+  "A bad deploy is failing writes in eu-west.",
+  "The fix is out. Error rate is falling.",
+  "Write error rate is back to normal.",
+];
 
-export default function IncidentBanner({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sev, setSev] = useState<Sev>("minor");
-  const [hidden, setHidden] = useState(false);
-  const c = sev === "minor" ? t.warn : sev === "major" ? t.bad : t.ok;
-  const d = DATA[sev];
+function Ico({ c, size = 14, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
+
+export default function IncidentBanner({
+  theme = "dark",
+  accent = { h: 16, s: 0.83, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [stage, setStage] = useState(0);
+  const [sub, setSub] = useState(false);
+  const [log, setLog] = useState(false);
+  const wash = `hsl(${accent.h} ${accent.s * 100}% 50% / 0.28)`;
+  const name = STAGES[stage];
 
   return (
-    <div style={{ width: 360, fontFamily: SANS, boxSizing: "border-box" }}>
-      {hidden ? (
-        <div style={{ border: `1px dashed ${t.line}`, borderRadius: 12, padding: 16, textAlign: "center", fontSize: 11, fontFamily: MONO, color: t.muted }}>
-          banner dismissed ·{" "}
-          <button onClick={() => setHidden(false)} aria-label="Show banner again" style={{ border: 0, background: "transparent", color: t.accent, cursor: "pointer", font: "inherit" }}>
-            show again
-          </button>
-        </div>
-      ) : (
-        <div
-          style={{
-            background: `${c}12`,
-            border: `1px solid ${c}44`,
-            borderRadius: 12,
-            padding: 14,
-            display: "flex",
-            gap: 11,
-            alignItems: "flex-start",
-            color: t.ink,
-          }}
-        >
-          <span style={{ position: "relative", width: 10, height: 10, marginTop: 4, flexShrink: 0 }}>
-            <span style={{ position: "absolute", inset: 0, borderRadius: 999, background: c }} />
-            {sev !== "resolved" && <span style={{ position: "absolute", inset: 0, borderRadius: 999, background: c, animation: "ibping 1.6s ease-out infinite" }} />}
+    <div
+      style={{
+        width: 360,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 20,
+        padding: 16,
+        color: t.ink,
+        fontFamily: SANS,
+        boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
+      }}
+    >
+      {t.dark && <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 72, pointerEvents: "none", background: `linear-gradient(180deg, transparent, ${wash})` }} />}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Ico c={t.accent} size={15}><path d="M12 4 2.8 20h18.4L12 4z" /><path d="M12 10v4" /><path d="M12 17h.01" /></Ico>
+          <span style={{ fontSize: 13.5, fontWeight: 680 }}>Elevated error rates</span>
+          <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 5, border: `1px solid ${t.accent}`, color: t.accent, borderRadius: 999, padding: "3px 8px", fontSize: 11, fontWeight: 650 }}>
+            <span style={{ width: 6, height: 6, borderRadius: 99, background: t.accent, boxShadow: t.accentGlow }} />
+            {name}
           </span>
-          <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-              <span
-                style={{
-                  fontSize: 10,
-                  letterSpacing: "0.12em",
-                  textTransform: "uppercase",
-                  fontFamily: MONO,
-                  color: c,
-                  fontWeight: 600,
-                }}
-              >
-                {d.label}
-              </span>
-              <span style={{ fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{d.since}</span>
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em", marginTop: 3 }}>{d.title}</div>
-            <div style={{ fontSize: 11, color: t.ink2, marginTop: 2 }}>
-              Affected: <span style={{ color: t.ink }}>{d.area}</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 9 }}>
-              <button
-                aria-label="View status page"
-                style={{ border: 0, background: "transparent", padding: 0, color: c, fontSize: 11, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
-              >
-                View status →
-              </button>
-              <span style={{ fontSize: 10.5, color: t.muted }}>Subscribe to updates</span>
-            </div>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
+          <span style={{ fontSize: 32, fontWeight: 680, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>23:01</span>
+          <span style={{ fontSize: 12, color: t.ink2 }}>{stage === 3 ? "resolved" : "ongoing"} · API · eu-west</span>
+        </div>
+
+        <div style={{ position: "relative", marginTop: 16, paddingTop: 2 }}>
+          <div aria-hidden style={{ position: "absolute", left: 16, right: 16, top: 7, height: 8, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 5px)` }} />
+          <div aria-hidden style={{ position: "absolute", left: 16, top: 10, height: 2, width: `calc(${(stage / 3) * 100}% - 8px)`, background: t.accent, maxWidth: "calc(100% - 32px)" }} />
+          <div style={{ display: "flex", justifyContent: "space-between", position: "relative" }}>
+            {STAGES.map((label, i) => {
+              const on = i === stage;
+              const past = i < stage;
+              return (
+                <button key={label} onClick={() => setStage(i)} style={{ width: 72, border: 0, background: "transparent", padding: 0, cursor: "pointer", font: "inherit", color: on ? t.accent : t.muted }}>
+                  <span style={{ width: 12, height: 12, borderRadius: 99, margin: "0 auto", display: "grid", placeItems: "center", background: t.bg, border: `2px solid ${on || past ? t.accent : t.lineStrong}`, boxShadow: on ? t.accentGlow : "none" }}>
+                    {(on || past) && <span style={{ width: 4, height: 4, borderRadius: 99, background: t.accent }} />}
+                  </span>
+                  <span style={{ display: "block", marginTop: 6, fontSize: 9, fontWeight: on ? 700 : 500, letterSpacing: "-0.01em" }}>{label}</span>
+                </button>
+              );
+            })}
           </div>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 14 }}>
+          <button onClick={() => setSub((v) => !v)} style={{ display: "inline-flex", alignItems: "center", gap: 5, height: 28, padding: "0 10px", borderRadius: 999, border: `1px solid ${t.line}`, background: t.raised, color: sub ? t.accent : t.ink, font: "inherit", fontSize: 11.5, cursor: "pointer" }}>
+            <Ico c="currentColor" size={12}><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /></Ico>
+            {sub ? "Subscribed" : "Subscribe"}
+          </button>
+          <button onClick={() => setLog((v) => !v)} aria-expanded={log} style={{ display: "inline-flex", alignItems: "center", gap: 4, height: 28, padding: "0 10px", borderRadius: 999, border: `1px solid ${t.line}`, background: t.raised, color: t.ink, font: "inherit", fontSize: 11.5, cursor: "pointer" }}>
+            {stage + 1} update
+            <Ico c={t.muted} size={11}><path d={log ? "m6 14 6-6 6 6" : "m6 10 6 6 6-6"} /></Ico>
+          </button>
           <button
-            onClick={() => setHidden(true)}
-            aria-label="Dismiss banner"
-            style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 2 }}
+            onClick={() => setStage((s) => Math.min(3, s + 1))}
+            style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 4, border: 0, background: "transparent", color: t.ink2, font: "inherit", fontSize: 12, cursor: "pointer" }}
           >
-            ×
+            Next update
+            <Ico c="currentColor" size={12}><path d="M5 12h14M13 6l6 6-6 6" /></Ico>
           </button>
         </div>
-      )}
+        {log && (
+          <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 10, background: t.sunken, border: `1px solid ${t.line}`, fontSize: 11.5, color: t.ink2 }}>
+            <span style={{ fontFamily: MONO, color: t.muted }}>14:02</span> · {NOTES[stage]}
+          </div>
+        )}
 
-      <div style={{ display: "flex", gap: 4, marginTop: 9, alignItems: "center" }}>
-        {(["minor", "major", "resolved"] as Sev[]).map((s) => (
-          <button
-            key={s}
-            onClick={() => {
-              setSev(s);
-              setHidden(false);
-            }}
-            aria-label={`Show ${s} incident`}
-            style={{
-              border: `1px solid ${sev === s ? t.ink : t.line}`,
-              background: sev === s ? t.ink : "transparent",
-              color: sev === s ? t.bg : t.muted,
-              borderRadius: 5,
-              padding: "2px 7px",
-              fontSize: 9.5,
-              fontFamily: MONO,
-              cursor: "pointer",
-            }}
-          >
-            {s}
-          </button>
-        ))}
+        <div style={{ marginTop: 12, paddingTop: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 680, color: t.accent }}>
+            <span style={{ width: 6, height: 6, borderRadius: 99, background: t.accent }} />
+            {name}
+            <span style={{ fontFamily: MONO, fontWeight: 500, fontSize: 10, color: t.muted }}>14:02</span>
+          </div>
+          <div style={{ marginTop: 3, fontSize: 12.5, color: t.ink, lineHeight: 1.4 }}>{NOTES[stage]}</div>
+        </div>
       </div>
-      <style>{`@keyframes ibping{0%{transform:scale(1);opacity:.55}100%{transform:scale(2.6);opacity:0}}`}</style>
     </div>
   );
 }

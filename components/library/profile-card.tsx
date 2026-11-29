@@ -5,143 +5,250 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-export default function ProfileCard({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [following, setFollowing] = useState(false);
-  const [followers, setFollowers] = useState(2140);
-
-  const toggle = () => {
-    setFollowing((f) => !f);
-    setFollowers((n) => (following ? n - 1 : n + 1));
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    A,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
   };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+export default function ProfileCard({
+  theme = "dark",
+  accent = { h: 343, s: 0.72, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const A = t.A;
+  const [following, setFollowing] = useState(false);
+  const followers = 12480 + (following ? 1 : 0);
+  const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+
+  const stats = [
+    { label: "Posts", value: "264" },
+    { label: "Followers", value: fmt(followers) },
+    { label: "Following", value: "318" },
+  ];
 
   return (
     <div
       style={{
-        width: 300,
+        width: 352,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        overflow: "hidden",
+        borderRadius: 20,
+        padding: 12,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
+      {/* cover */}
       <div
         style={{
-          height: 62,
-          background: `linear-gradient(115deg, ${t.accent}, hsl(268 60% 62%), hsl(190 60% 55%))`,
+          height: 74,
+          borderRadius: 12,
+          background: `linear-gradient(120deg, ${A(t.dark ? 40 : 62)}, ${A(t.dark ? 20 : 84, 55)})`,
           position: "relative",
+          overflow: "hidden",
         }}
       >
         <div
+          aria-hidden
           style={{
             position: "absolute",
             inset: 0,
-            backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,255,255,.28) 1px, transparent 0)",
-            backgroundSize: "11px 11px",
-            opacity: 0.5,
+            backgroundImage: `radial-gradient(rgba(255,255,255,0.28) 1px, transparent 1.2px)`,
+            backgroundSize: "9px 9px",
+            maskImage: "linear-gradient(180deg, transparent, #000)",
+            WebkitMaskImage: "linear-gradient(180deg, transparent, #000)",
           }}
         />
       </div>
 
-      <div style={{ padding: "0 15px 15px", marginTop: -22 }}>
-        <div
-          style={{
-            width: 46,
-            height: 46,
-            borderRadius: 999,
-            background: "hsl(226 50% 52%)",
-            color: "#fff",
-            display: "grid",
-            placeItems: "center",
-            fontSize: 15,
-            fontWeight: 700,
-            border: `3px solid ${t.bg}`,
-            boxShadow: `0 0 0 1px ${t.line}`,
-          }}
-        >
-          MR
-        </div>
-
-        <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 7 }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.01em" }}>Mara Reyes</div>
-            <div style={{ fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>@marareyes</div>
-          </div>
-          <span
+      {/* avatar row */}
+      <div style={{ display: "flex", alignItems: "flex-end", marginTop: -26, padding: "0 8px", position: "relative" }}>
+        <div style={{ position: "relative" }}>
+          <div
             style={{
-              marginLeft: "auto",
-              fontSize: 8.5,
-              fontFamily: "ui-monospace, monospace",
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              color: t.accent,
-              border: `1px solid ${t.accent}44`,
-              background: `${t.accent}10`,
-              borderRadius: 4,
-              padding: "2px 5px",
-              whiteSpace: "nowrap",
+              width: 56,
+              height: 56,
+              borderRadius: "50%",
+              background: t.accent,
+              color: t.dark ? "#0a0a0a" : "#fff",
+              display: "grid",
+              placeItems: "center",
+              fontSize: 19,
+              fontWeight: 700,
+              letterSpacing: "-0.02em",
+              border: `3px solid ${t.bg}`,
+              boxSizing: "border-box",
+              boxShadow: t.accentGlow,
             }}
           >
-            pro
-          </span>
+            MC
+          </div>
+          <span
+            aria-label="Online"
+            style={{
+              position: "absolute",
+              right: 1,
+              bottom: 2,
+              width: 11,
+              height: 11,
+              borderRadius: "50%",
+              background: t.ok,
+              border: `2px solid ${t.bg}`,
+              boxSizing: "border-box",
+            }}
+          />
         </div>
-
-        <div style={{ fontSize: 10.5, color: t.ink2, marginTop: 7, lineHeight: 1.5 }}>
-          Design systems lead. Building calm interfaces for loud problems.
+        <div style={{ marginLeft: "auto", display: "flex", gap: 6, paddingBottom: 2 }}>
+          <button
+            aria-label="Message"
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 8,
+              border: `1px solid ${t.line}`,
+              background: t.raised,
+              color: t.ink2,
+              display: "grid",
+              placeItems: "center",
+              cursor: "pointer",
+              padding: 0,
+            }}
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+            </svg>
+          </button>
+          <button
+            onClick={() => setFollowing((f) => !f)}
+            aria-pressed={following}
+            style={{
+              height: 30,
+              padding: "0 14px",
+              borderRadius: 8,
+              border: following ? `1px solid ${t.lineStrong}` : 0,
+              background: following ? t.raised : t.accent,
+              color: following ? t.ink : t.dark ? "#0a0a0a" : "#fff",
+              boxShadow: following ? "none" : t.accentGlow,
+              font: "inherit",
+              fontSize: 11,
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+            }}
+          >
+            {!following && (
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden>
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            )}
+            {following ? "Following" : "Follow"}
+          </button>
         </div>
+      </div>
 
-        <div style={{ display: "flex", gap: 14, marginTop: 11 }}>
-          {[
-            ["Posts", "184"],
-            ["Followers", followers.toLocaleString()],
-            ["Following", "98"],
-          ].map(([label, value]) => (
-            <div key={label}>
-              <div style={{ fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", fontFamily: "ui-monospace, monospace" }}>
-                {value}
-              </div>
-              <div style={{ fontSize: 8.5, color: t.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>
-                {label}
-              </div>
+      {/* identity */}
+      <div style={{ padding: "8px 8px 0" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.02em" }}>Maya Chen</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" aria-label="Verified">
+            <path d="M12 2l2.4 2 3.1-.2.9 3 2.7 1.6-1 3 1 3-2.7 1.6-.9 3-3.1-.2L12 22l-2.4-2-3.1.2-.9-3L2.9 15.6l1-3-1-3 2.7-1.6.9-3 3.1.2z" fill={t.accent} />
+            <path d="M8.5 12l2.5 2.5 4.5-5" fill="none" stroke={t.dark ? "#0a0a0a" : "#fff"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+        <div style={{ fontSize: 10, color: t.muted, marginTop: 3, fontFamily: MONO }}>
+          @mayachen <span style={{ color: t.ok }}>· Online</span>
+        </div>
+        <p style={{ fontSize: 11, lineHeight: 1.5, color: t.ink2, margin: "8px 0 0" }}>
+          Product designer at Oversight. Making dashboards feel alive.
+        </p>
+      </div>
+
+      {/* stats */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(3, 1fr)",
+          margin: "12px 8px 0",
+          padding: "10px 0",
+          borderTop: `1px solid ${t.line}`,
+          borderBottom: `1px solid ${t.line}`,
+        }}
+      >
+        {stats.map((s, i) => (
+          <div key={s.label} style={{ textAlign: "center", borderLeft: i === 0 ? "none" : `1px solid ${t.line}` }}>
+            <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-0.03em", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
+              {s.value}
+            </div>
+            <div style={{ fontSize: 8.5, color: t.muted, fontFamily: MONO, letterSpacing: "0.1em", textTransform: "uppercase", marginTop: 2 }}>
+              {s.label}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* followed by */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 8px 2px", fontSize: 10, color: t.ink2 }}>
+        <div style={{ display: "flex" }}>
+          {["LP", "NH"].map((x, i) => (
+            <div
+              key={x}
+              style={{
+                width: 20,
+                height: 20,
+                borderRadius: "50%",
+                background: A(t.dark ? 62 : 52, 60 - i * 10),
+                color: t.dark ? "#0a0a0a" : "#fff",
+                display: "grid",
+                placeItems: "center",
+                fontSize: 7.5,
+                fontWeight: 700,
+                border: `2px solid ${t.bg}`,
+                boxSizing: "border-box",
+                marginLeft: i === 0 ? 0 : -6,
+              }}
+            >
+              {x}
             </div>
           ))}
         </div>
-
-        <button
-          onClick={toggle}
-          style={{
-            marginTop: 13,
-            width: "100%",
-            height: 32,
-            borderRadius: 8,
-            border: `1px solid ${following ? t.line : t.ink}`,
-            background: following ? "transparent" : t.ink,
-            color: following ? t.ink2 : t.bg,
-            fontSize: 11.5,
-            fontWeight: 550,
-            font: "inherit",
-            cursor: "pointer",
-            transition: "all 0.16s ease",
-          }}
-        >
-          {following ? "Following ✓" : "Follow"}
-        </button>
+        <span>
+          Followed by <b style={{ color: t.ink, fontWeight: 600 }}>Leo, Noor</b> and 14 others
+        </span>
       </div>
     </div>
   );

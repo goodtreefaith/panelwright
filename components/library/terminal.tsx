@@ -3,134 +3,217 @@
 // Terminal — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/terminal.tsx and render <Terminal />.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const LINES = [
-  { kind: "cmd", text: "npx create-supply-app acme-dashboard" },
-  { kind: "out", text: "✔ Detected package manager: pnpm" },
-  { kind: "out", text: "✔ Scaffolding Next.js 15 + React 19" },
-  { kind: "out", text: "✔ Installing 3 dependencies" },
-  { kind: "ok", text: "✔ Ready in 4.2s" },
-  { kind: "gap", text: "" },
-  { kind: "cmd", text: "cd acme-dashboard && pnpm dev" },
-  { kind: "muted", text: "▲ Next.js 15.5.4" },
-  { kind: "muted", text: "- Local:   http://localhost:3000" },
-  { kind: "ok", text: "✓ Compiled in 812ms" },
-];
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const PROMPT_LINE = "pnpm add @acme/ui";
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-export default function Terminal({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [shown, setShown] = useState(0);
-  const [typing, setTyping] = useState(0);
+type Tone = "dim" | "ink" | "ok" | "warn" | "bad" | "cmd";
+type Out = { tone: Tone; text: string };
+
+const PROMPT = "dev@oversight ~ %";
+const SUGGESTIONS = ["help", "deploy staging", "test", "status", "clear"];
+
+function run(cmd: string): Out[] | "clear" {
+  switch (cmd) {
+    case "help":
+      return [
+        { tone: "ink", text: "commands: help, deploy staging, test," },
+        { tone: "ink", text: "          status, clear" },
+      ];
+    case "deploy staging":
+      return [
+        { tone: "ok", text: "✓ Built in 4.2 s (452 kB)" },
+        { tone: "ok", text: "✓ 38 files uploaded" },
+        { tone: "ok", text: "✓ Live at https://staging.oversight.app" },
+      ];
+    case "test":
+      return [
+        { tone: "ok", text: "✓ 212 passed · 0 failed" },
+        { tone: "dim", text: "  coverage 87.4% · 6.1 s" },
+      ];
+    case "status":
+      return [{ tone: "warn", text: "⚠ api up · worker up · llm degraded (p95 1.4 s)" }];
+    case "clear":
+      return "clear";
+    default:
+      return [{ tone: "bad", text: `zsh: command not found: ${cmd}` }];
+  }
+}
+
+const INTRO: Out[] = [{ tone: "dim", text: "Oversight CLI 2.8.1. Type help to get started." }];
+
+export default function Terminal({
+  theme = "dark",
+  accent = { h: 149, s: 0.72, v: 0.81 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [out, setOut] = useState<Out[]>([
+    ...INTRO,
+    { tone: "cmd", text: "deploy staging" },
+    ...(run("deploy staging") as Out[]),
+    { tone: "cmd", text: "status" },
+    ...(run("status") as Out[]),
+  ]);
+  const [draft, setDraft] = useState("");
+  const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (shown < LINES.length) {
-      const id = setTimeout(() => setShown((s) => s + 1), LINES[shown].kind === "cmd" ? 340 : 180);
-      return () => clearTimeout(id);
-    }
-  }, [shown]);
+    const el = scroller.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [out]);
 
-  useEffect(() => {
-    if (shown < LINES.length) return;
-    if (typing >= PROMPT_LINE.length) {
-      const reset = setTimeout(() => {
-        setShown(0);
-        setTyping(0);
-      }, 3200);
-      return () => clearTimeout(reset);
-    }
-    const id = setTimeout(() => setTyping((x) => x + 1), 62);
-    return () => clearTimeout(id);
-  }, [typing, shown]);
+  const exec = (raw: string) => {
+    const cmd = raw.trim();
+    if (!cmd) return;
+    const res = run(cmd);
+    setOut((o) => (res === "clear" ? INTRO : [...o, { tone: "cmd", text: cmd }, ...res]));
+    setDraft("");
+  };
+
+  const color = (tone: Tone) =>
+    ({ dim: t.muted, ink: t.ink2, ok: t.ok, warn: t.warn, bad: t.bad, cmd: t.ink })[tone];
 
   return (
     <div
       style={{
-        width: 372,
-        background: theme === "dark" ? "#121211" : "#fbfaf8",
+        width: 352,
+        background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 12,
-        overflow: "hidden",
+        borderRadius: 20,
+        padding: 16,
+        color: t.ink,
+        fontFamily: SANS,
         boxSizing: "border-box",
-        fontFamily: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="14" height="13" viewBox="0 0 24 22" fill="none" aria-hidden>
+          <rect x="1" y="1" width="22" height="20" rx="4" fill={t.accent} />
+          <path d="m6 7 4 4-4 4" stroke={t.dark ? "#0a0a0a" : "#fff"} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M12 15h6" stroke={t.dark ? "#0a0a0a" : "#fff"} strokeWidth="2.2" strokeLinecap="round" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>dev@oversight</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9.5, color: t.muted }}>zsh</span>
+      </div>
+
       <div
+        ref={scroller}
         style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 6,
-          padding: "9px 12px",
-          borderBottom: `1px solid ${t.line}`,
-          background: theme === "dark" ? "#191918" : "#f2f0ec",
+          position: "relative",
+          marginTop: 12,
+          height: 168,
+          overflowY: "auto",
+          background: t.sunken,
+          border: `1px solid ${t.line}`,
+          borderRadius: 12,
+          padding: "10px 11px",
+          fontFamily: MONO,
+          fontSize: 10,
+          lineHeight: 1.62,
+          boxShadow: t.dark ? "inset 0 1px 0 rgba(255,255,255,0.03)" : "none",
         }}
       >
-        {["#f06a5f", "#e8b44a", "#4bbf7a"].map((c) => (
-          <span key={c} style={{ width: 8, height: 8, borderRadius: 999, background: c, opacity: 0.85 }} />
-        ))}
-        <span style={{ marginLeft: 8, fontSize: 10, color: t.muted }}>zsh — acme-dashboard</span>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted }}>80×24</span>
-      </div>
-
-      <div style={{ padding: "12px 14px", height: 214, overflow: "hidden", fontSize: 11, lineHeight: 1.75 }}>
-        {LINES.slice(0, shown).map((l, i) => {
-          if (l.kind === "gap") return <div key={i} style={{ height: 6 }} />;
-          if (l.kind === "cmd")
-            return (
-              <div key={i} style={{ color: t.ink }}>
-                <span style={{ color: t.accent }}>❯</span>{" "}
-                <span style={{ color: t.ok }}>~</span>{" "}
-                <span>{l.text}</span>
-              </div>
-            );
-          return (
-            <div
-              key={i}
-              style={{
-                color: l.kind === "ok" ? t.ok : l.kind === "muted" ? t.muted : t.ink2,
-              }}
-            >
-              {l.text}
+        {out.map((o, i) =>
+          o.tone === "cmd" ? (
+            <div key={i} style={{ whiteSpace: "pre" }}>
+              <span style={{ color: t.ok }}>{PROMPT} </span>
+              <span style={{ color: t.ink, fontWeight: 700 }}>{o.text}</span>
             </div>
-          );
-        })}
-
-        {shown >= LINES.length && (
-          <div style={{ color: t.ink }}>
-            <span style={{ color: t.accent }}>❯</span>{" "}
-            <span style={{ color: t.ok }}>~</span>{" "}
-            <span>{PROMPT_LINE.slice(0, typing)}</span>
-            <span
-              style={{
-                display: "inline-block",
-                width: 7,
-                height: 13,
-                background: t.ink,
-                verticalAlign: -2,
-                marginLeft: 1,
-                opacity: typing >= PROMPT_LINE.length ? 0.5 : 1,
-                animation: "tb 1.05s step-end infinite",
-              }}
-            />
-          </div>
+          ) : (
+            <div key={i} style={{ color: color(o.tone), whiteSpace: "pre" }}>
+              {o.text}
+            </div>
+          ),
         )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            exec(draft);
+          }}
+          style={{ display: "flex", whiteSpace: "pre" }}
+        >
+          <span style={{ color: t.ok }}>{PROMPT} </span>
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            aria-label="Terminal input"
+            spellCheck={false}
+            autoComplete="off"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              background: "transparent",
+              border: 0,
+              outline: 0,
+              padding: 0,
+              color: t.ink,
+              fontFamily: MONO,
+              fontSize: 10,
+              fontWeight: 700,
+              caretColor: t.accent,
+            }}
+          />
+        </form>
       </div>
-      <style>{`@keyframes tb{0%,100%{opacity:1}50%{opacity:0}}`}</style>
+
+      <div style={{ position: "relative", display: "flex", flexWrap: "wrap", gap: 5, marginTop: 10 }}>
+        {SUGGESTIONS.map((s) => (
+          <button
+            key={s}
+            onClick={() => exec(s)}
+            style={{
+              padding: "4px 9px",
+              borderRadius: 7,
+              border: `1px solid ${t.line}`,
+              background: t.raised,
+              color: t.ink2,
+              fontFamily: MONO,
+              fontSize: 9.5,
+              cursor: "pointer",
+            }}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

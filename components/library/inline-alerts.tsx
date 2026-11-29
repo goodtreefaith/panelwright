@@ -3,103 +3,166 @@
 // Inline Alerts — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/inline-alerts.tsx and render <InlineAlerts />.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Kind = "info" | "warning" | "error";
-type Alert = { id: Kind; title: string; body: string; action: string };
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const ALERTS: Alert[] = [
-  { id: "info", title: "Heads up: new billing cycle", body: "Your plan renews on Dec 1. Invoices are emailed to billing@acme.co.", action: "View plan" },
-  { id: "warning", title: "Domain verification pending", body: "DNS records for shop.acme.co haven’t propagated yet. This can take up to 48 hours.", action: "Check DNS" },
-  { id: "error", title: "Payment failed", body: "Your Visa ending 4242 was declined. Update your card to avoid service interruption.", action: "Update card" },
+type Tone = "info" | "ok" | "warn" | "bad";
+type Style = "soft" | "outline" | "solid";
+
+const SEED = [
+  { id: "dash", tone: "info" as const, title: "New dashboard layout", body: "Widgets now snap to a 12-column grid.", action: "Learn more", detail: "Columns are 72px with a 16px gutter. Existing boards keep their order." },
+  { id: "export", tone: "ok" as const, title: "Export complete", body: "3 reports were sent to your inbox.", action: "Open inbox", detail: "Revenue, pipeline, and cohort CSVs · 2.4 MB total." },
+  { id: "card", tone: "warn" as const, title: "Card expires soon", body: "Your Visa ending 4242 expires Dec 1.", action: "Update card", detail: "Billing keeps running until the card fails a charge." },
+  { id: "sync", tone: "bad" as const, title: "Sync failed", body: "We couldn't reach your Postgres source.", action: "Retry sync", detail: "db-primary.internal:5432 timed out after 8s." },
 ];
 
-const ICON: Record<Kind, string> = {
-  info: "M12 11v5M12 8v.5M12 21a9 9 0 100-18 9 9 0 000 18z",
-  warning: "M12 4l9 16H3zM12 10v4M12 17v.5",
-  error: "M12 21a9 9 0 100-18 9 9 0 000 18zM9 9l6 6M15 9l-6 6",
-};
+function Ico({ c, size = 14, children }: { c: string; size?: number; children: ReactNode }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ flex: "none" }}>
+      {children}
+    </svg>
+  );
+}
 
-export default function InlineAlerts({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [hidden, setHidden] = useState<Kind[]>([]);
-  const color = (k: Kind) => (k === "info" ? t.accent : k === "warning" ? t.warn : t.bad);
-  const visible = ALERTS.filter((a) => !hidden.includes(a.id));
+function mark(tone: Tone, c: string) {
+  if (tone === "ok") return <Ico c={c} size={13}><path d="M20 6 9 17l-5-5" /></Ico>;
+  if (tone === "warn") return <Ico c={c} size={13}><path d="M12 4 2.8 20h18.4L12 4z" /><path d="M12 10v4M12 17h.01" /></Ico>;
+  if (tone === "bad") return <Ico c={c} size={13}><circle cx="12" cy="12" r="8" /><path d="M12 8v5M12 16h.01" /></Ico>;
+  return <Ico c={c} size={13}><circle cx="12" cy="12" r="8" /><path d="M12 11v5M12 8h.01" /></Ico>;
+}
+
+function paint(c: string, a: number) {
+  if (c.startsWith("#")) {
+    const n = Math.round(a * 255).toString(16).padStart(2, "0");
+    return `${c}${n}`;
+  }
+  return c.replace(/\)$/, ` / ${a})`);
+}
+
+export default function InlineAlerts({
+  theme = "dark",
+  accent = { h: 15, s: 0.8, v: 0.94 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [style, setStyle] = useState<Style>("soft");
+  const [ids, setIds] = useState(SEED.map((a) => a.id));
+  const [open, setOpen] = useState<string | null>(null);
+  const [acted, setActed] = useState<string | null>(null);
+  const info = `hsl(${(accent.h + 206) % 360} ${Math.max(accent.s, 0.55) * 100}% ${t.dark ? 68 : 40}%)`;
+
+  const color = (tone: Tone) => (tone === "ok" ? t.ok : tone === "warn" ? t.warn : tone === "bad" ? t.bad : info);
+  const items = SEED.filter((a) => ids.includes(a.id));
+
+  const box = (c: string): { background: string; border: string } => {
+    if (style === "outline") return { background: "transparent", border: `1px solid ${c}` };
+    if (style === "solid") return { background: paint(c, t.dark ? 0.28 : 0.16), border: `1px solid ${paint(c, 0.45)}` };
+    return { background: paint(c, t.dark ? 0.14 : 0.1), border: `1px solid ${paint(c, 0.28)}` };
+  };
 
   return (
-    <div style={{ width: 352, fontFamily: SANS, boxSizing: "border-box", color: t.ink }}>
-      <div style={{ display: "grid", gap: 9 }}>
-        {visible.map((a) => {
-          const c = color(a.id);
-          return (
-            <div
-              key={a.id}
-              role={a.id === "error" ? "alert" : "status"}
-              style={{
-                display: "flex",
-                gap: 10,
-                background: `${c}0f`,
-                border: `1px solid ${c}33`,
-                borderLeft: `3px solid ${c}`,
-                borderRadius: 10,
-                padding: "10px 11px",
-                animation: "iain 0.25s ease",
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 1 }}>
-                <path d={ICON[a.id]} />
-              </svg>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 11.5, fontWeight: 600 }}>{a.title}</div>
-                <div style={{ fontSize: 10.5, color: t.ink2, marginTop: 2, lineHeight: 1.5 }}>{a.body}</div>
-                <button
-                  aria-label={a.action}
-                  style={{ marginTop: 6, border: 0, background: "transparent", padding: 0, color: c, fontSize: 10.5, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
-                >
-                  {a.action} →
-                </button>
-              </div>
+    <div
+      style={{
+        width: 360,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 20,
+        padding: 14,
+        color: t.ink,
+        fontFamily: SANS,
+        boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "inset 0 1px 0 rgba(255,255,255,0.9), 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
+      }}
+    >
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>STYLE</span>
+          <div style={{ marginLeft: "auto", display: "flex", gap: 1, padding: 2, borderRadius: 7, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}` }}>
+            {(["soft", "outline", "solid"] as const).map((k) => (
               <button
-                onClick={() => setHidden((p) => [...p, a.id])}
-                aria-label={`Dismiss ${a.id} alert`}
-                style={{ alignSelf: "flex-start", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}
+                key={k}
+                onClick={() => setStyle(k)}
+                aria-pressed={style === k}
+                style={{ border: 0, borderRadius: 5, padding: "3px 8px", font: "inherit", fontSize: 10, cursor: "pointer", background: style === k ? t.raised : "transparent", color: style === k ? t.ink : t.muted, boxShadow: style === k ? `0 1px 0 ${t.lineStrong}` : "none", textTransform: "capitalize" }}
               >
-                ×
+                {k}
               </button>
-            </div>
-          );
-        })}
-        {visible.length === 0 && (
-          <div style={{ border: `1px dashed ${t.line}`, borderRadius: 12, padding: 20, textAlign: "center", fontSize: 11.5, color: t.muted, fontFamily: MONO }}>
-            all alerts dismissed
+            ))}
+          </div>
+        </div>
+
+        {items.length === 0 && (
+          <div style={{ marginTop: 18, textAlign: "center" }}>
+            <div style={{ fontSize: 13, color: t.ink2 }}>No alerts</div>
+            <button onClick={() => { setIds(SEED.map((a) => a.id)); setOpen(null); setActed(null); }} style={{ marginTop: 8, border: 0, background: "transparent", color: t.accent, font: "inherit", fontSize: 12, fontWeight: 650, cursor: "pointer" }}>
+              Restore
+            </button>
           </div>
         )}
+
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+          {items.map((a) => {
+            const c = color(a.tone);
+            const skin = box(c);
+            return (
+              <div key={a.id} style={{ borderRadius: 14, padding: "10px 10px 10px 12px", background: skin.background, border: skin.border }}>
+                <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
+                  <span style={{ marginTop: 1 }}>{mark(a.tone, c)}</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>{a.title}</div>
+                    <div style={{ marginTop: 2, fontSize: 12, color: t.ink2, lineHeight: 1.4 }}>{a.body}</div>
+                  </div>
+                  <button aria-label={`Dismiss ${a.title}`} onClick={() => setIds((xs) => xs.filter((id) => id !== a.id))} style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 2 }}>
+                    <Ico c="currentColor" size={12}><path d="M6 6l12 12M18 6 6 18" /></Ico>
+                  </button>
+                </div>
+                <div style={{ display: "flex", gap: 12, marginTop: 8, paddingLeft: 22 }}>
+                  <button onClick={() => setActed(a.id)} style={{ border: 0, background: "transparent", color: c, font: "inherit", fontSize: 12, fontWeight: 680, cursor: "pointer", padding: 0 }}>
+                    {acted === a.id ? "Done" : a.action} →
+                  </button>
+                  <button onClick={() => setOpen(open === a.id ? null : a.id)} style={{ border: 0, background: "transparent", color: t.ink2, font: "inherit", fontSize: 12, cursor: "pointer", padding: 0, display: "inline-flex", alignItems: "center", gap: 3 }}>
+                    Details
+                    <Ico c="currentColor" size={11}><path d={open === a.id ? "m6 14 6-6 6 6" : "m6 10 6 6 6-6"} /></Ico>
+                  </button>
+                </div>
+                {open === a.id && <div style={{ marginTop: 6, paddingLeft: 22, fontSize: 11.5, color: t.ink2, lineHeight: 1.4 }}>{a.detail}</div>}
+              </div>
+            );
+          })}
+        </div>
       </div>
-      <div style={{ display: "flex", alignItems: "center", marginTop: 9, fontSize: 9.5, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-        <span>{visible.length} of {ALERTS.length} showing</span>
-        {hidden.length > 0 && (
-          <button onClick={() => setHidden([])} aria-label="Restore alerts" style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.accent, fontSize: 9.5, fontFamily: MONO, cursor: "pointer" }}>
-            restore
-          </button>
-        )}
-      </div>
-      <style>{`@keyframes iain{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}`}</style>
     </div>
   );
 }

@@ -5,207 +5,231 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const START = 212400;
-const MOVES: { key: string; label: string; value: number }[] = [
-  { key: "new", label: "New", value: 18600 },
-  { key: "exp", label: "Expansion", value: 9400 },
-  { key: "con", label: "Contraction", value: -3800 },
-  { key: "chu", label: "Churn", value: -7200 },
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+const STEPS: { id: string; label: string; delta: number; total?: boolean }[] = [
+  { id: "start", label: "Start", delta: 142, total: true },
+  { id: "new", label: "New", delta: 12.4 },
+  { id: "exp", label: "Expansion", delta: 8.2 },
+  { id: "react", label: "Reactivation", delta: 1.6 },
+  { id: "contr", label: "Contraction", delta: -2.4 },
+  { id: "churn", label: "Churn", delta: -2.3 },
+  { id: "end", label: "End", delta: 0, total: true },
 ];
 
-type Bar = { key: string; label: string; from: number; to: number; kind: "total" | "up" | "down"; value: number };
-
-export default function MrrWaterfall({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
+export default function MrrWaterfall({
+  theme = "dark",
+  accent = { h: 145, s: 0.75, v: 0.86 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
   const [hover, setHover] = useState<string | null>(null);
-
-  const bars: Bar[] = [{ key: "start", label: "Oct 1", from: 0, to: START, kind: "total", value: START }];
-  let run = START;
-  MOVES.forEach((m) => {
-    const next = run + m.value;
-    bars.push({ key: m.key, label: m.label, from: run, to: next, kind: m.value >= 0 ? "up" : "down", value: m.value });
-    run = next;
+  const running: { from: number; to: number }[] = [];
+  let cursor = 0;
+  STEPS.forEach((step) => {
+    if (step.id === "start") {
+      running.push({ from: 0, to: step.delta });
+      cursor = step.delta;
+    } else if (step.id === "end") {
+      running.push({ from: 0, to: cursor });
+    } else {
+      running.push({ from: cursor, to: cursor + step.delta });
+      cursor += step.delta;
+    }
   });
-  const end = run;
-  bars.push({ key: "end", label: "Nov 1", from: 0, to: end, kind: "total", value: end });
-
-  const net = end - START;
-  const growth = (net / (START || 1)) * 100;
-  const quickRatio = (18600 + 9400) / ((3800 + 7200) || 1);
-
-  const W = 324;
-  const H = 150;
-  const padTop = 10;
-  const padBot = 20;
-  const lo = 190000;
-  const hi = Math.max(...bars.map((b) => Math.max(b.from, b.to))) * 1.01;
-  const y = (v: number) => padTop + (1 - (v - lo) / ((hi - lo) || 1)) * (H - padTop - padBot);
-  const slot = W / bars.length;
-  const bw = slot - 14;
-
-  const colorOf = (k: Bar["kind"]) => (k === "total" ? t.accent : k === "up" ? t.ok : t.bad);
-  const fmt = (v: number) => `$${(Math.abs(v) / 1000).toFixed(1)}k`;
-  const hovered = bars.find((b) => b.key === hover);
+  const end = cursor;
+  const net = end - STEPS[0].delta;
+  const max = Math.max(...running.map((r) => Math.max(r.from, r.to))) * 1.08 || 1;
+  const H = 124;
+  const y = (v: number) => 8 + (1 - v / max) * (H - 16);
 
   return (
     <div
       style={{
-        width: 356,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            MRR movement · Oct
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
-            <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-              ${(end / 1000).toFixed(1)}k
-            </span>
-            <span
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 60% at 50% -20%, ${t.accent}12, transparent 55%), radial-gradient(90% 42% at 50% 120%, ${t.accent}24, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+            <path d="M4 16h4V8H4v8zm6 0h4V4h-4v12zm6 0h4v-6h-4v6z" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>MRR movement · November</span>
+          <span
+            style={{
+              marginLeft: "auto",
+              fontFamily: MONO,
+              fontSize: 10,
+              fontWeight: 650,
+              color: t.accent,
+              background: t.accentSoft,
+              border: `1px solid ${t.accent}44`,
+              borderRadius: 999,
+              padding: "3px 7px",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            ↑ +${net.toFixed(1)}k
+          </span>
+        </div>
+
+        <div style={{ marginTop: 12, fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          ${Math.round(end * 1000).toLocaleString()}
+        </div>
+        <div style={{ marginTop: 2, fontSize: 11.5, color: t.accent }}>
+          +${net.toFixed(1)}k net since the start of the period
+        </div>
+
+        <div style={{ position: "relative", height: H, marginTop: 12 }} onMouseLeave={() => setHover(null)}>
+          {STEPS.map((step, i) => {
+            const seg = running[i];
+            const top = y(Math.max(seg.from, seg.to));
+            const height = Math.max(4, Math.abs(y(seg.from) - y(seg.to)));
+            const loss = step.delta < 0;
+            const gain = step.delta > 0 && !step.total;
+            const left = `calc(${(i + 0.18) * (100 / STEPS.length)}%)`;
+            const width = `${100 / STEPS.length - 3.2}%`;
+            const hot = hover === step.id || step.id === "new";
+            return (
+              <button
+                key={step.id}
+                type="button"
+                onMouseEnter={() => setHover(step.id)}
+                onFocus={() => setHover(step.id)}
+                aria-label={`${step.label} ${step.total ? `$${seg.to.toFixed(1)}k` : `${step.delta > 0 ? "+" : ""}${step.delta.toFixed(1)}k`}`}
+                style={{
+                  position: "absolute",
+                  left,
+                  width,
+                  top,
+                  height,
+                  border: 0,
+                  padding: 0,
+                  borderRadius: 3,
+                  cursor: "pointer",
+                  background: step.total ? (t.dark ? "#3a3a3a" : "#d4d4d2") : gain ? t.accent : "transparent",
+                  boxShadow: hot && gain ? t.accentGlow : "none",
+                  backgroundImage: loss ? `repeating-linear-gradient(${t.bad} 0 2px, transparent 2px 5px)` : undefined,
+                  outline: loss ? `1.5px solid ${t.bad}` : "none",
+                  opacity: hover && hover !== step.id ? 0.55 : 1,
+                }}
+              />
+            );
+          })}
+          {running.slice(0, -1).map((seg, i) => {
+            const level = seg.to;
+            const x1 = (i + 0.72) * (100 / STEPS.length);
+            const x2 = (i + 1.18) * (100 / STEPS.length);
+            return (
+              <div
+                key={`c-${i}`}
+                style={{
+                  position: "absolute",
+                  left: `${x1}%`,
+                  width: `${x2 - x1}%`,
+                  top: y(level),
+                  borderTop: `1px dashed ${t.muted}`,
+                  opacity: 0.7,
+                  pointerEvents: "none",
+                }}
+              />
+            );
+          })}
+          {hover && (
+            <div
               style={{
-                fontSize: 11.5,
-                fontWeight: 550,
-                color: net >= 0 ? t.ok : t.bad,
-                background: `${net >= 0 ? t.ok : t.bad}14`,
-                padding: "1px 6px",
+                position: "absolute",
+                top: 0,
+                left: `${(STEPS.findIndex((s) => s.id === hover) / STEPS.length) * 100}%`,
+                fontFamily: MONO,
+                fontSize: 9,
+                color: t.ink,
+                background: t.raised,
+                border: `1px solid ${t.lineStrong}`,
                 borderRadius: 5,
-                fontVariantNumeric: "tabular-nums",
+                padding: "2px 5px",
+                pointerEvents: "none",
               }}
             >
-              {net >= 0 ? "▲" : "▼"} {Math.abs(growth).toFixed(1)}%
-            </span>
-          </div>
+              {(() => {
+                const step = STEPS.find((s) => s.id === hover);
+                const seg = running[STEPS.findIndex((s) => s.id === hover)];
+                if (!step) return null;
+                return step.total ? `$${seg.to.toFixed(1)}k` : `${step.delta > 0 ? "+" : ""}$${step.delta.toFixed(1)}k`;
+              })()}
+            </div>
+          )}
         </div>
-        <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Quick ratio</div>
-          <div style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums", marginTop: 3 }}>{quickRatio.toFixed(2)}×</div>
+
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${STEPS.length}, 1fr)`, marginTop: 4 }}>
+          {STEPS.map((step) => (
+            <span key={step.label} style={{ textAlign: "center", fontSize: 7.5, color: hover === step.id ? t.ink : t.muted, letterSpacing: "-0.04em" }}>
+              {step.label}
+            </span>
+          ))}
         </div>
-      </div>
 
-      <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display: "block", marginTop: 12 }}>
-        {[0.25, 0.5, 0.75].map((f) => (
-          <line
-            key={f}
-            x1={0}
-            x2={W}
-            y1={padTop + f * (H - padTop - padBot)}
-            y2={padTop + f * (H - padTop - padBot)}
-            stroke={t.line}
-            strokeDasharray="2 4"
-          />
-        ))}
-        {bars.map((b, i) => {
-          const x = i * slot + 7;
-          const top = y(Math.max(b.from, b.to));
-          const bottom = b.kind === "total" ? H - padBot : y(Math.min(b.from, b.to));
-          const h = Math.max(bottom - top, 2);
-          const next = bars[i + 1];
-          const active = hover === b.key;
-          return (
-            <g key={b.key} onMouseEnter={() => setHover(b.key)} onMouseLeave={() => setHover(null)} style={{ cursor: "default" }}>
-              <rect
-                x={x}
-                y={top}
-                width={bw}
-                height={h}
-                rx={3}
-                fill={colorOf(b.kind)}
-                opacity={hover && !active ? 0.45 : b.kind === "total" ? 0.92 : 0.85}
-                style={{ transition: "opacity .15s ease" }}
-              />
-              {next && (
-                <line
-                  x1={x + bw}
-                  x2={x + slot}
-                  y1={y(b.to)}
-                  y2={y(b.to)}
-                  stroke={t.muted}
-                  strokeWidth={1}
-                  strokeDasharray="2 2"
-                />
-              )}
-              <text
-                x={x + bw / 2}
-                y={top - 4}
-                textAnchor="middle"
-                fontSize={9}
-                fontFamily={MONO}
-                fill={b.kind === "total" ? t.ink2 : colorOf(b.kind)}
-                style={{ fontVariantNumeric: "tabular-nums" }}
-              >
-                {b.kind === "total" ? fmt(b.value) : `${b.value >= 0 ? "+" : "−"}${fmt(b.value)}`}
-              </text>
-              <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize={9} fontFamily={MONO} fill={active ? t.ink : t.muted}>
-                {b.label}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-
-      <div
-        style={{
-          marginTop: 12,
-          paddingTop: 11,
-          borderTop: `1px solid ${t.line}`,
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          fontSize: 10.5,
-          color: t.muted,
-          minHeight: 16,
-        }}
-      >
-        {hovered ? (
-          <>
-            <span style={{ color: t.ink2 }}>{hovered.label}</span>
-            <span style={{ marginLeft: "auto", fontFamily: MONO, color: colorOf(hovered.kind), fontVariantNumeric: "tabular-nums" }}>
-              {hovered.kind === "total" ? "$" + hovered.value.toLocaleString() : `${hovered.value >= 0 ? "+" : "−"}$${Math.abs(hovered.value).toLocaleString()}`}
-            </span>
-          </>
-        ) : (
-          <>
-            <Legend color={t.ok} label="Gain" />
-            <Legend color={t.bad} label="Loss" />
-            <Legend color={t.accent} label="Total" />
-            <span style={{ marginLeft: "auto", fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: net >= 0 ? t.ok : t.bad }}>
-              net {net >= 0 ? "+" : "−"}${Math.abs(net).toLocaleString()}
-            </span>
-          </>
-        )}
+        <div style={{ display: "flex", gap: 12, marginTop: 10, fontSize: 10.5, color: t.ink2 }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 2, background: t.accent }} /> Gained
+          </span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+            <span style={{ width: 8, height: 8, borderRadius: 2, outline: `1.5px solid ${t.bad}`, backgroundImage: `repeating-linear-gradient(${t.bad} 0 1px, transparent 1px 3px)` }} /> Lost
+          </span>
+        </div>
       </div>
     </div>
-  );
-}
-
-function Legend({ color, label }: { color: string; label: string }) {
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-      <span style={{ width: 7, height: 7, borderRadius: 2, background: color }} />
-      {label}
-    </span>
   );
 }

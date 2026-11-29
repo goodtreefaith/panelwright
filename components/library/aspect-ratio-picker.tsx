@@ -5,137 +5,194 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const RATIOS = [
-  { label: "1:1", w: 1, h: 1, note: "Square" },
-  { label: "4:5", w: 4, h: 5, note: "Portrait" },
-  { label: "9:16", w: 9, h: 16, note: "Story" },
-  { label: "16:9", w: 16, h: 9, note: "Wide" },
-  { label: "4:3", w: 4, h: 3, note: "Photo" },
-  { label: "21:9", w: 21, h: 9, note: "Cinema" },
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+    A,
+  };
+}
+
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Ratio = { id: string; label: string; w: number; h: number; name: string };
+const RATIOS: Ratio[] = [
+  { id: "sq", label: "1:1", w: 1, h: 1, name: "Square" },
+  { id: "ls", label: "16:9", w: 16, h: 9, name: "Landscape" },
+  { id: "pt", label: "9:16", w: 9, h: 16, name: "Portrait" },
+  { id: "ph", label: "4:3", w: 4, h: 3, name: "Classic" },
+  { id: "ul", label: "21:9", w: 21, h: 9, name: "Ultrawide" },
 ];
 
-export default function AspectRatioPicker({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [sel, setSel] = useState("16:9");
-  const [locked, setLocked] = useState(true);
+export default function AspectRatioPicker({
+  theme = "dark",
+  accent = { h: 194, s: 0.76, v: 0.95 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [sel, setSel] = useState("ls");
+  const [more, setMore] = useState(false);
+
+  const visible = more ? RATIOS : RATIOS.slice(0, 3);
+  const cur = RATIOS.find((r) => r.id === sel) ?? RATIOS[1];
+
+  // image stage 304 x 128, crop box fits inside with padding
+  const SW = 312;
+  const SH = 132;
+  const pad = 12;
+  const ar = cur.w / (cur.h || 1);
+  let bw = SW - pad * 2;
+  let bh = bw / ar;
+  if (bh > SH - pad * 2) {
+    bh = SH - pad * 2;
+    bw = bh * ar;
+  }
+  const out = Math.round(1080 * ar);
+  const bx = (SW - bw) / 2;
+  const by = (SH - bh) / 2;
+  const corner = 9;
 
   return (
     <div
       style={{
-        width: 332,
+        width: 352,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        position: "relative",
+        overflow: "hidden",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Crop aspect ratio</div>
-        <button
-          onClick={() => setLocked((l) => !l)}
-          aria-label="Toggle lock"
-          style={{
-            marginLeft: "auto",
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-            border: `1px solid ${locked ? t.accent : t.line}`,
-            background: locked ? `${t.accent}16` : "transparent",
-            color: locked ? t.accent : t.muted,
-            borderRadius: 5,
-            padding: "2px 7px",
-            fontSize: 9.5,
-            fontFamily: "ui-monospace, monospace",
-            cursor: "pointer",
-          }}
-        >
-          <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
-            <rect x="4" y="10" width="16" height="10" rx="2" />
-            <path d={locked ? "M8 10V7a4 4 0 0 1 8 0v3" : "M8 10V7a4 4 0 0 1 7 0"} />
-          </svg>
-          {locked ? "locked" : "free"}
-        </button>
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 80% at 50% -20%, ${t.accent}14, transparent 60%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <circle cx="9" cy="10" r="1.6" />
+          <path d="M21 16l-5-5-8 8" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Aspect ratio</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.04em", color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+          {out} × 1080
+        </span>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 7, marginTop: 13 }}>
-        {RATIOS.map((r) => {
-          const active = sel === r.label;
-          const boxW = 56;
-          const boxH = (boxW * r.h) / r.w;
-          const scale = Math.min(1, 40 / boxH, 56 / boxW);
-          return (
-            <button
-              key={r.label}
-              onClick={() => setSel(r.label)}
-              style={{
-                border: `1px solid ${active ? t.accent : t.line}`,
-                background: active ? `${t.accent}0f` : "transparent",
-                borderRadius: 8,
-                padding: "10px 4px 8px",
-                cursor: "pointer",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 6,
-                font: "inherit",
-                color: t.ink,
-                transition: "border-color 0.14s ease, background 0.14s ease",
-              }}
-            >
-              <div style={{ height: 42, display: "grid", placeItems: "center" }}>
-                <div
-                  style={{
-                    width: boxW * scale,
-                    height: boxH * scale,
-                    borderRadius: 3,
-                    border: `1.5px solid ${active ? t.accent : t.muted}`,
-                    background: active ? `${t.accent}22` : t.panel,
-                  }}
-                />
-              </div>
-              <div style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: active ? t.accent : t.ink2 }}>
-                {r.label}
-              </div>
-              <div style={{ fontSize: 8.5, color: t.muted }}>{r.note}</div>
-            </button>
-          );
-        })}
+      <div style={{ position: "relative", marginTop: 12, borderRadius: 12, overflow: "hidden", border: `1px solid ${t.line}`, height: SH, background: t.sunken }}>
+        <svg width="100%" height={SH} viewBox={`0 0 ${SW} ${SH}`} preserveAspectRatio="none" style={{ display: "block" }} role="img" aria-label={`Crop preview ${cur.label}`}>
+          <defs>
+            <linearGradient id="arp-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor={t.A(34, 30)} />
+              <stop offset="1" stopColor={t.A(22, 24)} />
+            </linearGradient>
+            <mask id="arp-mask">
+              <rect width={SW} height={SH} fill="#fff" />
+              <rect x={bx} y={by} width={bw} height={bh} fill="#000" style={{ transition: "all .22s ease" }} />
+            </mask>
+          </defs>
+          <rect width={SW} height={SH} fill="url(#arp-sky)" />
+          <circle cx={SW * 0.31} cy={SH * 0.42} r="12" fill="#fbe9c8" />
+          <path d={`M0 ${SH * 0.7} Q ${SW * 0.25} ${SH * 0.5} ${SW * 0.5} ${SH * 0.64} T ${SW} ${SH * 0.58} V ${SH} H0Z`} fill={t.A(30, 24)} opacity="0.9" />
+          <path d={`M0 ${SH * 0.85} Q ${SW * 0.3} ${SH * 0.72} ${SW * 0.6} ${SH * 0.82} T ${SW} ${SH * 0.78} V ${SH} H0Z`} fill={t.A(18, 22)} />
+          <rect width={SW} height={SH} fill="#000" opacity="0.5" mask="url(#arp-mask)" />
+          {/* grid */}
+          <g stroke="#fff" strokeOpacity="0.4" strokeWidth="1" style={{ transition: "all .22s ease" }}>
+            <line x1={bx + bw / 3} y1={by} x2={bx + bw / 3} y2={by + bh} />
+            <line x1={bx + (bw * 2) / 3} y1={by} x2={bx + (bw * 2) / 3} y2={by + bh} />
+            <line x1={bx} y1={by + bh / 3} x2={bx + bw} y2={by + bh / 3} />
+            <line x1={bx} y1={by + (bh * 2) / 3} x2={bx + bw} y2={by + (bh * 2) / 3} />
+          </g>
+          <rect x={bx} y={by} width={bw} height={bh} fill="none" stroke="#fff" strokeOpacity="0.55" style={{ transition: "all .22s ease" }} />
+          {/* corner brackets */}
+          {(
+            [
+              [bx, by, 1, 1],
+              [bx + bw, by, -1, 1],
+              [bx, by + bh, 1, -1],
+              [bx + bw, by + bh, -1, -1],
+            ] as const
+          ).map(([x, y, dx, dy], i) => (
+            <path key={i} d={`M${x + dx * corner} ${y} H${x} V${y + dy * corner}`} fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ transition: "all .22s ease" }} />
+          ))}
+        </svg>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 12, position: "relative" }}>
+        <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{cur.label}</span>
+        <span style={{ fontSize: 10.5, color: t.muted }}>{cur.name}</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9.5, color: t.accent }}>{(ar).toFixed(2)}</span>
       </div>
 
       <div
-        style={{
-          marginTop: 13,
-          paddingTop: 10,
-          borderTop: `1px solid ${t.line}`,
-          display: "flex",
-          justifyContent: "space-between",
-          fontFamily: "ui-monospace, monospace",
-          fontSize: 10,
-          color: t.muted,
-        }}
+        role="radiogroup"
+        aria-label="Aspect ratio"
+        style={{ display: "flex", gap: 1, padding: 2, marginTop: 10, borderRadius: 7, background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)", border: `1px solid ${t.line}`, position: "relative" }}
       >
-        <span>
-          output <span style={{ color: t.ink2 }}>1920 × 1080</span>
-        </span>
-        <span>
-          selected <span style={{ color: t.accent }}>{sel}</span>
-        </span>
+        {visible.map((r) => {
+          const on = r.id === sel;
+          const rr = r.w / (r.h || 1);
+          const iw = rr >= 1 ? 16 : 16 * rr;
+          const ih = rr >= 1 ? 16 / rr : 16;
+          return (
+            <button
+              key={r.id}
+              role="radio"
+              aria-checked={on}
+              aria-label={`${r.label} ${r.name}`}
+              onClick={() => setSel(r.id)}
+              style={{
+                flex: 1,
+                height: 34,
+                border: 0,
+                borderRadius: 5,
+                cursor: "pointer",
+                display: "grid",
+                placeItems: "center",
+                background: on ? t.raised : "transparent",
+                boxShadow: on ? `0 1px 0 ${t.lineStrong}` : "none",
+                transition: "background .14s ease",
+              }}
+            >
+              <span style={{ width: iw, height: ih, borderRadius: 2.5, border: `1.5px solid ${on ? t.accent : t.muted}`, boxSizing: "border-box" }} />
+            </button>
+          );
+        })}
+        <button
+          aria-label={more ? "Show fewer ratios" : "Show more ratios"}
+          aria-pressed={more}
+          onClick={() => setMore((m) => !m)}
+          style={{ flex: 1, height: 34, border: 0, borderRadius: 5, background: "transparent", color: t.muted, cursor: "pointer", fontFamily: MONO, fontSize: 12, letterSpacing: "0.1em" }}
+        >
+          {more ? "–" : "···"}
+        </button>
       </div>
     </div>
   );

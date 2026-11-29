@@ -5,44 +5,57 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-const LIMIT = 50000;
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const CAP = 10000;
+const PACE = 350;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-export default function QuotaWarning({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [used, setUsed] = useState(44800);
+export default function QuotaWarning({
+  theme = "dark",
+  accent = { h: 40, s: 0.85, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [used, setUsed] = useState(8600);
+  const [alertAt, setAlertAt] = useState(90);
   const [upgraded, setUpgraded] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const onInk = t.dark ? "#141414" : "#ffffff";
+  const pct = Math.round((used / (CAP || 1)) * 100);
+  const days = Math.max(0, Math.round((CAP - used) / (PACE || 1)));
+  const end = new Date(Date.UTC(2026, 10, 27) + days * 86400000);
+  const runOut = `${MONTHS[end.getUTCMonth()]} ${end.getUTCDate()}`;
 
-  const limit = upgraded ? LIMIT * 4 : LIMIT;
-  const pct = Math.min(100, (used / (limit || 1)) * 100);
-  const level = pct >= 100 ? "bad" : pct >= 80 ? "warn" : "ok";
-  const c = level === "bad" ? t.bad : level === "warn" ? t.warn : t.ok;
-  const remaining = Math.max(0, limit - used);
-
-  const title =
-    level === "bad"
-      ? "You've hit your monthly limit"
-      : level === "warn"
-        ? `You've used ${Math.round(pct)}% of your API calls`
-        : upgraded
-          ? "Scale plan active"
-          : "Usage looks healthy";
+  const setFromPointer = (clientX: number, width: number, left: number) => {
+    const x = Math.min(1, Math.max(0, (clientX - left) / (width || 1)));
+    setUsed(Math.round((x * CAP) / 100) * 100);
+  };
 
   return (
     <div
@@ -50,78 +63,125 @@ export default function QuotaWarning({ theme = "light" }: { theme?: "light" | "d
         width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 24px 40px -28px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      {!dismissed || level === "bad" ? (
-        <div style={{ background: `${c}10`, border: `1px solid ${c}40`, borderRadius: 11, padding: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ width: 20, height: 20, borderRadius: 6, background: `${c}22`, color: c, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
-              {level === "ok" ? "✓" : "!"}
-            </span>
-            <div style={{ fontSize: 12, fontWeight: 600 }}>{title}</div>
-            {level !== "bad" && (
-              <button aria-label="Dismiss warning" onClick={() => setDismissed(true)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}>
-                ×
-              </button>
-            )}
-          </div>
+      <div aria-hidden style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 72, pointerEvents: "none", background: `linear-gradient(180deg, transparent, hsl(${accent.h} ${accent.s * 100}% 48% / 0.16))` }} />
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinejoin="round" aria-hidden>
+            <path d="M13 3 5 14h7l-1 7 8-11h-7l1-7z" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>API usage</span>
+          <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 5, borderRadius: 99, border: `1px solid ${t.warn}66`, background: `${t.warn}18`, color: t.warn, fontSize: 10.5, fontWeight: 650, padding: "3px 8px" }}>
+            <span style={{ width: 6, height: 6, borderRadius: 99, background: t.warn }} />
+            Warning
+          </span>
+        </div>
 
-          <div style={{ display: "flex", alignItems: "baseline", marginTop: 12, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-            <span style={{ fontSize: 20, fontWeight: 600, color: t.ink }}>{used.toLocaleString()}</span>
-            <span style={{ fontSize: 11, color: t.muted, marginLeft: 5 }}>/ {limit.toLocaleString()} calls</span>
-            <span style={{ marginLeft: "auto", fontSize: 11, color: c, fontWeight: 600 }}>{pct.toFixed(1)}%</span>
-          </div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
+          <span style={{ fontSize: 32, fontWeight: 680, letterSpacing: "-0.04em", color: t.accent, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{pct}%</span>
+          <span style={{ fontSize: 12, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>{used.toLocaleString()} of {CAP.toLocaleString()}</span>
+        </div>
 
-          <div style={{ position: "relative", height: 6, borderRadius: 999, background: t.line, marginTop: 8, overflow: "hidden" }}>
-            <div style={{ width: `${pct}%`, height: "100%", background: c, borderRadius: 999, transition: "width .35s ease, background .2s ease" }} />
-            <span style={{ position: "absolute", left: "80%", top: 0, bottom: 0, width: 1, background: t.bg, opacity: 0.8 }} />
+        <div style={{ display: "flex", gap: 8, marginTop: 10, alignItems: "flex-start" }}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={t.warn} strokeWidth="2" strokeLinejoin="round" style={{ marginTop: 1, flex: "none" }} aria-hidden>
+            <path d="M12 3 2 20h20z" />
+            <path d="M12 10v4M12 17h.01" />
+          </svg>
+          <div>
+            <div style={{ fontSize: 12.5, fontWeight: 650 }}>You&apos;ve used {pct}% of your API calls</div>
+            <div style={{ marginTop: 2, fontSize: 11.5, color: t.ink2 }}>About {days} {days === 1 ? "day" : "days"} left at this pace.</div>
           </div>
+        </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-            <span>{remaining.toLocaleString()} left</span>
-            <span>resets Dec 1 · 2 days</span>
+        <div style={{ position: "relative", height: 8, marginTop: 14, borderRadius: 99, background: t.sunken }}>
+          <div aria-hidden style={{ position: "absolute", inset: 0, borderRadius: 99, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 5px)` }} />
+          <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${Math.min(100, pct)}%`, borderRadius: 99, background: t.accent, boxShadow: `0 0 12px hsl(${accent.h} ${accent.s * 100}% 62% / 0.4)` }} />
+          <div style={{ position: "absolute", left: `${alertAt}%`, top: -3, width: 2, height: 14, borderRadius: 1, background: t.ink }} />
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontSize: 10.5, color: t.muted }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 5 }}>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></svg>
+            Runs out around {runOut}
+          </span>
+          <span>Alert at {alertAt}%</span>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 14 }}>
+          <span style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>ALERT ME AT</span>
+          <span style={{ marginLeft: "auto", display: "flex", gap: 4 }}>
+            {[70, 80, 90].map((n) => {
+              const on = alertAt === n;
+              return (
+                <button key={n} type="button" aria-pressed={on} onClick={() => setAlertAt(n)} style={{ borderRadius: 99, border: `1px solid ${on ? t.accent : t.line}`, background: on ? t.accentSoft : "transparent", color: on ? t.accent : t.ink2, font: "inherit", fontSize: 11, fontWeight: 650, padding: "4px 8px", cursor: "pointer" }}>
+                  {n}%
+                </button>
+              );
+            })}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setUpgraded(true)}
+          style={{
+            marginTop: 14,
+            width: "100%",
+            border: 0,
+            borderRadius: 10,
+            padding: "11px 12px",
+            background: t.accent,
+            color: onInk,
+            font: "inherit",
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            boxShadow: `0 10px 24px -12px hsl(${accent.h} ${accent.s * 100}% 48% / 0.8)`,
+          }}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={onInk} strokeWidth="2.4" aria-hidden><path d="M13 3 5 14h7l-1 7 8-11h-7l1-7z" /></svg>
+          {upgraded ? "Pro is ready · 50,000 API calls" : "Upgrade to Pro · 50,000 API calls"}
+        </button>
+
+        <div style={{ marginTop: 14 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5, color: t.muted }}>
+            <span>Try usage</span>
+            <span style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ink2 }}>{used.toLocaleString()}</span>
           </div>
-
-          {!upgraded && (
-            <div style={{ display: "flex", gap: 7, marginTop: 12 }}>
-              <button
-                onClick={() => setUpgraded(true)}
-                style={{ flex: 1, height: 30, border: 0, borderRadius: 8, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
-              >
-                Upgrade to Scale · 200k
-              </button>
-              <button style={{ height: 30, padding: "0 12px", borderRadius: 8, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, fontSize: 11, fontFamily: "inherit", cursor: "pointer" }}>
-                Usage
-              </button>
+          <div
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              const r = e.currentTarget.getBoundingClientRect();
+              setFromPointer(e.clientX, r.width, r.left);
+            }}
+            onPointerMove={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const r = e.currentTarget.getBoundingClientRect();
+              setFromPointer(e.clientX, r.width, r.left);
+            }}
+            style={{ position: "relative", height: 22, marginTop: 6, cursor: "pointer" }}
+          >
+            <div style={{ position: "absolute", left: 0, right: 0, top: 8, height: 6, borderRadius: 99, background: t.sunken }}>
+              <div aria-hidden style={{ position: "absolute", inset: 0, borderRadius: 99, backgroundImage: `repeating-linear-gradient(90deg, ${t.lineStrong} 0 1px, transparent 1px 5px)` }} />
+              <div style={{ width: `${pct}%`, height: "100%", borderRadius: 99, background: t.accent }} />
             </div>
-          )}
+            <div style={{ position: "absolute", top: 4, left: `calc(${pct}% - 7px)`, width: 14, height: 14, borderRadius: 99, background: "#fff", boxShadow: "0 1px 4px rgba(0,0,0,.45)" }} />
+          </div>
         </div>
-      ) : (
-        <div style={{ padding: "10px 0", textAlign: "center", fontSize: 11, color: t.muted, fontFamily: MONO }}>
-          warning dismissed ·{" "}
-          <button onClick={() => setDismissed(false)} style={{ border: 0, background: "transparent", color: t.accent, cursor: "pointer", font: "inherit" }}>
-            show
-          </button>
-        </div>
-      )}
-
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Simulate</span>
-        <input
-          type="range"
-          min={20000}
-          max={limit}
-          step={500}
-          value={Math.min(used, limit)}
-          aria-label="Simulated API call usage"
-          onChange={(e) => setUsed(Number(e.target.value))}
-          style={{ flex: 1, accentColor: t.accent, margin: 0 }}
-        />
       </div>
     </div>
   );

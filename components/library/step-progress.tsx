@@ -5,125 +5,272 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Task = { id: string; label: string; done: boolean };
+type Step = { id: string; name: string; tasks: Task[] };
+
+const INITIAL: Step[] = [
+  {
+    id: "account",
+    name: "Account",
+    tasks: [
+      { id: "email", label: "Verify your email", done: true },
+      { id: "password", label: "Set a password", done: true },
+    ],
   },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+  {
+    id: "workspace",
+    name: "Workspace",
+    tasks: [
+      { id: "name", label: "Name the workspace", done: true },
+      { id: "region", label: "Pick a region", done: false },
+      { id: "logo", label: "Upload a logo", done: false },
+    ],
   },
-};
-
-const MONO = "ui-monospace, monospace";
-
-type Step = { title: string; desc: string; meta: string };
-
-const STEPS: Step[] = [
-  { title: "Order placed", desc: "Payment confirmed for order #48213.", meta: "Nov 26 · 9:14 AM" },
-  { title: "Packed", desc: "Two items packed at Cebu warehouse.", meta: "Nov 26 · 4:40 PM" },
-  { title: "In transit", desc: "Handed to courier, now in Davao hub.", meta: "Nov 28 · 7:05 AM" },
-  { title: "Out for delivery", desc: "Rider assigned, ETA before 5 PM.", meta: "Est. Nov 29" },
-  { title: "Delivered", desc: "Signature on receipt.", meta: "Pending" },
+  {
+    id: "data",
+    name: "Data",
+    tasks: [
+      { id: "import", label: "Import a sample", done: false },
+      { id: "source", label: "Connect a source", done: false },
+    ],
+  },
+  {
+    id: "invite",
+    name: "Invite",
+    tasks: [{ id: "teammate", label: "Invite a teammate", done: false }],
+  },
 ];
 
-export default function StepProgress({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [current, setCurrent] = useState(3);
-  const last = STEPS.length - 1;
+export default function StepProgress({
+  theme = "dark",
+  accent = { h: 344, s: 0.72, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [steps, setSteps] = useState<Step[]>(INITIAL);
+  const [index, setIndex] = useState(1);
+  const current = steps[index];
+  const tasks = steps.flatMap((s) => s.tasks);
+  const done = tasks.filter((task) => task.done).length;
+  const pct = Math.round((done / (tasks.length || 1)) * 100);
+  const left = current.tasks.filter((task) => !task.done).length;
+  const inkOn = t.dark ? "#141414" : "#ffffff";
+
+  const toggle = (taskId: string) => {
+    setSteps((prev) => prev.map((s, i) => i !== index ? s : {
+      ...s,
+      tasks: s.tasks.map((task) => task.id === taskId ? { ...task, done: !task.done } : task),
+    }));
+  };
 
   return (
     <div
       style={{
-        width: 320,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            Shipment
-          </div>
-          <div style={{ fontSize: 13, fontWeight: 600, marginTop: 2, fontFamily: MONO }}>GT-4821-PH</div>
-        </div>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-          step {current + 1}/{STEPS.length}
+      {t.dark && (
+        <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 70% at 50% 120%, ${t.accent}22, transparent 55%)`, pointerEvents: "none" }} />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+          <rect x="3" y="3" width="7" height="7" rx="1.4" />
+          <rect x="14" y="3" width="7" height="7" rx="1.4" />
+          <rect x="3" y="14" width="7" height="7" rx="1.4" />
+          <rect x="14" y="14" width="7" height="7" rx="1.4" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Setup</span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+          {done} OF {tasks.length} TASKS
         </span>
       </div>
 
-      <div style={{ marginTop: 16 }}>
-        {STEPS.map((s, i) => {
-          const done = i < current;
-          const now = i === current;
+      <div style={{ position: "relative", marginTop: 12, display: "flex", alignItems: "baseline", gap: 8 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{pct}%</span>
+        <span style={{ fontSize: 13, color: t.ink2 }}>complete</span>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", alignItems: "flex-start", marginTop: 16 }}>
+        {steps.map((step, i) => {
+          const complete = step.tasks.every((task) => task.done);
+          const here = i === index;
           return (
-            <button
-              key={s.title}
-              aria-label={`Go to step ${i + 1}: ${s.title}`}
-              onClick={() => setCurrent(i)}
-              style={{
-                display: "flex",
-                gap: 12,
-                width: "100%",
-                textAlign: "left",
-                background: "none",
-                border: "none",
-                padding: 0,
-                cursor: "pointer",
-                fontFamily: "inherit",
-                color: "inherit",
-              }}
-            >
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 22 }}>
+            <div key={step.id} style={{ display: "flex", alignItems: "flex-start", flex: i === steps.length - 1 ? "0 0 auto" : 1 }}>
+              <button
+                type="button"
+                onClick={() => setIndex(i)}
+                style={{ width: 58, border: 0, background: "transparent", color: "inherit", font: "inherit", cursor: "pointer", padding: 0 }}
+              >
                 <span
                   style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: 999,
+                    width: 26,
+                    height: 26,
+                    margin: "0 auto",
+                    borderRadius: 99,
                     display: "grid",
                     placeItems: "center",
-                    flexShrink: 0,
-                    background: done ? t.ok : now ? t.accent : t.bg,
-                    border: `2px solid ${done ? t.ok : now ? t.accent : t.line}`,
-                    boxShadow: now ? `0 0 0 4px ${t.panel}` : "none",
-                    color: "#fff",
-                    fontSize: 10,
+                    background: complete || here ? t.accent : "transparent",
+                    border: complete || here ? "none" : `1.5px solid ${t.muted}`,
+                    color: complete || here ? inkOn : t.muted,
+                    boxShadow: here ? t.accentGlow : "none",
                     fontFamily: MONO,
-                    transition: "all 0.2s ease",
+                    fontSize: 11,
+                    fontWeight: 700,
                   }}
                 >
-                  {done ? (
-                    <svg width="11" height="11" viewBox="0 0 11 11">
-                      <path d="M2.4 5.7 L4.6 7.8 L8.6 3.4" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                  {complete ? (
+                    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+                      <path d="M2.2 6.2 4.8 8.7 9.8 3.4" fill="none" stroke={inkOn} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
-                  ) : now ? (
-                    <span style={{ width: 6, height: 6, borderRadius: 999, background: "#fff" }} />
-                  ) : (
-                    <span style={{ color: t.muted }}>{i + 1}</span>
-                  )}
+                  ) : i + 1}
                 </span>
-                {i < last && (
-                  <span style={{ width: 2, flex: 1, minHeight: 26, margin: "2px 0", borderRadius: 1, background: done ? t.ok : t.line }} />
-                )}
-              </div>
-              <div style={{ paddingBottom: i < last ? 14 : 0, flex: 1, minWidth: 0, opacity: !done && !now ? 0.55 : 1 }}>
-                <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                  <span style={{ fontSize: 12.5, fontWeight: now ? 600 : 500, color: now ? t.accent : t.ink }}>{s.title}</span>
-                  <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted, whiteSpace: "nowrap" }}>{s.meta}</span>
-                </div>
-                {(now || done) && <div style={{ fontSize: 11, color: t.muted, marginTop: 2, lineHeight: 1.4 }}>{s.desc}</div>}
-              </div>
-            </button>
+                <span style={{ display: "block", marginTop: 6, fontSize: 10, fontWeight: here ? 650 : 500, color: here ? t.ink : t.muted }}>{step.name}</span>
+              </button>
+              {i < steps.length - 1 && (
+                <span
+                  style={{
+                    flex: 1,
+                    marginTop: 12,
+                    borderTop: complete ? `2px solid ${t.accent}` : `2px dotted ${t.muted}`,
+                    opacity: complete ? 1 : 0.75,
+                  }}
+                />
+              )}
+            </div>
           );
         })}
+      </div>
+
+      <div style={{ position: "relative", marginTop: 16, padding: 12, borderRadius: 12, background: t.sunken, border: `1px solid ${t.line}` }}>
+        <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.1em", color: t.muted }}>
+          STEP {index + 1} OF {steps.length} · {current.name.toUpperCase()}
+        </div>
+        <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 2 }}>
+          {current.tasks.map((task) => (
+            <button
+              key={task.id}
+              type="button"
+              onClick={() => toggle(task.id)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                border: 0,
+                background: "transparent",
+                color: task.done ? t.ink : t.ink2,
+                font: "inherit",
+                fontSize: 13,
+                textAlign: "left",
+                padding: "7px 2px",
+                cursor: "pointer",
+              }}
+            >
+              <span
+                style={{
+                  width: 16,
+                  height: 16,
+                  borderRadius: 4,
+                  flex: "0 0 auto",
+                  display: "grid",
+                  placeItems: "center",
+                  background: task.done ? t.accent : "transparent",
+                  border: task.done ? "none" : `1.5px solid ${t.muted}`,
+                  boxShadow: task.done ? t.accentGlow : "none",
+                }}
+              >
+                {task.done && (
+                  <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden>
+                    <path d="M2.2 6.2 4.8 8.7 9.8 3.4" fill="none" stroke={inkOn} strokeWidth="1.8" strokeLinecap="round" />
+                  </svg>
+                )}
+              </span>
+              {task.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ position: "relative", display: "flex", gap: 8, marginTop: 12 }}>
+        <button
+          type="button"
+          aria-label="Previous step"
+          disabled={index === 0}
+          onClick={() => setIndex((v) => Math.max(0, v - 1))}
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 8,
+            border: `1px solid ${t.line}`,
+            background: t.raised,
+            color: t.ink,
+            cursor: index === 0 ? "default" : "pointer",
+            opacity: index === 0 ? 0.4 : 1,
+          }}
+        >
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+            <path d="M9 2.5 4.5 7 9 11.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          onClick={() => { if (left === 0 && index < steps.length - 1) setIndex(index + 1); }}
+          style={{
+            flex: 1,
+            height: 36,
+            borderRadius: 8,
+            border: `1px solid ${left === 0 ? t.accent : t.line}`,
+            background: left === 0 ? t.accent : t.raised,
+            color: left === 0 ? inkOn : t.ink2,
+            font: "inherit",
+            fontSize: 12.5,
+            cursor: left === 0 && index < steps.length - 1 ? "pointer" : "default",
+          }}
+        >
+          {left === 0 ? (index < steps.length - 1 ? "Continue" : "All done") : `${left} left in this step`}
+        </button>
       </div>
     </div>
   );

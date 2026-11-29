@@ -3,190 +3,292 @@
 // Friend Requests — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/friend-requests.tsx and render <FriendRequests />.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-type Req = { id: number; name: string; handle: string; mutual: number; hue: number };
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    A,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+type T = ReturnType<typeof kit>;
 
-const INITIAL: Req[] = [
-  { id: 1, name: "Leah Fernandez", handle: "@leahf", mutual: 12, hue: 226 },
-  { id: 2, name: "Diego Santos", handle: "@dsantos", mutual: 4, hue: 152 },
-  { id: 3, name: "Amara Bello", handle: "@amara", mutual: 27, hue: 38 },
-];
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-const initials = (n: string) =>
-  n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
-
-export default function FriendRequests({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [reqs, setReqs] = useState(INITIAL);
-  const [resolved, setResolved] = useState<Record<number, "accepted" | "declined">>({});
-
+function Card({ t, children }: { t: T; children: ReactNode }) {
   return (
     <div
       style={{
-        width: 340,
+        width: 352,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Friend requests</div>
-        <span
+      {t.dark && (
+        <div
+          aria-hidden
           style={{
-            fontSize: 9,
-            fontFamily: "ui-monospace, monospace",
-            background: t.accent,
-            color: "#fff",
-            borderRadius: 999,
-            padding: "1px 6px",
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 80% at 50% -20%, ${t.A(66)}14, transparent 60%)`,
+            pointerEvents: "none",
           }}
-        >
-          {reqs.length}
+        />
+      )}
+      <div style={{ position: "relative" }}>{children}</div>
+    </div>
+  );
+}
+
+function Head({ t, title, icon }: { t: T; title: string; icon: ReactNode }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        {icon}
+      </svg>
+      <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>{title}</span>
+    </div>
+  );
+}
+
+function Av({ t, ini, hue, size = 34 }: { t: T; ini: string; hue: number; size?: number }) {
+  return (
+    <div
+      style={{
+        width: size,
+        height: size,
+        borderRadius: "50%",
+        background: `hsl(${hue} ${t.dark ? 58 : 52}% ${t.dark ? 64 : 52}%)`,
+        color: t.dark ? "#0a0a0a" : "#fff",
+        display: "grid",
+        placeItems: "center",
+        fontSize: size * 0.34,
+        fontWeight: 650,
+        flexShrink: 0,
+      }}
+    >
+      {ini}
+    </div>
+  );
+}
+
+type Person = { id: number; name: string; mutual: number; off: number };
+
+const REQUESTS: Person[] = [
+  { id: 1, name: "Aria Lopez", mutual: 12, off: 0 },
+  { id: 2, name: "Jonah Kim", mutual: 4, off: 8 },
+  { id: 3, name: "Zara Patel", mutual: 21, off: 16 },
+];
+const SUGGESTED: Person[] = [
+  { id: 11, name: "Tomas Reyes", mutual: 9, off: 22 },
+  { id: 12, name: "Priya Nair", mutual: 6, off: 12 },
+  { id: 13, name: "Kenji Mori", mutual: 15, off: 4 },
+];
+
+const ini = (n: string) =>
+  n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+
+export default function FriendRequests({
+  theme = "dark",
+  accent = { h: 343, s: 0.73, v: 1.0 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [tab, setTab] = useState<"requests" | "suggested">("requests");
+  const [state, setState] = useState<Record<number, "accepted" | "declined" | "sent">>({});
+
+  const list = (tab === "requests" ? REQUESTS : SUGGESTED).filter((p) => state[p.id] !== "declined");
+  const waiting = REQUESTS.filter((p) => !state[p.id]).length;
+
+  const mark = (id: number, v: "accepted" | "declined" | "sent") =>
+    setState((s) => ({ ...s, [id]: v }));
+
+  return (
+    <Card t={t}>
+      <Head
+        t={t}
+        title="Friends"
+        icon={
+          <>
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6" />
+            <path d="M18 8v6M15 11h6" />
+          </>
+        }
+      />
+
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 14 }}>
+        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
+          {waiting}
         </span>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-          pending
-        </span>
+        <span style={{ fontSize: 11, color: t.ink2 }}>requests waiting</span>
       </div>
 
-      <div style={{ marginTop: 11, display: "grid", gap: 7 }}>
-        {reqs.length === 0 && (
-          <div style={{ padding: "24px 0", textAlign: "center", fontSize: 11, color: t.muted }}>
-            You&apos;re all caught up.
-            <button
-              onClick={() => {
-                setReqs(INITIAL);
-                setResolved({});
-              }}
-              style={{
-                display: "block",
-                margin: "8px auto 0",
-                border: `1px solid ${t.line}`,
-                background: "transparent",
-                color: t.ink2,
-                borderRadius: 5,
-                padding: "2px 8px",
-                fontSize: 9.5,
-                fontFamily: "ui-monospace, monospace",
-                cursor: "pointer",
-              }}
-            >
-              reset
-            </button>
+      <div
+        style={{
+          display: "flex",
+          gap: 1,
+          padding: 2,
+          borderRadius: 7,
+          marginTop: 12,
+          background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+          border: `1px solid ${t.line}`,
+        }}
+      >
+        {(["requests", "suggested"] as const).map((k) => (
+          <button
+            key={k}
+            onClick={() => setTab(k)}
+            aria-pressed={tab === k}
+            style={{
+              flex: 1,
+              border: 0,
+              borderRadius: 5,
+              padding: "5px 8px",
+              font: "inherit",
+              fontSize: 9.5,
+              cursor: "pointer",
+              display: "inline-flex",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: 6,
+              background: tab === k ? t.raised : "transparent",
+              color: tab === k ? t.ink : t.muted,
+              boxShadow: tab === k ? `0 1px 0 ${t.lineStrong}` : "none",
+            }}
+          >
+            {k === "requests" ? "Requests" : "Suggested"}
+            {k === "requests" && waiting > 0 && (
+              <span
+                style={{
+                  background: t.accent,
+                  color: t.dark ? "#0a0a0a" : "#fff",
+                  borderRadius: 4,
+                  padding: "0 4px",
+                  fontSize: 8.5,
+                  fontWeight: 700,
+                  fontFamily: MONO,
+                }}
+              >
+                {waiting}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      <div style={{ marginTop: 6 }}>
+        {list.length === 0 && (
+          <div style={{ padding: "26px 0", textAlign: "center", fontSize: 11, color: t.muted }}>
+            You are all caught up.
           </div>
         )}
-
-        {reqs.map((r) => {
-          const state = resolved[r.id];
+        {list.map((p, i) => {
+          const s = state[p.id];
           return (
             <div
-              key={r.id}
+              key={p.id}
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 9,
-                padding: "8px 9px",
-                border: `1px solid ${t.line}`,
-                borderRadius: 9,
-                background: state ? t.panel : t.bg,
-                opacity: state === "declined" ? 0.55 : 1,
-                transition: "opacity 0.2s ease, background 0.2s ease",
+                gap: 10,
+                padding: "9px 0",
+                borderTop: i === 0 ? "none" : `1px solid ${t.line}`,
               }}
             >
-              <div
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 999,
-                  background: `hsl(${r.hue} 50% 50%)`,
-                  color: "#fff",
-                  display: "grid",
-                  placeItems: "center",
-                  fontSize: 10,
-                  fontWeight: 700,
-                  flexShrink: 0,
-                }}
-              >
-                {initials(r.name)}
+              <Av t={t} ini={ini(p.name)} hue={accent.h + p.off} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 11.5, fontWeight: 600 }}>{p.name}</div>
+                <div style={{ fontSize: 9.5, color: t.muted, marginTop: 1 }}>{p.mutual} mutual friends</div>
               </div>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontSize: 11.5, color: t.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                  {r.name}
-                </div>
-                <div style={{ fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
-                  {r.handle} · {r.mutual} mutual
-                </div>
-              </div>
-
-              {state ? (
-                <span
-                  style={{
-                    fontSize: 9.5,
-                    fontFamily: "ui-monospace, monospace",
-                    color: state === "accepted" ? t.ok : t.muted,
-                    border: `1px solid ${state === "accepted" ? `${t.ok}55` : t.line}`,
-                    borderRadius: 4,
-                    padding: "2px 6px",
-                  }}
-                >
-                  {state === "accepted" ? "✓ accepted" : "declined"}
+              {s === "accepted" || s === "sent" ? (
+                <span style={{ fontSize: 9.5, fontFamily: MONO, color: s === "accepted" ? t.ok : t.muted, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  {s === "accepted" && (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                      <path d="M5 12l5 5 9-10" />
+                    </svg>
+                  )}
+                  {s === "accepted" ? "Friends" : "Sent"}
                 </span>
               ) : (
-                <div style={{ display: "flex", gap: 4 }}>
+                <>
+                  {tab === "requests" && (
+                    <button
+                      onClick={() => mark(p.id, "declined")}
+                      aria-label={`Decline ${p.name}`}
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: 7,
+                        border: `1px solid ${t.line}`,
+                        background: t.raised,
+                        color: t.ink2,
+                        cursor: "pointer",
+                        display: "grid",
+                        placeItems: "center",
+                        padding: 0,
+                      }}
+                    >
+                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+                        <path d="M6 6l12 12M18 6L6 18" />
+                      </svg>
+                    </button>
+                  )}
                   <button
-                    onClick={() => setResolved((p) => ({ ...p, [r.id]: "accepted" }))}
+                    onClick={() => mark(p.id, tab === "requests" ? "accepted" : "sent")}
                     style={{
                       border: 0,
-                      background: t.ink,
-                      color: t.bg,
-                      borderRadius: 5,
-                      padding: "4px 8px",
-                      fontSize: 9.5,
-                      fontWeight: 550,
+                      borderRadius: 8,
+                      padding: "6px 12px",
                       font: "inherit",
+                      fontSize: 10.5,
+                      fontWeight: 600,
                       cursor: "pointer",
+                      background: t.accent,
+                      color: t.dark ? "#0a0a0a" : "#fff",
+                      boxShadow: t.accentGlow,
                     }}
                   >
-                    Accept
+                    {tab === "requests" ? "Accept" : "Add"}
                   </button>
-                  <button
-                    onClick={() => setResolved((p) => ({ ...p, [r.id]: "declined" }))}
-                    style={{
-                      border: `1px solid ${t.line}`,
-                      background: "transparent",
-                      color: t.muted,
-                      borderRadius: 5,
-                      padding: "4px 7px",
-                      fontSize: 9.5,
-                      font: "inherit",
-                      cursor: "pointer",
-                    }}
-                  >
-                    ✕
-                  </button>
-                </div>
+                </>
               )}
             </div>
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }

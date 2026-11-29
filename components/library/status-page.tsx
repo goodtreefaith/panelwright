@@ -3,58 +3,65 @@
 // Status Page — single file, no dependencies besides React 18+.
 // Copy this file into your app as components/status-page.tsx and render <StatusPage />.
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-type Day = 0 | 1 | 2; // 0 operational, 1 degraded, 2 outage
-type Service = { name: string; note: string; seed: number; incidents: Record<number, Day> };
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+const DAYS = 90;
+const END = Date.UTC(2026, 10, 29);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-const SERVICES: Service[] = [
-  { name: "API", note: "api.northwind.io", seed: 3, incidents: { 14: 1, 41: 2, 72: 1 } },
-  { name: "Web app", note: "app.northwind.io", seed: 7, incidents: { 33: 1, 88: 1 } },
-  { name: "Dashboard", note: "dash.northwind.io", seed: 11, incidents: { 5: 1, 58: 2, 89: 1 } },
+type Svc = { name: string; uptime: string; state: "up" | "degraded"; marks: number[] };
+
+const SERVICES: Svc[] = [
+  { name: "API", uptime: "99.98%", state: "up", marks: [48] },
+  { name: "Dashboard", uptime: "99.89%", state: "up", marks: [18, 19, 61] },
+  { name: "Webhooks", uptime: "99.81%", state: "degraded", marks: [12, 28, 55, 70, 78, 82, 84, 85, 86, 88] },
+  { name: "AI summaries", uptime: "99.96%", state: "up", marks: [33, 34] },
 ];
 
-const DAYS = 90;
+function dayLabel(index: number) {
+  const d = new Date(END - (DAYS - 1 - index) * 86400000);
+  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
+}
 
-export default function StatusPage({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
+export default function StatusPage({
+  theme = "dark",
+  accent = { h: 40, s: 0.75, v: 0.92 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
   const [hover, setHover] = useState<{ s: number; d: number } | null>(null);
-
-  const series = useMemo(
-    () =>
-      SERVICES.map((svc) =>
-        Array.from({ length: DAYS }, (_, i): Day => svc.incidents[i] ?? 0),
-      ),
-    [],
-  );
-
-  const colorFor = (d: Day) => (d === 0 ? t.ok : d === 1 ? t.warn : t.bad);
-  const uptime = (s: number) => {
-    const bad = series[s].reduce<number>((a, d) => a + (d === 2 ? 0.6 : d === 1 ? 0.12 : 0), 0);
-    return (100 - (bad / DAYS) * 100).toFixed(2);
-  };
-  const labelFor = (d: Day) => (d === 0 ? "No incidents" : d === 1 ? "Degraded performance" : "Partial outage");
-  const dateFor = (idx: number) => {
-    const dt = new Date(2025, 2, 20);
-    dt.setDate(dt.getDate() - (DAYS - 1 - idx));
-    return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-  };
+  const [email, setEmail] = useState("");
+  const [subscribed, setSubscribed] = useState(false);
+  const wash = `hsl(${accent.h} ${accent.s * 100}% ${t.dark ? 66 : 46}% / 0.08)`;
+  const onInk = t.dark ? "#141414" : "#ffffff";
 
   return (
     <div
@@ -62,82 +69,141 @@ export default function StatusPage({ theme = "light" }: { theme?: "light" | "dar
         width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 9,
-          padding: "10px 12px",
-          borderRadius: 10,
-          background: `${t.ok}14`,
-          border: `1px solid ${t.ok}40`,
-        }}
-      >
-        <span style={{ width: 8, height: 8, borderRadius: 999, background: t.ok, boxShadow: `0 0 0 3px ${t.ok}30` }} />
-        <div style={{ fontSize: 12.5, fontWeight: 600, color: t.ink }}>All systems operational</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted }}>updated 42s ago</span>
-      </div>
+      {t.dark && <div aria-hidden style={{ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(120% 50% at 50% -10%, ${wash}, transparent 55%)` }} />}
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" strokeLinejoin="round" aria-hidden>
+            <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 4.6-7 9-7 9z" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>System status</span>
+          <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>UPDATED JUST NOW</span>
+        </div>
 
-      <div style={{ marginTop: 14, display: "grid", gap: 14 }}>
-        {SERVICES.map((svc, s) => {
-          const h = hover && hover.s === s ? hover.d : null;
-          return (
-            <div key={svc.name}>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 7 }}>
-                <span style={{ fontSize: 12, fontWeight: 600 }}>{svc.name}</span>
-                <span style={{ fontSize: 9.5, fontFamily: MONO, color: t.muted }}>{svc.note}</span>
-                <span style={{ marginLeft: "auto", fontSize: 10.5, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ink2 }}>
-                  {uptime(s)}%
-                </span>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
+          <span style={{ fontSize: 32, fontWeight: 680, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>99.90%</span>
+          <span style={{ fontSize: 12.5, color: t.ink2 }}>uptime, last 90 days</span>
+        </div>
+
+        <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 8, borderRadius: 8, padding: "7px 10px", background: `${t.warn}18`, border: `1px solid ${t.warn}55`, color: t.warn }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+            <path d="M12 3 2 20h20z" />
+            <path d="M12 10v4M12 17h.01" />
+          </svg>
+          <span style={{ fontSize: 12, fontWeight: 650 }}>Degraded: Webhooks</span>
+        </div>
+
+        <div style={{ display: "grid", gap: 14, marginTop: 16 }}>
+          {SERVICES.map((svc, s) => {
+            const hot = hover && hover.s === s ? hover.d : null;
+            const degraded = svc.state === "degraded";
+            return (
+              <div key={svc.name}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ fontSize: 12.5, fontWeight: 650 }}>{svc.name}</span>
+                  <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 5, fontSize: 11, color: degraded ? t.warn : t.ok }}>
+                    <span style={{ width: 6, height: 6, borderRadius: 99, background: degraded ? t.warn : t.ok }} />
+                    {degraded ? "Degraded" : "Operational"}
+                  </span>
+                </div>
+                <div style={{ display: "flex", gap: 1.5, height: 22, marginTop: 6 }} onMouseLeave={() => setHover(null)}>
+                  {Array.from({ length: DAYS }, (_, i) => {
+                    const bad = svc.marks.includes(i);
+                    const on = hot === i;
+                    return (
+                      <div
+                        key={i}
+                        onMouseEnter={() => setHover({ s, d: i })}
+                        style={{
+                          flex: 1,
+                          borderRadius: 1,
+                          background: bad ? t.warn : t.ok,
+                          opacity: hot === null || on ? 1 : 0.45,
+                          transform: on ? "scaleY(1.15)" : "none",
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+                  <span>90 days ago</span>
+                  <span style={{ color: t.ink2 }}>
+                    {hot === null ? `${svc.uptime} uptime` : `${dayLabel(hot)} · ${svc.marks.includes(hot) ? "Degraded" : "Operational"}`}
+                  </span>
+                  <span>Today</span>
+                </div>
               </div>
-              <div style={{ display: "flex", gap: 1.5, marginTop: 7, height: 26 }} onMouseLeave={() => setHover(null)}>
-                {series[s].map((d, i) => (
-                  <div
-                    key={i}
-                    onMouseEnter={() => setHover({ s, d: i })}
-                    style={{
-                      flex: 1,
-                      borderRadius: 1.5,
-                      background: colorFor(d),
-                      opacity: h === null || h === i ? 1 : 0.55,
-                      transform: h === i ? "scaleY(1.12)" : "none",
-                      transition: "opacity 0.12s ease, transform 0.12s ease",
-                    }}
-                  />
-                ))}
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 9.5, fontFamily: MONO, color: t.muted, minHeight: 13 }}>
-                {h === null ? (
-                  <>
-                    <span>90 days ago</span>
-                    <span>today</span>
-                  </>
-                ) : (
-                  <>
-                    <span>{dateFor(h)}</span>
-                    <span style={{ color: colorFor(series[s][h]) }}>{labelFor(series[s][h])}</span>
-                  </>
-                )}
-              </div>
+            );
+          })}
+        </div>
+
+        <div style={{ marginTop: 16, paddingTop: 12, borderTop: `1px solid ${t.line}` }}>
+          <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>PAST INCIDENTS</div>
+          <div style={{ marginTop: 8, padding: 10, borderRadius: 12, background: t.dark ? "rgba(255,255,255,0.03)" : t.sunken, border: `1px solid ${t.line}` }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontFamily: MONO, fontSize: 10, color: t.muted }}>Nov 21</span>
+              <span style={{ fontSize: 12.5, fontWeight: 650 }}>Webhook delivery delays</span>
+              <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 4, borderRadius: 99, border: `1px solid ${t.warn}55`, color: t.warn, fontSize: 10, padding: "2px 7px" }}>
+                <span style={{ width: 5, height: 5, borderRadius: 99, background: t.warn }} />
+                Monitoring
+              </span>
             </div>
-          );
-        })}
-      </div>
+            <p style={{ margin: "6px 0 0", fontSize: 11.5, lineHeight: 1.45, color: t.ink2 }}>
+              Deliveries to some EU endpoints are delayed by up to 4 minutes. A fix is deployed and we are watching the queue.
+            </p>
+          </div>
+        </div>
 
-      <div style={{ display: "flex", gap: 12, marginTop: 14, paddingTop: 11, borderTop: `1px solid ${t.line}` }}>
-        {([["Operational", t.ok], ["Degraded", t.warn], ["Outage", t.bad]] as [string, string][]).map(([label, c]) => (
-          <span key={label} style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 9.5, color: t.muted, fontFamily: MONO }}>
-            <span style={{ width: 7, height: 7, borderRadius: 2, background: c }} />
-            {label}
-          </span>
-        ))}
+        <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${t.line}` }}>
+          <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: "0.12em", color: t.muted }}>EMAIL UPDATES</div>
+          {subscribed ? (
+            <div style={{ marginTop: 8, fontSize: 12, color: t.ink2 }}>You&apos;re on the list. We&apos;ll write when status changes.</div>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (email.includes("@")) setSubscribed(true);
+              }}
+              style={{ display: "flex", gap: 6, marginTop: 8 }}
+            >
+              <input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                type="email"
+                required
+                placeholder="ada@northwind.io"
+                aria-label="Email"
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  background: t.sunken,
+                  border: `1px solid ${t.line}`,
+                  borderRadius: 8,
+                  color: t.ink,
+                  font: "inherit",
+                  fontSize: 12,
+                  padding: "8px 10px",
+                  outline: "none",
+                  boxSizing: "border-box",
+                }}
+              />
+              <button type="submit" style={{ border: 0, borderRadius: 8, background: t.accent, color: onInk, font: "inherit", fontSize: 12, fontWeight: 680, padding: "8px 10px", cursor: "pointer" }}>
+                Subscribe
+              </button>
+            </form>
+          )}
+        </div>
       </div>
     </div>
   );

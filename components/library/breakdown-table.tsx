@@ -5,181 +5,321 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
+type Accent = { h: number; s: number; v: number };
+
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
+
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+
+type Place = {
+  id: string;
+  code?: string;
+  name: string;
+  sessions: number;
+  conv: number;
+  revenue: number;
+  trend: number[];
+  down?: boolean;
+  children?: Place[];
 };
 
-const MONO = "ui-monospace, monospace";
-
-type Row = { segment: string; sessions: number; conv: number; revenue: number };
-type Key = "sessions" | "conv" | "revenue";
-
-const ROWS: Row[] = [
-  { segment: "Organic search", sessions: 14260, conv: 3.8, revenue: 48200 },
-  { segment: "Direct", sessions: 18420, conv: 2.9, revenue: 41700 },
-  { segment: "Paid search", sessions: 6120, conv: 4.6, revenue: 36900 },
-  { segment: "Email", sessions: 3340, conv: 6.2, revenue: 24300 },
-  { segment: "Referral", sessions: 6840, conv: 2.1, revenue: 11800 },
-  { segment: "Social", sessions: 4310, conv: 1.4, revenue: 5200 },
+const PLACES: Place[] = [
+  {
+    id: "us",
+    code: "US",
+    name: "United States",
+    sessions: 48200,
+    conv: 3.4,
+    revenue: 62400,
+    trend: [3, 4, 3, 5, 4, 6, 7],
+    children: [
+      { id: "ny", name: "New York", sessions: 12100, conv: 3.9, revenue: 18300, trend: [2, 3, 3, 4, 5, 4, 6] },
+      { id: "sf", name: "San Francisco", sessions: 9800, conv: 4.6, revenue: 17100, trend: [3, 3, 4, 4, 5, 6, 6] },
+      { id: "atx", name: "Austin", sessions: 6400, conv: 2.8, revenue: 6200, trend: [4, 3, 4, 3, 3, 4, 4] },
+    ],
+  },
+  {
+    id: "de",
+    code: "DE",
+    name: "Germany",
+    sessions: 21400,
+    conv: 2.9,
+    revenue: 21800,
+    trend: [2, 3, 2, 4, 3, 4, 5],
+    children: [
+      { id: "ber", name: "Berlin", sessions: 9800, conv: 3.1, revenue: 10400, trend: [2, 3, 3, 4, 4, 5, 5] },
+      { id: "muc", name: "Munich", sessions: 6200, conv: 2.6, revenue: 6900, trend: [3, 3, 2, 3, 4, 3, 4] },
+    ],
+  },
+  {
+    id: "gb",
+    code: "GB",
+    name: "United Kingdom",
+    sessions: 18700,
+    conv: 3.1,
+    revenue: 20600,
+    trend: [6, 5, 6, 4, 5, 3, 2],
+    down: true,
+    children: [
+      { id: "lon", name: "London", sessions: 12100, conv: 3.4, revenue: 14200, trend: [5, 5, 4, 4, 3, 3, 2], down: true },
+      { id: "man", name: "Manchester", sessions: 3400, conv: 2.4, revenue: 2800, trend: [4, 4, 3, 3, 3, 2, 2], down: true },
+    ],
+  },
+  {
+    id: "jp",
+    code: "JP",
+    name: "Japan",
+    sessions: 9600,
+    conv: 2.2,
+    revenue: 8100,
+    trend: [2, 2, 3, 3, 4, 4, 5],
+    children: [
+      { id: "tyo", name: "Tokyo", sessions: 7100, conv: 2.4, revenue: 6400, trend: [2, 3, 3, 4, 4, 5, 5] },
+      { id: "osa", name: "Osaka", sessions: 1800, conv: 1.6, revenue: 1100, trend: [2, 2, 2, 3, 3, 3, 4] },
+    ],
+  },
 ];
 
-export default function BreakdownTable({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [key, setKey] = useState<Key>("revenue");
-  const [dir, setDir] = useState<"desc" | "asc">("desc");
-  const [hover, setHover] = useState<string | null>(null);
+function compact(n: number) {
+  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+}
 
-  const rows = [...ROWS].sort((a, b) => (dir === "desc" ? b[key] - a[key] : a[key] - b[key]));
-  const totalSessions = ROWS.reduce((s, r) => s + r.sessions, 0);
-  const totalRevenue = ROWS.reduce((s, r) => s + r.revenue, 0);
-  const totalConv = ROWS.reduce((s, r) => s + r.sessions * r.conv, 0) / (totalSessions || 1);
-  const maxRev = Math.max(...ROWS.map((r) => r.revenue), 1);
+function Spark({ values, color }: { values: number[]; color: string }) {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const d = values
+    .map((v, i) => {
+      const x = (i / (values.length - 1 || 1)) * 32;
+      const y = 12 - ((v - min) / (max - min || 1)) * 10;
+      return `${i === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(" ");
+  return (
+    <svg width="32" height="14" viewBox="0 0 32 14" aria-hidden>
+      <path d={d} fill="none" stroke={color} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
-  const onSort = (k: Key) => {
-    if (k === key) setDir((d) => (d === "desc" ? "asc" : "desc"));
-    else {
-      setKey(k);
-      setDir("desc");
-    }
+export default function BreakdownTable({
+  theme = "dark",
+  accent = { h: 150, s: 0.64, v: 0.85 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [open, setOpen] = useState<Record<string, boolean>>({ us: true });
+  const [desc, setDesc] = useState(true);
+  const sessions = PLACES.reduce((a, p) => a + p.sessions, 0);
+  const revenue = PLACES.reduce((a, p) => a + p.revenue, 0);
+  const maxRev = Math.max(...PLACES.flatMap((p) => [p.revenue, ...(p.children ?? []).map((c) => c.revenue)]));
+  const anyOpen = PLACES.some((p) => open[p.id]);
+  const ordered = [...PLACES].sort((a, b) => (desc ? b.revenue - a.revenue : a.revenue - b.revenue));
+
+  const row = (place: Place, child: boolean) => {
+    const expanded = !child && !!open[place.id];
+    return (
+      <div key={place.id}>
+        <button
+          type="button"
+          onClick={() => {
+            if (child || !place.children) return;
+            setOpen((s) => ({ ...s, [place.id]: !s[place.id] }));
+          }}
+          style={{
+            width: "100%",
+            display: "grid",
+            gridTemplateColumns: "1fr 42px 34px 78px 34px",
+            gap: 4,
+            alignItems: "center",
+            padding: child ? "5px 4px 5px 16px" : "6px 4px",
+            border: 0,
+            borderRadius: 6,
+            background: child ? (t.dark ? "rgba(255,255,255,0.025)" : "rgba(0,0,0,0.025)") : "transparent",
+            color: t.ink,
+            font: "inherit",
+            cursor: child ? "default" : "pointer",
+            textAlign: "left",
+          }}
+        >
+          <span style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
+            {!child && (
+              <svg width="8" height="8" viewBox="0 0 12 12" style={{ transform: expanded ? "rotate(90deg)" : "none", flexShrink: 0 }} aria-hidden>
+                <path d="M4 2.5 8 6 4 9.5" fill="none" stroke={t.muted} strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            )}
+            {place.code && (
+              <span
+                style={{
+                  fontFamily: MONO,
+                  fontSize: 8,
+                  letterSpacing: "0.04em",
+                  color: t.accent,
+                  background: t.accentSoft,
+                  borderRadius: 3,
+                  padding: "1px 3px",
+                  flexShrink: 0,
+                }}
+              >
+                {place.code}
+              </span>
+            )}
+            <span style={{ fontSize: 11.5, fontWeight: child ? 450 : 560, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {place.name}
+            </span>
+          </span>
+          <span style={{ fontFamily: MONO, fontSize: 10, color: t.ink2, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+            {compact(place.sessions)}
+          </span>
+          <span style={{ fontFamily: MONO, fontSize: 10, color: t.ink2, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+            {place.conv.toFixed(1)}%
+          </span>
+          <span style={{ display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
+            <span style={{ width: 28, height: 4, borderRadius: 2, background: t.raised, overflow: "hidden" }}>
+              <span style={{ display: "block", height: "100%", width: `${(place.revenue / maxRev) * 100}%`, background: t.accent, opacity: child ? 0.55 : 1, boxShadow: child ? "none" : t.accentGlow }} />
+            </span>
+            <span style={{ fontFamily: MONO, fontSize: 10, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+              ${(place.revenue / 1000).toFixed(1)}k
+            </span>
+          </span>
+          <span style={{ display: "flex", justifyContent: "flex-end" }}>
+            <Spark values={place.trend} color={place.down ? t.bad : t.accent} />
+          </span>
+        </button>
+        {expanded && place.children?.map((c) => row(c, true))}
+      </div>
+    );
   };
-
-  const cols: { k: Key; label: string; width: number }[] = [
-    { k: "sessions", label: "Sessions", width: 62 },
-    { k: "conv", label: "Conv.", width: 46 },
-    { k: "revenue", label: "Revenue", width: 62 },
-  ];
 
   return (
     <div
       style={{
-        width: 372,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
-        padding: 16,
+        borderRadius: 20,
+        padding: 15,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12, fontWeight: 600 }}>Channel breakdown</div>
-        <div style={{ marginLeft: "auto", fontSize: 10, color: t.muted }}>Nov 1 – Nov 29</div>
-      </div>
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(120% 70% at 50% -20%, ${t.accent}12, transparent 55%), radial-gradient(90% 45% at 50% 120%, ${t.accent}22, transparent 62%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          marginTop: 12,
-          padding: "0 6px 6px",
-          borderBottom: `1px solid ${t.line}`,
-          fontSize: 9.5,
-          letterSpacing: "0.1em",
-          textTransform: "uppercase",
-          fontFamily: MONO,
-        }}
-      >
-        <span style={{ flex: 1, color: t.muted }}>Segment</span>
-        {cols.map((c) => (
+      <div style={{ position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.accent} strokeWidth="2" aria-hidden>
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Revenue by location</span>
           <button
-            key={c.k}
-            aria-label={`Sort by ${c.label}`}
-            onClick={() => onSort(c.k)}
+            type="button"
+            onClick={() => {
+              if (anyOpen) setOpen({});
+              else setOpen({ us: true, de: true, gb: true, jp: true });
+            }}
             style={{
-              all: "unset",
+              marginLeft: "auto",
+              border: `1px solid ${t.line}`,
+              background: t.raised,
+              color: t.ink2,
+              borderRadius: 8,
+              padding: "4px 8px",
+              font: "inherit",
+              fontSize: 10,
               cursor: "pointer",
-              width: c.width,
-              textAlign: "right",
-              color: key === c.k ? t.ink : t.muted,
-              fontWeight: key === c.k ? 600 : 400,
-              letterSpacing: "inherit",
             }}
           >
-            {c.label}
-            {key === c.k ? (dir === "desc" ? " ↓" : " ↑") : ""}
+            {anyOpen ? "Collapse all" : "Expand all"}
           </button>
-        ))}
-      </div>
-
-      <div style={{ display: "grid" }}>
-        {rows.map((r) => {
-          const active = hover === r.segment;
-          return (
-            <div
-              key={r.segment}
-              onMouseEnter={() => setHover(r.segment)}
-              onMouseLeave={() => setHover(null)}
-              style={{
-                position: "relative",
-                display: "flex",
-                alignItems: "center",
-                padding: "8px 6px",
-                borderBottom: `1px solid ${t.line}`,
-                background: active ? t.panel : "transparent",
-                transition: "background .12s ease",
-              }}
-            >
-              <span
-                aria-hidden
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  bottom: -1,
-                  height: 2,
-                  width: `${(r.revenue / maxRev) * 100}%`,
-                  background: t.accent,
-                  opacity: active ? 0.9 : 0.35,
-                  borderRadius: 2,
-                }}
-              />
-              <span style={{ flex: 1, fontSize: 11.5, color: t.ink, fontWeight: 500 }}>{r.segment}</span>
-              <span style={{ width: 62, textAlign: "right", fontFamily: MONO, fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
-                {r.sessions.toLocaleString()}
-              </span>
-              <span
-                style={{
-                  width: 46,
-                  textAlign: "right",
-                  fontFamily: MONO,
-                  fontSize: 10.5,
-                  color: r.conv >= totalConv ? t.ok : t.muted,
-                  fontVariantNumeric: "tabular-nums",
-                }}
-              >
-                {r.conv.toFixed(1)}%
-              </span>
-              <span style={{ width: 62, textAlign: "right", fontFamily: MONO, fontSize: 10.5, color: t.ink, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-                ${(r.revenue / 1000).toFixed(1)}k
-              </span>
-            </div>
-          );
-        })}
-        <div style={{ display: "flex", alignItems: "center", padding: "9px 6px 2px", background: "transparent" }}>
-          <span style={{ flex: 1, fontSize: 10, fontFamily: MONO, letterSpacing: "0.1em", textTransform: "uppercase", color: t.muted }}>Total</span>
-          <span style={{ width: 62, textAlign: "right", fontFamily: MONO, fontSize: 11, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-            {totalSessions.toLocaleString()}
-          </span>
-          <span style={{ width: 46, textAlign: "right", fontFamily: MONO, fontSize: 11, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
-            {totalConv.toFixed(1)}%
-          </span>
-          <span style={{ width: 62, textAlign: "right", fontFamily: MONO, fontSize: 11, fontWeight: 600, color: t.accent, fontVariantNumeric: "tabular-nums" }}>
-            ${(totalRevenue / 1000).toFixed(1)}k
-          </span>
         </div>
-      </div>
 
-      <div style={{ marginTop: 11, fontSize: 10.5, color: t.muted }}>
-        Green conversion = above the blended {totalConv.toFixed(1)}% · underline = revenue share
+        <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 12 }}>
+          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+            ${(revenue / 1000).toFixed(1)}k
+          </span>
+          <span style={{ fontSize: 11.5, color: t.ink2 }}>from {compact(sessions)} sessions</span>
+        </div>
+
+        <div
+          style={{
+            marginTop: 10,
+            display: "grid",
+            gridTemplateColumns: "1fr 42px 34px 78px 34px",
+            gap: 4,
+            padding: "0 4px 6px",
+            borderBottom: `1px solid ${t.line}`,
+            fontFamily: MONO,
+            fontSize: 8,
+            letterSpacing: "0.08em",
+            color: t.muted,
+          }}
+        >
+          <span>LOCATION</span>
+          <span style={{ textAlign: "right" }}>SESSIONS</span>
+          <span style={{ textAlign: "right" }}>CONV</span>
+          <button
+            type="button"
+            onClick={() => setDesc((v) => !v)}
+            style={{
+              border: 0,
+              background: "transparent",
+              color: t.ink,
+              font: "inherit",
+              fontSize: 8,
+              letterSpacing: "0.08em",
+              textAlign: "right",
+              cursor: "pointer",
+              padding: 0,
+            }}
+          >
+            REVENUE {desc ? "↓" : "↑"}
+          </button>
+          <span style={{ textAlign: "right" }}>TREND</span>
+        </div>
+
+        <div style={{ marginTop: 4 }}>{ordered.map((p) => row(p, false))}</div>
       </div>
     </div>
   );

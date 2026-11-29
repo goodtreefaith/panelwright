@@ -5,150 +5,200 @@
 
 import { useState } from "react";
 
-const THEME = {
-  light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
-  },
-  dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
-  },
-};
+type Accent = { h: number; s: number; v: number };
 
-const MONO = "ui-monospace, monospace";
+function kit(theme: "light" | "dark", a: Accent) {
+  const A = (l: number, s = a.s * 100) => `hsl(${a.h} ${s}% ${l}%)`;
+  const dark = theme === "dark";
+  return {
+    dark,
+    bg: dark ? "#181818" : "#ffffff",
+    raised: dark ? "#202020" : "#f6f6f5",
+    sunken: dark ? "#141414" : "#fafafa",
+    ink: dark ? "#f5f5f4" : "#101010",
+    ink2: dark ? "#a3a3a1" : "#4a4a48",
+    muted: dark ? "#6f6f6d" : "#8a8a86",
+    line: dark ? "rgba(255,255,255,0.075)" : "rgba(0,0,0,0.085)",
+    lineStrong: dark ? "rgba(255,255,255,0.14)" : "rgba(0,0,0,0.16)",
+    accent: A(dark ? 66 : 46),
+    accentSoft: A(dark ? 22 : 92),
+    accentGlow: `0 0 20px ${A(62)}55`,
+    ok: dark ? "#3ddc97" : "#12855a",
+    warn: dark ? "#f0b354" : "#a86a10",
+    bad: dark ? "#f2705f" : "#bf4132",
+  };
+}
 
-// DAU/MAU % by week, last 16 weeks
-const SERIES: number[] = [24.1, 24.8, 25.2, 24.9, 25.9, 26.4, 26.1, 27.0, 27.6, 27.3, 28.4, 28.9, 29.5, 29.1, 30.2, 31.2];
-const BENCHMARK = 25; // B2B SaaS median
+const SANS =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
 
-export default function Stickiness({ theme = "light" }: { theme?: "light" | "dark" }) {
-  const t = THEME[theme];
-  const [range, setRange] = useState<8 | 16>(16);
-  const [hover, setHover] = useState<number | null>(null);
+const MAU = 24800;
+const WAU = 14880;
 
-  const data = SERIES.slice(-range);
-  const idx = hover ?? data.length - 1;
-  const current = data[idx];
-  const prev = data[Math.max(idx - 1, 0)];
-  const delta = current - prev;
+const RAW = Array.from({ length: 30 }, (_, i) => {
+  const daysAgo = 29 - i;
+  const weekend = daysAgo % 7 === 0 || daysAgo % 7 === 1;
+  const wave = 1 + 0.07 * Math.sin(i / 2.4);
+  return (weekend ? 0.62 : 1) * wave;
+});
+const RAW_AVG = RAW.reduce((a, b) => a + b, 0) / RAW.length;
+const BARS = RAW.map((v) => Math.round((v / (RAW_AVG || 1)) * 5855));
 
-  const w = 316;
-  const h = 96;
-  const lo = Math.min(...data, BENCHMARK) - 1.5;
-  const hi = Math.max(...data, BENCHMARK) + 1.5;
-  const X = (i: number) => (i / (data.length - 1 || 1)) * w;
-  const Y = (v: number) => h - ((v - lo) / ((hi - lo) || 1)) * (h - 8) - 4;
-  const pts = data.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
-  const area = `0,${h} ${pts} ${w},${h}`;
-
-  const above = current - BENCHMARK;
-  const dau = Math.round(current * 413);
-  const mau = 41206;
+export default function Stickiness({
+  theme = "dark",
+  accent = { h: 344, s: 0.71, v: 0.96 },
+}: {
+  theme?: "light" | "dark";
+  accent?: Accent;
+}) {
+  const t = kit(theme, accent);
+  const [mode, setMode] = useState<"DAU/MAU" | "WAU/MAU">("DAU/MAU");
+  const dau = Math.round(BARS.reduce((a, b) => a + b, 0) / BARS.length);
+  const active = mode === "DAU/MAU" ? dau : WAU;
+  const ratio = active / MAU;
+  const good = mode === "DAU/MAU" ? ratio >= 0.2 : ratio >= 0.5;
+  const days = mode === "DAU/MAU" ? Math.round(ratio * 30) : Math.round(ratio * 7);
+  const max = Math.max(...BARS, 1);
+  const ticks = 46;
+  const lit = Math.round(ratio * ticks);
+  const mark = Math.round((mode === "DAU/MAU" ? 0.2 : 0.5) * ticks);
+  const size = 118;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = 46;
 
   return (
     <div
       style={{
-        width: 356,
+        width: 360,
         background: t.bg,
         border: `1px solid ${t.line}`,
-        borderRadius: 14,
+        borderRadius: 20,
         padding: 16,
         color: t.ink,
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        fontFamily: SANS,
         boxSizing: "border-box",
+        boxShadow: t.dark
+          ? "0 1px 0 rgba(255,255,255,0.05) inset, 0 18px 40px -24px rgba(0,0,0,0.9)"
+          : "0 1px 0 rgba(255,255,255,0.9) inset, 0 12px 28px -20px rgba(0,0,0,0.3)",
+        position: "relative",
+        overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "flex-start" }}>
-        <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
-            Stickiness · DAU / MAU
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
-            <span style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
-              {current.toFixed(1)}%
-            </span>
-            <span
-              style={{
-                fontSize: 11.5,
-                fontWeight: 550,
-                color: delta >= 0 ? t.ok : t.bad,
-                background: `${delta >= 0 ? t.ok : t.bad}14`,
-                padding: "1px 6px",
-                borderRadius: 5,
-                fontVariantNumeric: "tabular-nums",
-              }}
-            >
-              {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(1)} pts
-            </span>
-          </div>
-        </div>
-        <div style={{ marginLeft: "auto", display: "flex", gap: 2, background: t.panel, padding: 2, borderRadius: 7 }}>
-          {([8, 16] as const).map((r) => (
+      {t.dark && (
+        <div
+          aria-hidden
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: `radial-gradient(80% 50% at 30% 40%, ${t.accent}18, transparent 60%)`,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 8, position: "relative" }}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill={t.accent} aria-hidden>
+          <path d="M12 3s5 5.2 5 9.2A5 5 0 0 1 7 12.2C7 8.2 12 3 12 3z" />
+        </svg>
+        <span style={{ fontSize: 12.5, fontWeight: 590, letterSpacing: "-0.01em" }}>Stickiness</span>
+        <div
+          style={{
+            marginLeft: "auto",
+            display: "flex",
+            gap: 1,
+            padding: 2,
+            borderRadius: 7,
+            background: t.dark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.045)",
+            border: `1px solid ${t.line}`,
+          }}
+        >
+          {(["DAU/MAU", "WAU/MAU"] as const).map((m) => (
             <button
-              key={r}
-              aria-label={`Show last ${r} weeks`}
-              onClick={() => {
-                setRange(r);
-                setHover(null);
-              }}
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => setMode(m)}
               style={{
                 border: 0,
                 borderRadius: 5,
                 padding: "3px 7px",
-                fontSize: 10,
-                fontFamily: MONO,
+                font: "inherit",
+                fontSize: 9.5,
                 cursor: "pointer",
-                background: range === r ? t.bg : "transparent",
-                color: range === r ? t.ink : t.muted,
-                boxShadow: range === r ? "0 1px 2px rgba(0,0,0,.08)" : "none",
+                background: mode === m ? t.raised : "transparent",
+                color: mode === m ? t.ink : t.muted,
+                boxShadow: mode === m ? `0 1px 0 ${t.lineStrong}` : "none",
               }}
             >
-              {r}w
+              {m}
             </button>
           ))}
         </div>
       </div>
 
-      <svg width="100%" viewBox={`0 0 ${w} ${h}`} style={{ display: "block", marginTop: 12 }}>
-        <defs>
-          <linearGradient id="stkfill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={t.accent} stopOpacity="0.24" />
-            <stop offset="100%" stopColor={t.accent} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <line x1={0} x2={w} y1={Y(BENCHMARK)} y2={Y(BENCHMARK)} stroke={t.muted} strokeDasharray="4 3" strokeWidth={1} />
-        <text x={w} y={Y(BENCHMARK) + 11} textAnchor="end" fontSize={8.5} fontFamily={MONO} fill={t.muted}>
-          benchmark {BENCHMARK}%
-        </text>
-        <polygon points={area} fill="url(#stkfill)" />
-        <polyline points={pts} fill="none" stroke={t.accent} strokeWidth={1.9} strokeLinejoin="round" strokeLinecap="round" />
-        {data.map((v, i) => (
-          <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
-            <rect x={X(i) - w / data.length / 2} y={0} width={w / data.length} height={h} fill="transparent" />
-            {i === idx && (
-              <>
-                <line x1={X(i)} x2={X(i)} y1={0} y2={h} stroke={t.line} />
-                <circle cx={X(i)} cy={Y(v)} r={3.4} fill={t.accent} stroke={t.bg} strokeWidth={1.6} />
-              </>
-            )}
-          </g>
-        ))}
-      </svg>
+      <div style={{ position: "relative", display: "grid", gridTemplateColumns: "128px 1fr", gap: 8, alignItems: "center", marginTop: 8 }}>
+        <svg width={size} height={size} role="img" aria-label={`${Math.round(ratio * 100)} percent`}>
+          {Array.from({ length: ticks }, (_, i) => {
+            const ang = -Math.PI / 2 + (i / ticks) * Math.PI * 2;
+            const inner = i === mark ? r - 10 : r - 7;
+            const outer = r + 1;
+            const on = i < lit;
+            return (
+              <line
+                key={i}
+                x1={cx + Math.cos(ang) * inner}
+                y1={cy + Math.sin(ang) * inner}
+                x2={cx + Math.cos(ang) * outer}
+                y2={cy + Math.sin(ang) * outer}
+                stroke={on ? t.accent : t.lineStrong}
+                strokeWidth={i === mark ? 2 : 1.4}
+                strokeLinecap="round"
+              />
+            );
+          })}
+          <text x={cx} y={cy + 2} textAnchor="middle" fontSize="26" fontWeight="600" fill={t.ink} fontFamily={SANS} letterSpacing="-0.03em">
+            {Math.round(ratio * 100)}%
+          </text>
+          <text x={cx} y={cy + 18} textAnchor="middle" fontSize="8" fontFamily={MONO} letterSpacing="0.14em" fill={good ? t.accent : t.warn}>
+            {good ? "GOOD" : "FAIR"}
+          </text>
+        </svg>
+        <div>
+          <div style={{ fontSize: 18, fontWeight: 640, fontVariantNumeric: "tabular-nums" }}>{active.toLocaleString()}</div>
+          <div style={{ fontSize: 11.5, color: t.muted }}>{mode === "DAU/MAU" ? "average DAU" : "average WAU"}</div>
+          <div style={{ marginTop: 8, fontSize: 18, fontWeight: 640, fontVariantNumeric: "tabular-nums" }}>{MAU.toLocaleString()}</div>
+          <div style={{ fontSize: 11.5, color: t.muted }}>monthly users</div>
+          <div style={{ marginTop: 8, fontSize: 12, color: t.ink2, lineHeight: 1.35 }}>
+            Comes back about <b style={{ color: t.ink }}>{days} days</b> a {mode === "DAU/MAU" ? "month" : "week"}
+          </div>
+        </div>
+      </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted }}>
-        <span>
-          DAU <b style={{ color: t.ink2, fontWeight: 550, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{dau.toLocaleString()}</b>
-        </span>
-        <span>
-          MAU <b style={{ color: t.ink2, fontWeight: 550, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{mau.toLocaleString()}</b>
-        </span>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, color: above >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
-          {above >= 0 ? "+" : "−"}
-          {Math.abs(above).toFixed(1)} vs bench
-        </span>
+      <div style={{ position: "relative", display: "flex", alignItems: "flex-end", gap: 3, height: 64, marginTop: 8 }}>
+        {BARS.map((v, i) => {
+          const daysAgo = 29 - i;
+          const weekend = daysAgo % 7 === 0 || daysAgo % 7 === 1;
+          return (
+            <div
+              key={i}
+              style={{
+                flex: 1,
+                height: `${(v / max) * 100}%`,
+                borderRadius: 2,
+                background: t.accent,
+                opacity: weekend ? 0.45 : 0.9,
+                boxShadow: i === BARS.length - 1 ? t.accentGlow : "none",
+              }}
+            />
+          );
+        })}
+      </div>
+      <div style={{ position: "relative", display: "flex", justifyContent: "space-between", marginTop: 6, fontFamily: MONO, fontSize: 8, letterSpacing: "0.08em", color: t.muted }}>
+        <span>30 DAYS AGO</span>
+        <span>WEEKENDS SET APART</span>
+        <span>TODAY</span>
       </div>
     </div>
   );
