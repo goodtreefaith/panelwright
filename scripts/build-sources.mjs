@@ -1,27 +1,34 @@
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from "node:fs";
 import { join, basename } from "node:path";
 
 /**
  * Codegen step.
  *
- * Reads every single-file component in `components/library/` and emits
- * `lib/generated/previews.tsx` — slug -> imported component, used for the live
- * previews. Source text is served on demand from /api/source/[slug], so no
- * source copy is bundled.
+ * Reads every single-file component in `components/library/` and emits:
+ *   lib/generated/previews.tsx   – slug -> imported component (live previews)
+ *   public/sources/<slug>.tsx    – the raw file, for copy and download
  *
- * Run automatically before `dev` and `build` via the `sources` npm script.
- * Also reports registry entries that have no file, and files with no registry entry.
+ * Emitting the raw files as static assets means the site works as a pure static
+ * export (GitHub Pages) and on a server (Vercel) with no runtime file read.
+ *
+ * Runs automatically before `dev` and `build`. Also reports registry entries
+ * that have no file, and files with no registry entry.
  */
 
 const root = process.cwd();
 const libDir = join(root, "components", "library");
 const outDir = join(root, "lib", "generated");
+const srcDir = join(root, "public", "sources");
 
 if (!existsSync(libDir)) {
   console.error(`[sources] missing ${libDir}`);
   process.exit(1);
 }
 mkdirSync(outDir, { recursive: true });
+
+// Rebuild public/sources from scratch so deleted components don't linger.
+if (existsSync(srcDir)) rmSync(srcDir, { recursive: true, force: true });
+mkdirSync(srcDir, { recursive: true });
 
 const files = readdirSync(libDir)
   .filter((f) => f.endsWith(".tsx") && !f.startsWith("_"))
@@ -30,6 +37,7 @@ const files = readdirSync(libDir)
 const entries = files.map((file) => {
   const slug = basename(file, ".tsx");
   const raw = readFileSync(join(libDir, file), "utf8");
+  writeFileSync(join(srcDir, `${slug}.tsx`), raw);
   return { slug, file, raw };
 });
 
@@ -55,12 +63,11 @@ export const previewFor = (slug: string) => PREVIEWS[slug];
 writeFileSync(join(outDir, "previews.tsx"), previewsFile);
 
 // ---- coverage report against the registry ----
-let missing = [];
 try {
   const reg = readFileSync(join(root, "lib", "registry.ts"), "utf8");
   const registered = [...reg.matchAll(/^\s*slug:\s*"([^"]+)"/gm)].map((m) => m[1]);
   const have = new Set(entries.map((e) => e.slug));
-  missing = registered.filter((s) => !have.has(s));
+  const missing = registered.filter((s) => !have.has(s));
   const extra = entries.map((e) => e.slug).filter((s) => !registered.includes(s));
   console.log(`[sources] ${entries.length} components indexed`);
   console.log(`[sources] ${registered.length - missing.length}/${registered.length} registry entries have a file`);

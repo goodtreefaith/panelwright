@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTheme } from "@/components/site/ThemeProvider";
+import { sourceUrl } from "@/lib/paths";
 
 /**
  * Copy the component's .tsx to the clipboard.
  *
- * The source is fetched from /api/source/<slug> on first use rather than
+ * The source is fetched from /sources/<slug>.tsx on first use rather than
  * bundled, so the gallery stays small even with hundreds of components.
  */
 export function CopyButton({
@@ -20,7 +20,6 @@ export function CopyButton({
   className?: string;
   doneLabel?: string;
 }) {
-  const { theme } = useTheme();
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -34,7 +33,7 @@ export function CopyButton({
   const copy = useCallback(async () => {
     setState("loading");
     try {
-      const res = await fetch(`/api/source/${slug}`, { cache: "force-cache" });
+      const res = await fetch(sourceUrl(slug), { cache: "force-cache" });
       if (!res.ok) throw new Error(String(res.status));
       const text = await res.text();
 
@@ -93,10 +92,8 @@ export function CopyButton({
 
 /** Link that downloads the .tsx instead of copying it. */
 export function DownloadButton({ slug }: { slug: string }) {
-  const { theme } = useTheme();
-  void theme;
   return (
-    <a className="btn" href={`/api/source/${slug}`} download={`${slug}.tsx`}>
+    <a className="btn" href={sourceUrl(slug)} download={`${slug}.tsx`}>
       <DownloadIcon />
       Download
     </a>

@@ -25,12 +25,22 @@ npm install
 npm run dev          # http://localhost:3000
 ```
 
-Build for production:
+Build for a Node host (Vercel, Railway, self-hosted):
 
 ```bash
 npm run build
 npm start
 ```
+
+Build a static site (GitHub Pages, S3, any static host):
+
+```bash
+npm run build:static   # writes ./out
+```
+
+The static build assumes it is served from `/supply-open`, matching the GitHub
+Pages URL. To host it at a domain root instead, drop `NEXT_PUBLIC_BASE_PATH` and
+`basePath`/`assetPrefix` in `next.config.ts`.
 
 ## Use a component
 
@@ -67,9 +77,10 @@ entry to paste. Then run `npm run sources` (it also runs automatically before
 It also reports any registry entry missing a file, and any file missing a registry
 entry.
 
-Source text is **not** bundled. `app/api/source/[slug]/route.ts` serves the raw
-`.tsx` from disk, so the copy button and code panel fetch it on demand. That keeps
-the gallery small no matter how many components it holds.
+Source text is **not** bundled into the JavaScript. `scripts/static-sources.mjs`
+copies every component into `out/sources/<slug>.tsx`, and the copy button and
+download link point there. That works identically on a static host and a Node
+server, and keeps the gallery small no matter how many components it holds.
 
 The gallery also renders 36 cards at a time. Since every preview is server-rendered
 into the HTML, showing all 300 at once would balloon the first paint.
@@ -89,19 +100,28 @@ app/
   page.tsx                 gallery (search, category + tier filters, live cards)
   components/[slug]/       detail page (live view, code, details, related)
   docs/                    usage + contributing docs
-  api/source/[slug]/       serves raw .tsx for copy/download
 components/
   library/                 the 300 components — one .tsx each
   site/                    gallery shell, previews, copy button
 lib/
   registry.ts              metadata for every component
+  paths.ts                 base path for asset URLs
   generated/previews.tsx   codegen output (do not edit)
 scripts/
   build-sources.mjs        indexer
+  static-sources.mjs       copies sources into out/ for static builds
   new-component.mjs        scaffolder
+.github/workflows/
+  deploy.yml               builds and publishes to GitHub Pages
 SPEC.md                    the component contract
 ```
 
 ## License
 
 MIT. Ship it, sell what you build, no attribution required.
+
+## Live site
+
+https://goodtreefaith.github.io/supply-open/
+
+Deployed from `main` by `.github/workflows/deploy.yml`.

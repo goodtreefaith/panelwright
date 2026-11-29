@@ -1,15 +1,29 @@
 import type { NextConfig } from "next";
 
+/**
+ * The site builds two ways:
+ *   npm run build        full Next app (Vercel, any Node host)
+ *   npm run build:static static export into ./out (GitHub Pages)
+ *
+ * GitHub Pages serves the repo from a subpath, so STATIC_EXPORT=1 adds the
+ * matching basePath. Local dev and Vercel builds are unaffected.
+ */
+const isStatic = process.env.STATIC_EXPORT === "1";
+const repo = "supply-open";
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: process.cwd(),
 
-  // /api/source/[slug] reads .tsx files from disk at request time. Next's tracer
-  // can't see a dynamic readFile path, so include the library explicitly —
-  // otherwise the route 404s once deployed.
-  outputFileTracingIncludes: {
-    "/api/source/[slug]": ["./components/library/**/*.tsx"],
-  },
+  ...(isStatic
+    ? {
+        output: "export" as const,
+        trailingSlash: true,
+        images: { unoptimized: true },
+        basePath: `/${repo}`,
+        assetPrefix: `/${repo}`,
+      }
+    : {}),
 };
 
 export default nextConfig;

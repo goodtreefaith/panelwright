@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { PREVIEWS } from "@/lib/generated/previews";
+import { sourceUrl } from "@/lib/paths";
 import { CATEGORY_TONE, categoryLabel, type Category } from "@/lib/types";
 import { CopyButton, DownloadButton } from "./CopyButton";
 
@@ -28,7 +29,7 @@ export function DetailView({
   useEffect(() => {
     if (mode !== "code" || code !== null) return;
     let alive = true;
-    fetch(`/api/source/${slug}`)
+    fetch(sourceUrl(slug))
       .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
       .then((t) => {
         if (alive) setCode(t);

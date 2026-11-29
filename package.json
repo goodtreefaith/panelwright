@@ -2,7 +2,7 @@
   "name": "supply-open",
   "version": "1.0.0",
   "private": true,
-  "description": "Open-source React component gallery for dashboards and AI products — live preview, copy the .tsx, paste into your app.",
+  "description": "Open-source React component gallery for dashboards and AI products \u2014 live preview, copy the .tsx, paste into your app.",
   "license": "MIT",
   "scripts": {
     "sources": "node scripts/build-sources.mjs",
@@ -12,7 +12,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "new": "node scripts/new-component.mjs"
+    "new": "node scripts/new-component.mjs",
+    "build:static": "STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/supply-open next build && node scripts/static-sources.mjs"
   },
   "dependencies": {
     "next": "15.5.4",
