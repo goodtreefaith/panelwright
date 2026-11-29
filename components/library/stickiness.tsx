@@ -1,0 +1,155 @@
+"use client";
+
+// Stickiness — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/stickiness.tsx and render <Stickiness />.
+
+import { useState } from "react";
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+const MONO = "ui-monospace, monospace";
+
+// DAU/MAU % by week, last 16 weeks
+const SERIES: number[] = [24.1, 24.8, 25.2, 24.9, 25.9, 26.4, 26.1, 27.0, 27.6, 27.3, 28.4, 28.9, 29.5, 29.1, 30.2, 31.2];
+const BENCHMARK = 25; // B2B SaaS median
+
+export default function Stickiness({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [range, setRange] = useState<8 | 16>(16);
+  const [hover, setHover] = useState<number | null>(null);
+
+  const data = SERIES.slice(-range);
+  const idx = hover ?? data.length - 1;
+  const current = data[idx];
+  const prev = data[Math.max(idx - 1, 0)];
+  const delta = current - prev;
+
+  const w = 316;
+  const h = 96;
+  const lo = Math.min(...data, BENCHMARK) - 1.5;
+  const hi = Math.max(...data, BENCHMARK) + 1.5;
+  const X = (i: number) => (i / (data.length - 1 || 1)) * w;
+  const Y = (v: number) => h - ((v - lo) / ((hi - lo) || 1)) * (h - 8) - 4;
+  const pts = data.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  const area = `0,${h} ${pts} ${w},${h}`;
+
+  const above = current - BENCHMARK;
+  const dau = Math.round(current * 413);
+  const mau = 41206;
+
+  return (
+    <div
+      style={{
+        width: 356,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 16,
+        color: t.ink,
+        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "flex-start" }}>
+        <div>
+          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+            Stickiness · DAU / MAU
+          </div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
+            <span style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+              {current.toFixed(1)}%
+            </span>
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 550,
+                color: delta >= 0 ? t.ok : t.bad,
+                background: `${delta >= 0 ? t.ok : t.bad}14`,
+                padding: "1px 6px",
+                borderRadius: 5,
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(1)} pts
+            </span>
+          </div>
+        </div>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 2, background: t.panel, padding: 2, borderRadius: 7 }}>
+          {([8, 16] as const).map((r) => (
+            <button
+              key={r}
+              aria-label={`Show last ${r} weeks`}
+              onClick={() => {
+                setRange(r);
+                setHover(null);
+              }}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 7px",
+                fontSize: 10,
+                fontFamily: MONO,
+                cursor: "pointer",
+                background: range === r ? t.bg : "transparent",
+                color: range === r ? t.ink : t.muted,
+                boxShadow: range === r ? "0 1px 2px rgba(0,0,0,.08)" : "none",
+              }}
+            >
+              {r}w
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <svg width="100%" viewBox={`0 0 ${w} ${h}`} style={{ display: "block", marginTop: 12 }}>
+        <defs>
+          <linearGradient id="stkfill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={t.accent} stopOpacity="0.24" />
+            <stop offset="100%" stopColor={t.accent} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <line x1={0} x2={w} y1={Y(BENCHMARK)} y2={Y(BENCHMARK)} stroke={t.muted} strokeDasharray="4 3" strokeWidth={1} />
+        <text x={w} y={Y(BENCHMARK) + 11} textAnchor="end" fontSize={8.5} fontFamily={MONO} fill={t.muted}>
+          benchmark {BENCHMARK}%
+        </text>
+        <polygon points={area} fill="url(#stkfill)" />
+        <polyline points={pts} fill="none" stroke={t.accent} strokeWidth={1.9} strokeLinejoin="round" strokeLinecap="round" />
+        {data.map((v, i) => (
+          <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+            <rect x={X(i) - w / data.length / 2} y={0} width={w / data.length} height={h} fill="transparent" />
+            {i === idx && (
+              <>
+                <line x1={X(i)} x2={X(i)} y1={0} y2={h} stroke={t.line} />
+                <circle cx={X(i)} cy={Y(v)} r={3.4} fill={t.accent} stroke={t.bg} strokeWidth={1.6} />
+              </>
+            )}
+          </g>
+        ))}
+      </svg>
+
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 10.5, color: t.muted }}>
+        <span>
+          DAU <b style={{ color: t.ink2, fontWeight: 550, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{dau.toLocaleString()}</b>
+        </span>
+        <span>
+          MAU <b style={{ color: t.ink2, fontWeight: 550, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{mau.toLocaleString()}</b>
+        </span>
+        <span style={{ marginLeft: "auto", fontFamily: MONO, color: above >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
+          {above >= 0 ? "+" : "−"}
+          {Math.abs(above).toFixed(1)} vs bench
+        </span>
+      </div>
+    </div>
+  );
+}

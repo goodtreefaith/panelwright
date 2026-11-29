@@ -1,0 +1,137 @@
+"use client";
+
+// Swipe Deck — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/swipe-deck.tsx and render <SwipeDeck />.
+
+import { useState } from "react";
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+const MONO = "ui-monospace, monospace";
+
+type Profile = { name: string; age: number; role: string; city: string; hue: number; tags: string[] };
+const PROFILES: Profile[] = [
+  { name: "Sofia Mendes", age: 29, role: "Product designer", city: "Lisbon", hue: 330, tags: ["Figma", "Surfing", "Ceramics"] },
+  { name: "Daniel Okoye", age: 33, role: "Staff engineer", city: "Lagos", hue: 152, tags: ["Rust", "Chess", "Jollof"] },
+  { name: "Mei Tanaka", age: 27, role: "Data scientist", city: "Osaka", hue: 226, tags: ["Python", "Ramen", "Climbing"] },
+  { name: "Lucas Berg", age: 31, role: "Founder", city: "Oslo", hue: 38, tags: ["Skiing", "SaaS", "Coffee"] },
+];
+
+export default function SwipeDeck({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [idx, setIdx] = useState(0);
+  const [exit, setExit] = useState<"left" | "right" | null>(null);
+  const [liked, setLiked] = useState(0);
+
+  const act = (dir: "left" | "right") => {
+    if (exit) return;
+    setExit(dir);
+    if (dir === "right") setLiked((n) => n + 1);
+    setTimeout(() => {
+      setIdx((i) => i + 1);
+      setExit(null);
+    }, 280);
+  };
+
+  const done = idx >= PROFILES.length;
+  const visible = PROFILES.slice(idx, idx + 3);
+
+  return (
+    <div
+      style={{
+        width: 320,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 16,
+        color: t.ink,
+        fontFamily: SANS,
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "baseline" }}>
+        <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Discover</div>
+        <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>♥ {liked} · {Math.min(idx + 1, PROFILES.length)}/{PROFILES.length}</span>
+      </div>
+
+      <div style={{ position: "relative", height: 232, marginTop: 12 }}>
+        {done && (
+          <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", border: `1px dashed ${t.line}`, borderRadius: 14 }}>
+            <div>
+              <div style={{ fontSize: 26 }}>🎉</div>
+              <div style={{ fontSize: 13, fontWeight: 600, marginTop: 6 }}>You’re all caught up</div>
+              <button onClick={() => { setIdx(0); setLiked(0); }} aria-label="Restart deck" style={{ marginTop: 8, border: 0, background: "transparent", color: t.accent, fontSize: 10.5, fontFamily: MONO, cursor: "pointer" }}>
+                restart deck
+              </button>
+            </div>
+          </div>
+        )}
+        {visible
+          .map((p, depth) => ({ p, depth }))
+          .reverse()
+          .map(({ p, depth }) => {
+            const top = depth === 0;
+            const c = `hsl(${p.hue} 55% 55%)`;
+            const tx = top && exit ? (exit === "right" ? 150 : -150) : 0;
+            return (
+              <div
+                key={p.name}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  borderRadius: 14,
+                  background: t.bg,
+                  border: `1px solid ${t.line}`,
+                  overflow: "hidden",
+                  boxShadow: top ? "0 16px 32px -18px rgba(0,0,0,.45)" : "none",
+                  transform: top ? `translateX(${tx}px) rotate(${tx / 12}deg)` : `translateY(${depth * 10}px) scale(${1 - depth * 0.05})`,
+                  opacity: top && exit ? 0 : 1 - depth * 0.12,
+                  transformOrigin: "bottom center",
+                  transition: "transform 0.28s cubic-bezier(.3,.7,.3,1), opacity 0.28s",
+                  zIndex: 10 - depth,
+                }}
+              >
+                <div style={{ height: 142, background: `linear-gradient(145deg, ${c}, hsl(${p.hue + 50} 60% 45%))`, position: "relative", display: "grid", placeItems: "center" }}>
+                  <span style={{ fontSize: 44, fontWeight: 700, color: "rgba(255,255,255,.9)", letterSpacing: "-0.04em" }}>{p.name.split(" ").map((x) => x[0]).join("")}</span>
+                  {top && exit && (
+                    <span style={{ position: "absolute", top: 12, [exit === "right" ? "left" : "right"]: 12, border: `2px solid #fff`, color: "#fff", borderRadius: 6, padding: "1px 8px", fontSize: 12, fontWeight: 800, letterSpacing: "0.1em", transform: `rotate(${exit === "right" ? -10 : 10}deg)` }}>
+                      {exit === "right" ? "LIKE" : "NOPE"}
+                    </span>
+                  )}
+                </div>
+                <div style={{ padding: "10px 13px" }}>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 7 }}>
+                    <span style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.02em" }}>{p.name}</span>
+                    <span style={{ fontSize: 13, color: t.ink2, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{p.age}</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: t.muted, marginTop: 1 }}>{p.role} · {p.city}</div>
+                  <div style={{ display: "flex", gap: 5, marginTop: 8 }}>
+                    {p.tags.map((tag) => (
+                      <span key={tag} style={{ fontSize: 9.5, color: t.ink2, background: t.panel, border: `1px solid ${t.line}`, borderRadius: 999, padding: "2px 8px" }}>{tag}</span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "center", gap: 18, marginTop: 14 }}>
+        <button onClick={() => act("left")} disabled={done} aria-label="Pass" style={{ width: 44, height: 44, borderRadius: 999, border: `1px solid ${t.bad}55`, background: `${t.bad}10`, color: t.bad, fontSize: 18, cursor: done ? "not-allowed" : "pointer", opacity: done ? 0.4 : 1 }}>✕</button>
+        <button onClick={() => act("right")} disabled={done} aria-label="Like" style={{ width: 44, height: 44, borderRadius: 999, border: `1px solid ${t.ok}55`, background: `${t.ok}10`, color: t.ok, fontSize: 18, cursor: done ? "not-allowed" : "pointer", opacity: done ? 0.4 : 1 }}>♥</button>
+      </div>
+    </div>
+  );
+}

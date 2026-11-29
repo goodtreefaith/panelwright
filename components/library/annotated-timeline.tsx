@@ -1,0 +1,169 @@
+"use client";
+
+// Annotated Timeline — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/annotated-timeline.tsx and render <AnnotatedTimeline />.
+
+import { useState } from "react";
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+const SERIES = [
+  41, 44, 43, 48, 52, 51, 56, 61, 58, 63, 67, 66, 71, 69, 74, 78, 76, 81, 85, 83, 88, 92, 90, 95,
+];
+
+const ANNOTATIONS = [
+  { at: 5, label: "Pricing update", kind: "note" as const },
+  { at: 11, label: "Outage · 38m", kind: "bad" as const },
+  { at: 17, label: "Launch", kind: "good" as const },
+];
+
+const COLORS_HINT = 3;
+
+export default function AnnotatedTimeline({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [hover, setHover] = useState<number | null>(null);
+
+  const w = 320;
+  const h = 96;
+  const pad = 6;
+  const min = Math.min(...SERIES);
+  const max = Math.max(...SERIES);
+
+  const x = (i: number) => (i / (SERIES.length - 1)) * w;
+  const y = (v: number) => h - pad - ((v - min) / (max - min || 1)) * (h - pad * 2);
+
+  const pts = SERIES.map((v, i) => [x(i), y(v)] as const);
+  const line = pts.map(([px, py]) => `${px.toFixed(1)},${py.toFixed(1)}`).join(" ");
+  const area = `0,${h} ${line} ${w},${h}`;
+
+  const annoColor = (k: "note" | "bad" | "good") =>
+    k === "bad" ? t.bad : k === "good" ? t.ok : t.accent;
+
+  return (
+    <div
+      style={{
+        width: 356,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 16,
+        color: t.ink,
+        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "baseline" }}>
+        <div style={{ fontSize: 12, fontWeight: 600 }}>Active users</div>
+        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>
+          24 weeks · daily avg
+        </span>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 4 }}>
+        <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+          {SERIES[SERIES.length - 1].toLocaleString()}k
+        </span>
+        <span style={{ fontSize: 10.5, color: t.ok, fontWeight: 550 }}>▲ 131% since W1</span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 10 }} onMouseLeave={() => setHover(null)}>
+        <svg width="100%" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ display: "block", height: 96 }}>
+          <defs>
+            <linearGradient id="atfill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={t.accent} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={t.accent} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points={area} fill="url(#atfill)" />
+          <polyline points={line} fill="none" stroke={t.accent} strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" />
+
+          {ANNOTATIONS.map((a) => (
+            <g key={a.label}>
+              <line
+                x1={x(a.at)}
+                y1={4}
+                x2={x(a.at)}
+                y2={h - 2}
+                stroke={annoColor(a.kind)}
+                strokeWidth="1"
+                strokeDasharray="2 2"
+                opacity="0.65"
+              />
+              <circle cx={x(a.at)} cy={y(SERIES[a.at])} r="2.6" fill={annoColor(a.kind)} stroke={t.bg} strokeWidth="1.2" />
+            </g>
+          ))}
+
+          {hover !== null && (
+            <>
+              <line x1={x(hover)} y1={0} x2={x(hover)} y2={h} stroke={t.line} strokeWidth="1" />
+              <circle cx={x(hover)} cy={y(SERIES[hover])} r="3" fill={t.accent} stroke={t.bg} strokeWidth="1.4" />
+            </>
+          )}
+
+          {SERIES.map((_, i) => (
+            <rect
+              key={i}
+              x={x(i) - w / SERIES.length / 2}
+              y={0}
+              width={w / SERIES.length}
+              height={h}
+              fill="transparent"
+              onMouseEnter={() => setHover(i)}
+            />
+          ))}
+        </svg>
+
+        {hover !== null && (
+          <div
+            style={{
+              position: "absolute",
+              top: -2,
+              left: `${(hover / (SERIES.length - 1)) * 100}%`,
+              transform: "translate(-50%, -100%)",
+              background: t.ink,
+              color: t.bg,
+              fontFamily: "ui-monospace, monospace",
+              fontSize: 9,
+              padding: "2px 5px",
+              borderRadius: 4,
+              whiteSpace: "nowrap",
+              pointerEvents: "none",
+            }}
+          >
+            W{hover + 1} · {SERIES[hover]}k
+          </div>
+        )}
+
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontFamily: "ui-monospace, monospace", fontSize: 8.5, color: t.muted }}>
+          <span>W1</span>
+          <span>W8</span>
+          <span>W16</span>
+          <span>W24</span>
+        </div>
+      </div>
+
+      <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, display: "grid", gap: 5 }}>
+        {ANNOTATIONS.map((a) => (
+          <div key={a.label} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 10 }}>
+            <span style={{ width: 6, height: 6, borderRadius: 999, background: annoColor(a.kind) }} />
+            <span style={{ color: t.ink2 }}>{a.label}</span>
+            <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 8.5, color: t.muted }}>
+              week {a.at + 1}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

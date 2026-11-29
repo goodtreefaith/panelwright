@@ -1,0 +1,177 @@
+"use client";
+
+// Flip Counter — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/flip-counter.tsx and render <FlipCounter />.
+
+import { useEffect, useState } from "react";
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+const MONO = "ui-monospace, monospace";
+const DIGIT_H = 52;
+
+export default function FlipCounter({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [value, setValue] = useState<number>(1284936);
+  const [today, setToday] = useState<number>(3412);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      const inc = 1 + Math.floor(Math.random() * 9);
+      setValue((v) => v + inc);
+      setToday((v) => v + inc);
+    }, 1800);
+    return () => clearInterval(id);
+  }, []);
+
+  const str = value.toLocaleString("en-US");
+  const yesterday = 3188;
+  const delta = ((today - yesterday) / (yesterday || 1)) * 100;
+
+  return (
+    <div
+      style={{
+        width: 340,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 16,
+        color: t.ink,
+        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+        <span
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: 999,
+            background: t.ok,
+            boxShadow: `0 0 0 3px ${t.ok}22`,
+            animation: "fcpulse 2s ease-in-out infinite",
+          }}
+        />
+        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          Total API requests served
+        </span>
+      </div>
+
+      <div
+        role="img"
+        aria-label={`${str} requests`}
+        style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 3, marginTop: 14 }}
+      >
+        {str.split("").map((ch, i, arr) => {
+          // index from the right so existing digits keep identity when length grows
+          const fromRight = arr.length - 1 - i;
+          if (ch === ",") {
+            return (
+              <span key={`c${fromRight}`} style={{ fontFamily: MONO, fontSize: 26, color: t.muted, alignSelf: "flex-end", paddingBottom: 6 }}>
+                ,
+              </span>
+            );
+          }
+          const d = Number(ch);
+          return (
+            <div
+              key={`d${fromRight}`}
+              style={{
+                width: 31,
+                height: DIGIT_H,
+                overflow: "hidden",
+                position: "relative",
+                borderRadius: 7,
+                background: t.panel,
+                border: `1px solid ${t.line}`,
+                boxShadow: `inset 0 -1px 0 ${t.line}`,
+              }}
+            >
+              <div
+                style={{
+                  transform: `translateY(${-d * DIGIT_H}px)`,
+                  transition: "transform 0.6s cubic-bezier(.2,.8,.2,1)",
+                }}
+              >
+                {Array.from({ length: 10 }, (_, n) => (
+                  <div
+                    key={n}
+                    style={{
+                      height: DIGIT_H,
+                      display: "grid",
+                      placeItems: "center",
+                      fontFamily: MONO,
+                      fontSize: 30,
+                      fontWeight: 600,
+                      fontVariantNumeric: "tabular-nums",
+                      color: t.ink,
+                    }}
+                  >
+                    {n}
+                  </div>
+                ))}
+              </div>
+              <div
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  top: "50%",
+                  height: 1,
+                  background: t.line,
+                  opacity: 0.9,
+                }}
+              />
+            </div>
+          );
+        })}
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          marginTop: 16,
+          paddingTop: 11,
+          borderTop: `1px solid ${t.line}`,
+          fontSize: 10.5,
+          color: t.muted,
+        }}
+      >
+        <span>
+          today{" "}
+          <b style={{ color: t.ink2, fontWeight: 550, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{today.toLocaleString()}</b>
+        </span>
+        <span
+          style={{
+            marginLeft: "auto",
+            fontSize: 11,
+            fontWeight: 550,
+            color: delta >= 0 ? t.ok : t.bad,
+            background: `${delta >= 0 ? t.ok : t.bad}14`,
+            padding: "1px 6px",
+            borderRadius: 5,
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(1)}% vs yesterday
+        </span>
+      </div>
+
+      <style>{`@keyframes fcpulse{0%,100%{opacity:1}50%{opacity:.4}}`}</style>
+    </div>
+  );
+}

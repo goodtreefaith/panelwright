@@ -1,0 +1,119 @@
+"use client";
+
+// Post Composer — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/post-composer.tsx and render <PostComposer />.
+
+import { useState } from "react";
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+const MONO = "ui-monospace, monospace";
+const MAX = 280;
+
+const TOOLS: { key: string; label: string; path: string }[] = [
+  { key: "image", label: "Add image", path: "M4 5h16v14H4zM4 15l5-5 4 4 3-3 4 4M9 9.5a1 1 0 100 .01" },
+  { key: "gif", label: "Add GIF", path: "M4 6h16v12H4zM8 10.500v3M11 10.500v3M14 10.500h2.500M14 12h2" },
+  { key: "poll", label: "Add poll", path: "M5 19V9M12 19V5M19 19v-7" },
+  { key: "emoji", label: "Add emoji", path: "M12 21a9 9 0 100-18 9 9 0 000 18zM8.500 14a4 4 0 007 0M9 9.500v.5M15 9.500v.5" },
+];
+
+export default function PostComposer({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [text, setText] = useState("");
+  const [attached, setAttached] = useState<string[]>(["image"]);
+  const [posted, setPosted] = useState<string | null>(null);
+  const left = MAX - text.length;
+  const ringPct = Math.min(1, text.length / MAX);
+  const over = left < 0;
+  const warn = left <= 20;
+  const R = 8;
+  const C = 2 * Math.PI * R;
+  const canPost = text.trim().length > 0 && !over;
+
+  const toggle = (k: string) => setAttached((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
+
+  if (posted) {
+    return (
+      <div style={{ width: 340, background: t.bg, border: `1px solid ${t.line}`, borderRadius: 14, padding: 18, color: t.ink, fontFamily: SANS, boxSizing: "border-box" }}>
+        <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.ok }}>✓ Posted just now</div>
+        <div style={{ fontSize: 12, color: t.ink2, marginTop: 8, lineHeight: 1.5 }}>{posted}</div>
+        <button onClick={() => { setPosted(null); setText(""); }} aria-label="Write another post" style={{ marginTop: 10, border: 0, background: "transparent", color: t.accent, fontSize: 10.5, fontFamily: MONO, cursor: "pointer", padding: 0 }}>
+          write another
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        width: 340,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 14,
+        color: t.ink,
+        fontFamily: SANS,
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", gap: 10 }}>
+        <span style={{ width: 32, height: 32, borderRadius: 999, background: "hsl(190 52% 48%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>FJ</span>
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          aria-label="Post text"
+          placeholder="What did you ship today?"
+          rows={4}
+          style={{ flex: 1, minWidth: 0, border: 0, outline: "none", resize: "none", background: "transparent", color: t.ink, fontSize: 13, lineHeight: 1.5, fontFamily: "inherit", padding: "5px 0" }}
+        />
+      </div>
+
+      {attached.includes("image") && (
+        <div style={{ marginLeft: 42, marginTop: 4, position: "relative", height: 62, borderRadius: 10, background: `linear-gradient(120deg, ${t.accent}, hsl(268 60% 62%), hsl(190 60% 55%))`, opacity: 0.9 }}>
+          <span style={{ position: "absolute", left: 9, bottom: 6, fontSize: 9.5, fontFamily: MONO, color: "#fff" }}>launch-day.png · 1.2 MB</span>
+          <button onClick={() => toggle("image")} aria-label="Remove image" style={{ position: "absolute", right: 6, top: 6, width: 18, height: 18, borderRadius: 999, border: 0, background: "rgba(0,0,0,.5)", color: "#fff", cursor: "pointer", fontSize: 12, lineHeight: 1, padding: 0 }}>×</button>
+        </div>
+      )}
+
+      <div style={{ display: "flex", alignItems: "center", gap: 2, marginTop: 10, paddingTop: 10, borderTop: `1px solid ${t.line}` }}>
+        {TOOLS.map((tool) => {
+          const on = attached.includes(tool.key);
+          return (
+            <button key={tool.key} onClick={() => toggle(tool.key)} aria-label={tool.label} aria-pressed={on} style={{ width: 30, height: 30, borderRadius: 8, border: 0, background: on ? `${t.accent}16` : "transparent", color: on ? t.accent : t.muted, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={tool.path} /></svg>
+            </button>
+          );
+        })}
+
+        <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6 }}>
+          <svg width="22" height="22" viewBox="0 0 22 22" style={{ transform: "rotate(-90deg)" }}>
+            <circle cx="11" cy="11" r={R} fill="none" stroke={t.line} strokeWidth="2.2" />
+            <circle cx="11" cy="11" r={R} fill="none" stroke={over ? t.bad : warn ? t.warn : t.accent} strokeWidth="2.2" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - ringPct)} style={{ transition: "stroke-dashoffset 0.12s" }} />
+          </svg>
+          <span style={{ fontSize: 10.5, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: over ? t.bad : warn ? t.warn : t.muted, minWidth: 22, textAlign: "right" }}>{left}</span>
+          <button
+            onClick={() => setPosted(text.trim())}
+            disabled={!canPost}
+            aria-label="Post"
+            style={{ height: 30, padding: "0 15px", borderRadius: 999, border: 0, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 600, fontFamily: "inherit", cursor: canPost ? "pointer" : "not-allowed", opacity: canPost ? 1 : 0.35 }}
+          >
+            Post
+          </button>
+        </span>
+      </div>
+    </div>
+  );
+}

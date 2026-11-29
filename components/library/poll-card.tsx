@@ -1,0 +1,115 @@
+"use client";
+
+// Poll Card — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/poll-card.tsx and render <PollCard />.
+
+import { useState } from "react";
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+const MONO = "ui-monospace, monospace";
+
+type Option = { label: string; votes: number };
+const BASE: Option[] = [
+  { label: "Dark mode by default", votes: 412 },
+  { label: "Keyboard shortcuts", votes: 286 },
+  { label: "Offline support", votes: 168 },
+];
+
+export default function PollCard({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [voted, setVoted] = useState<number | null>(null);
+  const opts = BASE.map((o, i) => ({ ...o, votes: o.votes + (voted === i ? 1 : 0) }));
+  const total = opts.reduce((s, o) => s + o.votes, 0);
+  const max = Math.max(...opts.map((o) => o.votes));
+  const pct = (v: number) => Math.round((v / (total || 1)) * 100);
+
+  return (
+    <div
+      style={{
+        width: 340,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 16,
+        color: t.ink,
+        fontFamily: SANS,
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ width: 22, height: 22, borderRadius: 999, background: "hsl(226 52% 52%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 8.5, fontWeight: 700 }}>MR</span>
+        <span style={{ fontSize: 10.5, color: t.muted }}>Mara Reyes · poll</span>
+        <span style={{ marginLeft: "auto", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.ok }}>● 2d left</span>
+      </div>
+
+      <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 11, lineHeight: 1.3 }}>What should we build next quarter?</div>
+
+      <div style={{ display: "grid", gap: 7, marginTop: 13 }}>
+        {opts.map((o, i) => {
+          const mine = voted === i;
+          const lead = voted !== null && o.votes === max;
+          return (
+            <button
+              key={o.label}
+              onClick={() => setVoted(voted === i ? null : i)}
+              aria-label={`Vote for ${o.label}`}
+              aria-pressed={mine}
+              style={{
+                all: "unset",
+                boxSizing: "border-box",
+                position: "relative",
+                overflow: "hidden",
+                height: 36,
+                borderRadius: 9,
+                border: `1px solid ${mine ? t.accent : t.line}`,
+                background: t.panel,
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                padding: "0 11px",
+                gap: 8,
+              }}
+            >
+              <span
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: voted === null ? "0%" : `${pct(o.votes)}%`,
+                  background: mine ? `${t.accent}26` : `${t.muted}1f`,
+                  transition: "width 0.5s cubic-bezier(.2,.9,.25,1)",
+                }}
+              />
+              <span style={{ position: "relative", width: 13, height: 13, borderRadius: 999, border: `1.5px solid ${mine ? t.accent : t.muted}`, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                {mine && <span style={{ width: 7, height: 7, borderRadius: 999, background: t.accent }} />}
+              </span>
+              <span style={{ position: "relative", fontSize: 11.5, fontWeight: mine || lead ? 600 : 460 }}>{o.label}</span>
+              {voted !== null && (
+                <span style={{ position: "relative", marginLeft: "auto", fontSize: 11, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: mine ? t.accent : t.ink2 }}>{pct(o.votes)}%</span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "flex", marginTop: 11, fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+        <span>{total.toLocaleString()} votes</span>
+        <span style={{ marginLeft: "auto" }}>{voted === null ? "vote to see results" : "tap again to undo"}</span>
+      </div>
+    </div>
+  );
+}

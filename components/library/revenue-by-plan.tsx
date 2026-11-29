@@ -1,0 +1,158 @@
+"use client";
+
+// Revenue by Plan — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/revenue-by-plan.tsx and render <RevenueByPlan />.
+
+import { useState } from "react";
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+const MONO = "ui-monospace, monospace";
+
+const MONTHS = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+// $k per month, bottom → top of stack
+const PLANS: { name: string; color: string; values: number[] }[] = [
+  { name: "Starter", color: "#8a857c", values: [18, 19, 19, 20, 20, 21] },
+  { name: "Growth", color: "#1f8a5b", values: [42, 45, 48, 52, 56, 61] },
+  { name: "Team", color: "#4b5bd6", values: [71, 76, 82, 88, 94, 99] },
+  { name: "Scale", color: "#b8791a", values: [38, 40, 41, 44, 47, 52] },
+];
+
+export default function RevenueByPlan({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [hover, setHover] = useState<number | null>(null);
+  const [solo, setSolo] = useState<string | null>(null);
+
+  const totals = MONTHS.map((_, i) => PLANS.reduce((a, p) => a + p.values[i], 0));
+  const max = Math.max(...totals, 1);
+  const focus = hover ?? MONTHS.length - 1;
+  const growth = ((totals[totals.length - 1] - totals[0]) / (totals[0] || 1)) * 100;
+
+  const W = 316;
+  const H = 128;
+  const slot = W / MONTHS.length;
+  const bw = slot - 14;
+
+  return (
+    <div
+      style={{
+        width: 352,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 16,
+        color: t.ink,
+        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "flex-start" }}>
+        <div>
+          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+            Revenue by plan · {MONTHS[focus]}
+          </div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
+            <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+              ${totals[focus]}k
+            </span>
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 550,
+                color: t.ok,
+                background: `${t.ok}14`,
+                padding: "1px 6px",
+                borderRadius: 5,
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              ▲ {growth.toFixed(0)}% / 6mo
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <svg width="100%" viewBox={`0 0 ${W} ${H + 16}`} style={{ display: "block", marginTop: 12 }}>
+        {[0, 0.5, 1].map((f) => (
+          <line key={f} x1={0} x2={W} y1={H - f * (H - 10)} y2={H - f * (H - 10)} stroke={t.line} strokeDasharray={f === 0 ? undefined : "2 4"} />
+        ))}
+        {MONTHS.map((m, i) => {
+          let acc = 0;
+          const x = i * slot + 7;
+          return (
+            <g key={m} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+              <rect x={i * slot} y={0} width={slot} height={H + 16} fill="transparent" />
+              {PLANS.map((p) => {
+                const v = p.values[i];
+                const h = (v / max) * (H - 10);
+                const y = H - ((acc + v) / max) * (H - 10);
+                acc += v;
+                return (
+                  <rect
+                    key={p.name}
+                    x={x}
+                    y={y}
+                    width={bw}
+                    height={Math.max(h - 1, 0)}
+                    rx={1.5}
+                    fill={p.color}
+                    opacity={(solo && solo !== p.name ? 0.18 : 1) * (hover !== null && hover !== i ? 0.55 : 0.92)}
+                    style={{ transition: "opacity .15s ease" }}
+                  />
+                );
+              })}
+              <text x={x + bw / 2} y={H + 12} textAnchor="middle" fontSize={9} fontFamily={MONO} fill={focus === i ? t.ink : t.muted}>
+                {m}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "4px 10px", marginTop: 12, paddingTop: 11, borderTop: `1px solid ${t.line}` }}>
+        {[...PLANS].reverse().map((p) => {
+          const v = p.values[focus];
+          const on = solo === null || solo === p.name;
+          return (
+            <button
+              key={p.name}
+              aria-label={`Isolate ${p.name} plan`}
+              aria-pressed={solo === p.name}
+              onClick={() => setSolo(solo === p.name ? null : p.name)}
+              style={{
+                all: "unset",
+                boxSizing: "border-box",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                fontSize: 11,
+                padding: "3px 4px",
+                borderRadius: 5,
+                opacity: on ? 1 : 0.45,
+                background: solo === p.name ? t.panel : "transparent",
+              }}
+            >
+              <span style={{ width: 7, height: 7, borderRadius: 2, background: p.color }} />
+              <span style={{ color: t.ink2 }}>{p.name}</span>
+              <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+                ${v}k · {((v / (totals[focus] || 1)) * 100).toFixed(0)}%
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

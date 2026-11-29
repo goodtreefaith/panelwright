@@ -1,0 +1,154 @@
+"use client";
+
+// Notification Prefs — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/notification-prefs.tsx and render <NotificationPrefs />.
+
+import { useState } from "react";
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+const MONO = "ui-monospace, monospace";
+
+type Channel = "email" | "push" | "inapp";
+type Prefs = Record<string, Record<Channel, boolean>>;
+
+const CHANNELS: { id: Channel; label: string }[] = [
+  { id: "email", label: "Email" },
+  { id: "push", label: "Push" },
+  { id: "inapp", label: "In-app" },
+];
+
+const TYPES: { id: string; title: string; hint: string }[] = [
+  { id: "mentions", title: "Mentions & replies", hint: "When someone @-tags you" },
+  { id: "assign", title: "Task assignments", hint: "New or reassigned work" },
+  { id: "digest", title: "Weekly digest", hint: "Monday summary of activity" },
+];
+
+const INITIAL: Prefs = {
+  mentions: { email: true, push: true, inapp: true },
+  assign: { email: false, push: true, inapp: true },
+  digest: { email: true, push: false, inapp: false },
+};
+
+export default function NotificationPrefs({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [prefs, setPrefs] = useState<Prefs>(INITIAL);
+
+  const flip = (type: string, ch: Channel) =>
+    setPrefs((p) => ({ ...p, [type]: { ...p[type], [ch]: !p[type][ch] } }));
+
+  const setColumn = (ch: Channel, on: boolean) =>
+    setPrefs((p) => {
+      const next: Prefs = {};
+      for (const k of Object.keys(p)) next[k] = { ...p[k], [ch]: on };
+      return next;
+    });
+
+  const colOn = (ch: Channel) => TYPES.every((ty) => prefs[ty.id][ch]);
+  const enabled = TYPES.reduce((n, ty) => n + CHANNELS.filter((c) => prefs[ty.id][c.id]).length, 0);
+
+  return (
+    <div
+      style={{
+        width: 360,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 16,
+        color: t.ink,
+        fontFamily: SANS,
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "baseline" }}>
+        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Notifications</div>
+        <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{enabled}/9 on</span>
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr repeat(3, 52px)", alignItems: "center", marginTop: 12, paddingBottom: 7, borderBottom: `1px solid ${t.line}` }}>
+        <span />
+        {CHANNELS.map((c) => (
+          <button
+            key={c.id}
+            aria-label={`${colOn(c.id) ? "Disable" : "Enable"} all ${c.label} notifications`}
+            onClick={() => setColumn(c.id, !colOn(c.id))}
+            style={{ border: 0, background: "transparent", cursor: "pointer", padding: 0, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: colOn(c.id) ? t.ink : t.muted }}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+
+      {TYPES.map((ty, i) => (
+        <div
+          key={ty.id}
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr repeat(3, 52px)",
+            alignItems: "center",
+            padding: "10px 0",
+            borderTop: i ? `1px solid ${t.line}` : 0,
+          }}
+        >
+          <div style={{ minWidth: 0, paddingRight: 8 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 550 }}>{ty.title}</div>
+            <div style={{ fontSize: 10, color: t.muted, marginTop: 1 }}>{ty.hint}</div>
+          </div>
+          {CHANNELS.map((c) => {
+            const on = prefs[ty.id][c.id];
+            return (
+              <div key={c.id} style={{ display: "flex", justifyContent: "center" }}>
+                <button
+                  role="switch"
+                  aria-checked={on}
+                  aria-label={`${ty.title} via ${c.label}`}
+                  onClick={() => flip(ty.id, c.id)}
+                  style={{
+                    width: 30,
+                    height: 18,
+                    borderRadius: 999,
+                    border: 0,
+                    padding: 0,
+                    position: "relative",
+                    cursor: "pointer",
+                    background: on ? t.ink : t.line,
+                    transition: "background .16s ease",
+                  }}
+                >
+                  <span
+                    style={{
+                      position: "absolute",
+                      top: 2,
+                      left: on ? 14 : 2,
+                      width: 14,
+                      height: 14,
+                      borderRadius: 999,
+                      background: on ? t.bg : t.muted,
+                      transition: "left .16s ease, background .16s ease",
+                    }}
+                  />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      ))}
+
+      <div style={{ marginTop: 6, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontSize: 10, color: t.muted, lineHeight: 1.5 }}>
+        Quiet hours 10 PM – 7 AM apply to push only.
+      </div>
+    </div>
+  );
+}

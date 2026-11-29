@@ -1,0 +1,183 @@
+"use client";
+
+// Traffic Sources — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/traffic-sources.tsx and render <TrafficSources />.
+
+import { useState } from "react";
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+const MONO = "ui-monospace, monospace";
+
+type Source = { key: string; label: string; visits: number; delta: number; detail: string };
+
+const SOURCES: Source[] = [
+  { key: "direct", label: "Direct", visits: 18420, delta: 4.2, detail: "typed URL, bookmarks, desktop app" },
+  { key: "organic", label: "Organic search", visits: 14260, delta: 11.8, detail: "Google 81% · Bing 11% · DuckDuckGo 8%" },
+  { key: "referral", label: "Referral", visits: 6840, delta: -3.6, detail: "news.ycombinator.com, github.com, dev.to" },
+  { key: "social", label: "Social", visits: 4310, delta: -8.9, detail: "X 46% · LinkedIn 31% · Reddit 23%" },
+];
+
+export default function TrafficSources({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [active, setActive] = useState<string>("organic");
+  const [range, setRange] = useState<"7d" | "30d">("30d");
+
+  const factor = range === "30d" ? 1 : 0.24;
+  const rows = SOURCES.map((s) => ({ ...s, v: Math.round(s.visits * factor) }));
+  const total = rows.reduce((a, r) => a + r.v, 0);
+  const max = Math.max(...rows.map((r) => r.v), 1);
+  const current = rows.find((r) => r.key === active) ?? rows[0];
+
+  return (
+    <div
+      style={{
+        width: 352,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 16,
+        color: t.ink,
+        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "flex-start" }}>
+        <div>
+          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+            Traffic sources
+          </div>
+          <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
+            <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
+              {total.toLocaleString()}
+            </span>
+            <span style={{ fontSize: 11.5, color: t.muted }}>sessions</span>
+          </div>
+        </div>
+        <div style={{ marginLeft: "auto", display: "flex", gap: 2, background: t.panel, padding: 2, borderRadius: 7 }}>
+          {(["7d", "30d"] as const).map((r) => (
+            <button
+              key={r}
+              aria-label={`Show last ${r}`}
+              onClick={() => setRange(r)}
+              style={{
+                border: 0,
+                borderRadius: 5,
+                padding: "3px 8px",
+                fontSize: 10,
+                fontFamily: MONO,
+                cursor: "pointer",
+                background: range === r ? t.bg : "transparent",
+                color: range === r ? t.ink : t.muted,
+                boxShadow: range === r ? "0 1px 2px rgba(0,0,0,.08)" : "none",
+              }}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Stacked share strip */}
+      <div style={{ display: "flex", height: 6, borderRadius: 999, overflow: "hidden", gap: 2, marginTop: 14 }}>
+        {rows.map((r, i) => (
+          <div
+            key={r.key}
+            style={{
+              width: `${(r.v / (total || 1)) * 100}%`,
+              background: t.accent,
+              opacity: active === r.key ? 1 : 0.28 + (3 - i) * 0.1,
+              transition: "opacity .15s ease",
+            }}
+          />
+        ))}
+      </div>
+
+      <div style={{ display: "grid", gap: 4, marginTop: 14 }}>
+        {rows.map((r) => {
+          const share = (r.v / (total || 1)) * 100;
+          const isActive = active === r.key;
+          return (
+            <button
+              key={r.key}
+              aria-label={`Select ${r.label}`}
+              onClick={() => setActive(r.key)}
+              style={{
+                all: "unset",
+                boxSizing: "border-box",
+                cursor: "pointer",
+                padding: "7px 8px",
+                borderRadius: 8,
+                background: isActive ? t.panel : "transparent",
+                transition: "background .15s ease",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "baseline", fontSize: 11.5, marginBottom: 5 }}>
+                <span style={{ color: isActive ? t.ink : t.ink2, fontWeight: isActive ? 600 : 450 }}>{r.label}</span>
+                <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+                  {r.v.toLocaleString()}
+                </span>
+                <span style={{ width: 42, textAlign: "right", fontFamily: MONO, fontSize: 11, color: t.ink, fontVariantNumeric: "tabular-nums" }}>
+                  {share.toFixed(1)}%
+                </span>
+                <span
+                  style={{
+                    width: 50,
+                    textAlign: "right",
+                    fontFamily: MONO,
+                    fontSize: 10,
+                    color: r.delta >= 0 ? t.ok : t.bad,
+                    fontVariantNumeric: "tabular-nums",
+                  }}
+                >
+                  {r.delta >= 0 ? "▲" : "▼"} {Math.abs(r.delta).toFixed(1)}%
+                </span>
+              </div>
+              <div style={{ height: 5, borderRadius: 999, background: t.line, overflow: "hidden" }}>
+                <div
+                  style={{
+                    width: `${(r.v / max) * 100}%`,
+                    height: "100%",
+                    borderRadius: 999,
+                    background: isActive ? t.accent : t.ink2,
+                    opacity: isActive ? 1 : 0.45,
+                    transition: "width .3s ease, background .15s ease",
+                  }}
+                />
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        style={{
+          marginTop: 12,
+          paddingTop: 11,
+          borderTop: `1px solid ${t.line}`,
+          display: "flex",
+          gap: 8,
+          fontSize: 10.5,
+          color: t.muted,
+          alignItems: "baseline",
+        }}
+      >
+        <span style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: "0.08em", textTransform: "uppercase" }}>{current.label}</span>
+        <span style={{ color: t.ink2, flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {current.detail}
+        </span>
+      </div>
+    </div>
+  );
+}

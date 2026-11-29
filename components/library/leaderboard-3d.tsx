@@ -1,0 +1,192 @@
+"use client";
+
+// Leaderboard 3D — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/leaderboard-3d.tsx and render <Leaderboard3D />.
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+const PLAYERS = [
+  { name: "Mara Reyes", pts: 9820, delta: 2, hue: 226 },
+  { name: "Ken Okafor", pts: 9110, delta: 0, hue: 152 },
+  { name: "Ada Lim", pts: 8760, delta: 1, hue: 38 },
+  { name: "Tomás Cruz", pts: 7420, delta: -2, hue: 352 },
+  { name: "Priya Nair", pts: 6980, delta: 3, hue: 268 },
+];
+
+const initials = (n: string) =>
+  n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+
+export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [first, second, third, ...rest] = PLAYERS;
+  const podium = [second, first, third];
+
+  return (
+    <div
+      style={{
+        width: 356,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 16,
+        color: t.ink,
+        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "baseline" }}>
+        <div style={{ fontSize: 12, fontWeight: 600 }}>Top contributors</div>
+        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+          this month
+        </span>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "center",
+          gap: 7,
+          marginTop: 18,
+          height: 132,
+          perspective: 700,
+        }}
+      >
+        {podium.map((p, slot) => {
+          const rank = slot === 1 ? 1 : slot === 0 ? 2 : 3;
+          const height = rank === 1 ? 76 : rank === 2 ? 56 : 42;
+          const isTop = rank === 1;
+          const color = `hsl(${p.hue} 52% 52%)`;
+          return (
+            <div key={p.name} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 92 }}>
+              {isTop && (
+                <div style={{ fontSize: 13, marginBottom: 2 }}>👑</div>
+              )}
+              <div
+                style={{
+                  width: isTop ? 34 : 28,
+                  height: isTop ? 34 : 28,
+                  borderRadius: 999,
+                  background: color,
+                  color: "#fff",
+                  display: "grid",
+                  placeItems: "center",
+                  fontSize: isTop ? 12 : 10,
+                  fontWeight: 700,
+                  border: `2px solid ${t.bg}`,
+                  boxShadow: `0 0 0 2px ${color}44`,
+                }}
+              >
+                {initials(p.name)}
+              </div>
+              <div style={{ fontSize: 9.5, marginTop: 4, color: t.ink2, textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", width: "100%" }}>
+                {p.name.split(" ")[0]}
+              </div>
+              <div
+                style={{
+                  width: "100%",
+                  height,
+                  marginTop: 5,
+                  borderRadius: "5px 5px 0 0",
+                  background: isTop
+                    ? `linear-gradient(180deg, ${color}, ${color}88)`
+                    : `linear-gradient(180deg, ${t.panel}, ${t.line})`,
+                  border: `1px solid ${isTop ? color : t.line}`,
+                  borderBottom: 0,
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "flex-start",
+                  paddingTop: 6,
+                  boxSizing: "border-box",
+                  transform: isTop ? "translateZ(14px)" : "none",
+                  boxShadow: isTop ? `0 8px 18px -10px ${color}` : "none",
+                  position: "relative",
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "ui-monospace, monospace",
+                    fontSize: 9,
+                    fontWeight: 700,
+                    color: isTop ? "#fff" : t.muted,
+                    background: isTop ? "rgba(255,255,255,.22)" : t.bg,
+                    borderRadius: 3,
+                    padding: "0 4px",
+                    lineHeight: "13px",
+                  }}
+                >
+                  {rank}
+                </span>
+                <span
+                  style={{
+                    marginTop: "auto",
+                    paddingBottom: 7,
+                    fontFamily: "ui-monospace, monospace",
+                    fontSize: 10.5,
+                    color: isTop ? "#fff" : t.ink2,
+                    fontVariantNumeric: "tabular-nums",
+                    fontWeight: 550,
+                  }}
+                >
+                  {(p.pts / 1000).toFixed(1)}k
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ marginTop: 12, display: "grid", gap: 1 }}>
+        {rest.map((p, i) => (
+          <div
+            key={p.name}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              fontSize: 10.5,
+              padding: "5px 2px",
+              borderTop: i === 0 ? `1px solid ${t.line}` : "none",
+            }}
+          >
+            <span style={{ fontFamily: "ui-monospace, monospace", color: t.muted, width: 12 }}>{i + 4}</span>
+            <span
+              style={{
+                width: 18,
+                height: 18,
+                borderRadius: 999,
+                background: `hsl(${p.hue} 52% 52%)`,
+                color: "#fff",
+                display: "grid",
+                placeItems: "center",
+                fontSize: 7.5,
+                fontWeight: 700,
+              }}
+            >
+              {initials(p.name)}
+            </span>
+            <span style={{ color: t.ink2 }}>{p.name}</span>
+            <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", color: t.muted }}>
+              {p.pts.toLocaleString()}
+            </span>
+            <span style={{ width: 24, textAlign: "right", fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: p.delta > 0 ? t.ok : p.delta < 0 ? t.bad : t.muted }}>
+              {p.delta > 0 ? `▲${p.delta}` : p.delta < 0 ? `▼${Math.abs(p.delta)}` : "—"}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,146 @@
+"use client";
+
+// Signature Pad — single file, no dependencies besides React 18+.
+// Copy this file into your app as components/signature-pad.tsx and render <SignaturePad />.
+
+import { useState } from "react";
+import type { PointerEvent } from "react";
+
+const THEME = {
+  light: {
+    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
+    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
+    warn: "#b8791a", bad: "#c0453a",
+  },
+  dark: {
+    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
+    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
+    warn: "#e0ac54", bad: "#f07d70",
+  },
+};
+
+type P = [number, number];
+
+const W = 310;
+const H = 150;
+const SAMPLE =
+  "M30 96 C38 52 52 34 58 44 C64 56 44 98 46 100 C60 84 74 62 84 70 C92 78 76 98 90 94 C104 88 112 70 122 72 C132 76 120 96 134 92 C150 86 158 66 168 70 C176 74 164 96 178 94 C196 90 208 58 214 48 C218 42 214 80 220 92 C226 98 240 70 252 66 C262 63 262 80 250 92 L284 84";
+
+const toPath = (pts: P[]): string => {
+  if (pts.length === 0) return "";
+  if (pts.length === 1) return `M ${pts[0][0]} ${pts[0][1]} l 0.1 0.1`;
+  return pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
+};
+
+export default function SignaturePad({ theme = "light" }: { theme?: "light" | "dark" }) {
+  const t = THEME[theme];
+  const [strokes, setStrokes] = useState<P[][]>([]);
+  const [sample, setSample] = useState(true);
+  const [live, setLive] = useState<P[] | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const pos = (e: PointerEvent<SVGSVGElement>): P => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return [((e.clientX - r.left) / (r.width || 1)) * W, ((e.clientY - r.top) / (r.height || 1)) * H];
+  };
+  const onDown = (e: PointerEvent<SVGSVGElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setSample(false);
+    setSaved(false);
+    setLive([pos(e)]);
+  };
+  const onMove = (e: PointerEvent<SVGSVGElement>) => {
+    if (live) setLive([...live, pos(e)]);
+  };
+  const onUp = () => {
+    if (live) setStrokes((s) => [...s, live]);
+    setLive(null);
+  };
+
+  const empty = !sample && strokes.length === 0 && !live;
+
+  const btn = (primary: boolean, disabled: boolean) => ({
+    flex: 1,
+    height: 34,
+    borderRadius: 8,
+    border: `1px solid ${primary ? t.accent : t.line}`,
+    background: primary ? t.accent : t.panel,
+    color: primary ? t.bg : t.ink,
+    fontSize: 12,
+    fontWeight: 550,
+    fontFamily: "inherit",
+    cursor: disabled ? "default" : "pointer",
+    opacity: disabled ? 0.45 : 1,
+  });
+
+  return (
+    <div
+      style={{
+        width: 344,
+        background: t.bg,
+        border: `1px solid ${t.line}`,
+        borderRadius: 14,
+        padding: 16,
+        color: t.ink,
+        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+        boxSizing: "border-box",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "baseline" }}>
+        <div style={{ fontSize: 12, fontWeight: 600 }}>Sign to approve</div>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: saved ? t.ok : t.muted, fontFamily: "ui-monospace, monospace" }}>
+          {saved ? "saved · Nov 29, 08:31" : "Contract #2048"}
+        </span>
+      </div>
+
+      <div style={{ position: "relative", marginTop: 12, borderRadius: 10, background: t.panel, border: `1px solid ${t.line}`, overflow: "hidden", boxSizing: "border-box" }}>
+        <svg
+          width="100%"
+          viewBox={`0 0 ${W} ${H}`}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerUp={onUp}
+          onPointerCancel={onUp}
+          role="img"
+          aria-label="Signature drawing area"
+          style={{ display: "block", cursor: "crosshair", touchAction: "none" }}
+        >
+          {[40, 70, 100].map((y) => (
+            <line key={y} x1="14" x2={W - 14} y1={y} y2={y} stroke={t.line} strokeWidth="0.8" strokeDasharray={y === 100 ? "0" : "2 4"} />
+          ))}
+          <line x1="14" x2={W - 14} y1="108" y2="108" stroke={t.ink2} strokeWidth="1" opacity="0.6" />
+          <text x="14" y="126" fontSize="9" fill={t.muted} fontFamily="ui-monospace, monospace" letterSpacing="0.8">
+            ✕ SIGN ABOVE THE LINE
+          </text>
+          {sample && <path d={SAMPLE} fill="none" stroke={t.ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />}
+          {strokes.map((s, i) => (
+            <path key={i} d={toPath(s)} fill="none" stroke={t.ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+          ))}
+          {live && <path d={toPath(live)} fill="none" stroke={t.ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />}
+        </svg>
+        {empty && (
+          <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none", fontSize: 11.5, color: t.muted }}>
+            Draw your signature here
+          </div>
+        )}
+      </div>
+
+      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+        <button
+          aria-label="Clear signature"
+          onClick={() => {
+            setSample(false);
+            setStrokes([]);
+            setSaved(false);
+          }}
+          style={btn(false, false)}
+        >
+          Clear
+        </button>
+        <button aria-label="Save signature" disabled={empty} onClick={() => setSaved(true)} style={btn(true, empty)}>
+          {saved ? "Saved ✓" : "Save signature"}
+        </button>
+      </div>
+    </div>
+  );
+}
