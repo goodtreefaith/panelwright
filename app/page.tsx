@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { REGISTRY } from "@/lib/registry";
 import { CATEGORIES } from "@/lib/types";
@@ -29,9 +28,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <Suspense>
-        <Gallery registry={REGISTRY} />
-      </Suspense>
+      <Gallery registry={REGISTRY} />
     </>
   );
 }

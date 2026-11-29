@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   CATEGORIES,
   type Category,
@@ -21,18 +20,22 @@ const isCategory = (v: string | null): v is Category =>
   !!v && CATEGORIES.some((c) => c.id === v);
 
 export function Gallery({ registry }: { registry: ComponentMeta[] }) {
-  const params = useSearchParams();
-  const initial = params.get("category");
-  const [filter, setFilter] = useState<Filter>(isCategory(initial) ? initial : "all");
+  const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Keep the filter in sync with ?category= (detail-page breadcrumbs link here).
+  // Read ?category= after mount (detail-page breadcrumbs link here). Reading it
+  // during render would make the static HTML client-only or mismatch hydration.
   useEffect(() => {
-    const c = params.get("category");
-    setFilter(isCategory(c) ? c : "all");
-  }, [params]);
+    const sync = () => {
+      const c = new URLSearchParams(window.location.search).get("category");
+      setFilter(isCategory(c) ? c : "all");
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
 
   const choose = useCallback((f: Filter) => {
     setFilter(f);
