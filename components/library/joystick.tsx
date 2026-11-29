@@ -77,7 +77,7 @@ export default function Joystick({ theme = "light" }: { theme?: "light" | "dark"
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Drone gimbal</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: inDead ? t.muted : t.ok, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: inDead ? t.muted : t.ok, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           {inDead ? "● idle" : "● live"}
         </span>
       </div>
@@ -115,7 +115,7 @@ export default function Joystick({ theme = "light" }: { theme?: "light" | "dark"
             <line x1={R} x2={R} y1="8" y2={BASE - 8} stroke={t.line} strokeWidth="0.8" />
             <line x1="8" x2={BASE - 8} y1={R} y2={R} stroke={t.line} strokeWidth="0.8" />
             {[["N", R, 14], ["S", R, BASE - 8], ["W", 10, R + 3], ["E", BASE - 10, R + 3]].map(([l, x, y]) => (
-              <text key={String(l)} x={Number(x)} y={Number(y)} textAnchor="middle" fontSize="8" fill={t.muted} fontFamily="ui-monospace, monospace">
+              <text key={String(l)} x={Number(x)} y={Number(y)} textAnchor="middle" fontSize="8" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
                 {l}
               </text>
             ))}
@@ -144,15 +144,15 @@ export default function Joystick({ theme = "light" }: { theme?: "light" | "dark"
             { k: "Y", val: fmt(out(-v.y)) },
           ].map((r) => (
             <div key={r.k}>
-              <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: t.muted }}>
+              <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted }}>
                 {r.k === "X" ? "Pan" : "Tilt"} · {r.k}
               </div>
-              <div style={{ fontFamily: "ui-monospace, monospace", fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
+              <div style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 20, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
                 {r.val}
               </div>
             </div>
           ))}
-          <div style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums", lineHeight: 1.6 }}>
+          <div style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums", lineHeight: 1.6 }}>
             <div>θ {angle.toFixed(0)}°</div>
             <div>mag {(inDead ? 0 : Math.min(mag, 1)).toFixed(2)}</div>
             <div>deadzone {Math.round(DEADZONE * 100)}%</div>

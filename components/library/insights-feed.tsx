@@ -79,7 +79,7 @@ export default function InsightsFeed({ theme = "light" }: { theme?: "light" | "d
         <div style={{ fontSize: 12, fontWeight: 600 }}>Insights</div>
         <span
           style={{
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             fontSize: 8.5,
             color: t.accent,
             border: `1px solid ${t.accent}55`,
@@ -90,7 +90,7 @@ export default function InsightsFeed({ theme = "light" }: { theme?: "light" | "d
         >
           auto-detected
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
           {shown.length} new
         </span>
       </div>
@@ -147,7 +147,7 @@ export default function InsightsFeed({ theme = "light" }: { theme?: "light" | "d
               </div>
               <div style={{ fontSize: 10.3, color: t.ink2, marginTop: 5, lineHeight: 1.5 }}>{i.body}</div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-                <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 8.5, color: t.muted }}>{i.meta}</span>
+                <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 8.5, color: t.muted }}>{i.meta}</span>
                 <span
                   style={{
                     marginLeft: "auto",
@@ -179,7 +179,7 @@ export default function InsightsFeed({ theme = "light" }: { theme?: "light" | "d
                 borderRadius: 5,
                 padding: "2px 8px",
                 fontSize: 9.5,
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 cursor: "pointer",
               }}
             >

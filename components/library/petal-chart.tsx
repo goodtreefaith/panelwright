@@ -82,7 +82,7 @@ export default function PetalChart({ theme = "light" }: { theme?: "light" | "dar
           );
         })}
         <circle cx={cx} cy={cy} r={inner - 2} fill={t.bg} stroke={t.line} strokeWidth="0.8" />
-        <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize="9" fill={t.muted} fontFamily="ui-monospace, monospace">
+        <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize="9" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
           {hover === null ? "100" : SERIES[hover].value}
         </text>
       </svg>
@@ -106,7 +106,7 @@ export default function PetalChart({ theme = "light" }: { theme?: "light" | "dar
             <span style={{ color: t.ink2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {s.label}
             </span>
-            <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+            <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
               {s.value}
             </span>
           </div>

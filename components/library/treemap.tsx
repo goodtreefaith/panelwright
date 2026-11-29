@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Item = { label: string; value: number; color: string };
 type Rect = { x: number; y: number; w: number; h: number; item: Item };

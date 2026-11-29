@@ -19,7 +19,7 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Member = { name: string; hue: number; calls: number; demos: number; closed: number; revenue: number };
 type SortKey = "revenue" | "closed" | "demos" | "calls";

@@ -74,7 +74,7 @@ export default function ParallelCoordinates({ theme = "light" }: { theme?: "ligh
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Vehicle comparison</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           up = better
         </span>
       </div>
@@ -102,7 +102,7 @@ export default function ParallelCoordinates({ theme = "light" }: { theme?: "ligh
         {AXES.map((a, i) => (
           <g key={a.key}>
             <line x1={axisX(i)} x2={axisX(i)} y1={top} y2={bot} stroke={t.line} strokeWidth="1.5" />
-            <text x={axisX(i)} y={12} textAnchor="middle" fontSize="9" fill={t.muted} fontFamily="ui-monospace, monospace" letterSpacing="0.8">
+            <text x={axisX(i)} y={12} textAnchor="middle" fontSize="9" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' letterSpacing="0.8">
               {a.label.toUpperCase()}
             </text>
             <circle cx={axisX(i)} cy={ny(i, ROWS[sel].v[i])} r="4" fill={t.bg} stroke={COLORS[sel]} strokeWidth="2" />
@@ -143,7 +143,7 @@ export default function ParallelCoordinates({ theme = "light" }: { theme?: "ligh
           borderTop: `1px solid ${t.line}`,
           display: "flex",
           justifyContent: "space-between",
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           fontSize: 10,
           color: t.muted,
           fontVariantNumeric: "tabular-nums",

@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 const SEGMENTS: Record<string, { label: string; arpa: number; margin: number; churn: number; cac: number }> = {
   smb: { label: "SMB", arpa: 84, margin: 0.78, churn: 0.031, cac: 420 },

@@ -61,7 +61,7 @@ export default function RevenuePulse({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10.5, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+          <div style={{ fontSize: 10.5, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
             Monthly recurring revenue
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 3 }}>
@@ -92,7 +92,7 @@ export default function RevenuePulse({ theme = "light" }: { theme?: "light" | "d
                 borderRadius: 5,
                 padding: "3px 7px",
                 fontSize: 10,
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 cursor: "pointer",
                 background: range === r ? t.bg : "transparent",
                 color: range === r ? t.ink : t.muted,
@@ -125,7 +125,7 @@ export default function RevenuePulse({ theme = "light" }: { theme?: "light" | "d
             <div style={{ flex: 1, height: 4, borderRadius: 999, background: t.panel, overflow: "hidden" }}>
               <div style={{ width: `${(p.value / total) * 100}%`, height: "100%", background: p.color, borderRadius: 999 }} />
             </div>
-            <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums", width: 46, textAlign: "right" }}>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums", width: 46, textAlign: "right" }}>
               ${(p.value / 1000).toFixed(1)}k
             </span>
           </div>

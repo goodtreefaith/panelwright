@@ -19,7 +19,7 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const GOAL = 50000;
 
 type Member = { name: string; hue: number; steps: number };

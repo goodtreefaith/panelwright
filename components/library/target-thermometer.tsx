@@ -76,7 +76,7 @@ export default function TargetThermometer({
                   x={w + 13}
                   y={y + 3}
                   fontSize="7.5"
-                  fontFamily="ui-monospace, monospace"
+                  fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
                   fill={t.muted}
                 >
                   {p}
@@ -88,7 +88,7 @@ export default function TargetThermometer({
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           Quarterly target
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 5, marginTop: 3 }}>
@@ -104,7 +104,7 @@ export default function TargetThermometer({
             gap: 4,
             marginTop: 6,
             fontSize: 9.5,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             color,
             border: `1px solid ${color}55`,
             background: `${color}12`,
@@ -118,19 +118,19 @@ export default function TargetThermometer({
         <div style={{ marginTop: 14, display: "grid", gap: 6, fontSize: 10.5 }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={{ color: t.muted }}>Closed</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>{value}</span>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.ink2 }}>{value}</span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={{ color: t.muted }}>Remaining</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>{Math.max(0, target - value)}</span>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.ink2 }}>{Math.max(0, target - value)}</span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={{ color: t.muted }}>Days left</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>23</span>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.ink2 }}>23</span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span style={{ color: t.muted }}>Needed / day</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.ink2 }}>
               {((target - value) / 23).toFixed(1)}
             </span>
           </div>

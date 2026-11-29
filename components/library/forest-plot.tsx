@@ -64,16 +64,16 @@ export default function ForestPlot({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Odds of relapse</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           OR · 95% CI
         </span>
       </div>
 
       <svg width={W} height={H} style={{ display: "block", marginTop: 8 }}>
-        <text x={left - 8} y={top + 2} textAnchor="end" fontSize="8" fill={t.muted} fontFamily="ui-monospace, monospace" letterSpacing="0.8">
+        <text x={left - 8} y={top + 2} textAnchor="end" fontSize="8" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' letterSpacing="0.8">
           STUDY
         </text>
-        <text x={W} y={top + 2} textAnchor="end" fontSize="8" fill={t.muted} fontFamily="ui-monospace, monospace" letterSpacing="0.8">
+        <text x={W} y={top + 2} textAnchor="end" fontSize="8" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' letterSpacing="0.8">
           OR [CI]
         </text>
 
@@ -100,7 +100,7 @@ export default function ForestPlot({ theme = "light" }: { theme?: "light" | "dar
               <line x1={x(s.lo)} x2={x(s.lo)} y1={cy - 3} y2={cy + 3} stroke={sig ? t.accent : t.muted} strokeWidth="1.6" />
               <line x1={x(s.hi)} x2={x(s.hi)} y1={cy - 3} y2={cy + 3} stroke={sig ? t.accent : t.muted} strokeWidth="1.6" />
               <rect x={x(s.or) - size / 2 / 2} y={cy - size / 2 / 2} width={size / 2} height={size / 2} fill={sig ? t.accent : t.muted} />
-              <text x={W} y={cy + 3} textAnchor="end" fontSize="9" fill={t.muted} fontFamily="ui-monospace, monospace" style={{ fontVariantNumeric: "tabular-nums" }}>
+              <text x={W} y={cy + 3} textAnchor="end" fontSize="9" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' style={{ fontVariantNumeric: "tabular-nums" }}>
                 {fmt(s.or)} [{fmt(s.lo)}, {fmt(s.hi)}]
               </text>
             </g>
@@ -115,19 +115,19 @@ export default function ForestPlot({ theme = "light" }: { theme?: "light" | "dar
           points={`${x(POOLED.lo)},${pooledY} ${x(POOLED.or)},${pooledY - 6} ${x(POOLED.hi)},${pooledY} ${x(POOLED.or)},${pooledY + 6}`}
           fill={t.ok}
         />
-        <text x={W} y={pooledY + 3} textAnchor="end" fontSize="9" fontWeight="600" fill={t.ink} fontFamily="ui-monospace, monospace" style={{ fontVariantNumeric: "tabular-nums" }}>
+        <text x={W} y={pooledY + 3} textAnchor="end" fontSize="9" fontWeight="600" fill={t.ink} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' style={{ fontVariantNumeric: "tabular-nums" }}>
           {fmt(POOLED.or)} [{fmt(POOLED.lo)}, {fmt(POOLED.hi)}]
         </text>
 
         {[0.25, 0.5, 1, 2].map((v) => (
-          <text key={v} x={x(v)} y={H - 10} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily="ui-monospace, monospace">
+          <text key={v} x={x(v)} y={H - 10} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
             {v}
           </text>
         ))}
-        <text x={x(1) - 6} y={H} textAnchor="end" fontSize="8" fill={t.ok} fontFamily="ui-monospace, monospace">
+        <text x={x(1) - 6} y={H} textAnchor="end" fontSize="8" fill={t.ok} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
           ← favours treatment
         </text>
-        <text x={x(1) + 6} y={H} textAnchor="start" fontSize="8" fill={t.muted} fontFamily="ui-monospace, monospace">
+        <text x={x(1) + 6} y={H} textAnchor="start" fontSize="8" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
           control →
         </text>
       </svg>

@@ -79,7 +79,7 @@ export default function HorizonChart({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Temperature anomaly</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           36 months
         </span>
       </div>
@@ -103,14 +103,14 @@ export default function HorizonChart({ theme = "light" }: { theme?: "light" | "d
               {Array.from({ length: BANDS }, (_, b) => (
                 <path key={`n${b}`} d={bandPath(r.data, b, -1, base)} fill={NEG} opacity={0.28 + b * 0.26} />
               ))}
-              <text x={left - 8} y={base - rowH / 2 + 3} textAnchor="end" fontSize="10" fill={t.ink2} fontFamily="ui-monospace, monospace">
+              <text x={left - 8} y={base - rowH / 2 + 3} textAnchor="end" fontSize="10" fill={t.ink2} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
                 {r.label}
               </text>
             </g>
           );
         })}
         {["Jan '24", "Jan '25", "Jan '26"].map((m, i) => (
-          <text key={m} x={x(i * 12)} y={H - 1} textAnchor={i === 0 ? "start" : "middle"} fontSize="8.5" fill={t.muted} fontFamily="ui-monospace, monospace">
+          <text key={m} x={x(i * 12)} y={H - 1} textAnchor={i === 0 ? "start" : "middle"} fontSize="8.5" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
             {m}
           </text>
         ))}
@@ -125,8 +125,8 @@ export default function HorizonChart({ theme = "light" }: { theme?: "light" | "d
             <span key={b} style={{ width: 10, height: 8, background: POS, opacity: 0.28 + b * 0.26 }} />
           ))}
         </span>
-        <span style={{ color: t.muted, fontFamily: "ui-monospace, monospace", fontSize: 10 }}>±{BAND_SIZE} per band</span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10 }}>±{BAND_SIZE} per band</span>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
           {active ? `${active.label} ${trough} … +${peak}` : "hover a row"}
         </span>
       </div>

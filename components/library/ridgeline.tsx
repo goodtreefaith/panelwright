@@ -58,7 +58,7 @@ export default function Ridgeline({ theme = "light" }: { theme?: "light" | "dark
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Latency by endpoint</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           last 24h · p50
         </span>
       </div>
@@ -69,7 +69,7 @@ export default function Ridgeline({ theme = "light" }: { theme?: "light" | "dark
           return (
             <g key={v}>
               <line x1={x} x2={x} y1={0} y2={H - 16} stroke={t.line} strokeWidth="0.8" strokeDasharray="2 3" />
-              <text x={x} y={H - 3} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily="ui-monospace, monospace">
+              <text x={x} y={H - 3} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
                 {v}
               </text>
             </g>
@@ -103,12 +103,12 @@ export default function Ridgeline({ theme = "light" }: { theme?: "light" | "dark
               {hover === i && (
                 <>
                   <line x1={mx} x2={mx} y1={base - r.amp * peak} y2={base} stroke={r.color} strokeWidth="1" strokeDasharray="2 2" />
-                  <text x={mx + 4} y={base - r.amp * peak + 3} fontSize="9" fill={r.color} fontFamily="ui-monospace, monospace">
+                  <text x={mx + 4} y={base - r.amp * peak + 3} fontSize="9" fill={r.color} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
                     {r.median}
                   </text>
                 </>
               )}
-              <text x={left - 8} y={base - 1} textAnchor="end" fontSize="10" fill={t.ink2} fontFamily="ui-monospace, monospace">
+              <text x={left - 8} y={base - 1} textAnchor="end" fontSize="10" fill={t.ink2} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
                 {r.label}
               </text>
             </g>

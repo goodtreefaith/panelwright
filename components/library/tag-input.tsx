@@ -66,7 +66,7 @@ export default function TagInput({ theme = "light" }: { theme?: "light" | "dark"
         <label htmlFor="tag-input-field" style={{ fontSize: 12, fontWeight: 600 }}>
           Labels
         </label>
-        <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: "ui-monospace, monospace", color: full ? t.warn : t.muted, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: full ? t.warn : t.muted, fontVariantNumeric: "tabular-nums" }}>
           {tags.length}/{MAX_TAGS}
         </span>
       </div>
@@ -166,7 +166,7 @@ export default function TagInput({ theme = "light" }: { theme?: "light" | "dark"
       </div>
 
       <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: t.muted }}>
+        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted }}>
           Suggested
         </span>
         {SUGGESTIONS.filter((s) => !tags.includes(s)).map((s) => (

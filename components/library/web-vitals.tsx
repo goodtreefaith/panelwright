@@ -56,7 +56,7 @@ export default function WebVitals({ theme = "light" }: { theme?: "light" | "dark
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <div>
-          <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+          <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
             Core Web Vitals
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 5, marginTop: 2 }}>
@@ -66,7 +66,7 @@ export default function WebVitals({ theme = "light" }: { theme?: "light" | "dark
             <span style={{ fontSize: 10.5, color: t.muted }}>/100 field score</span>
           </div>
         </div>
-        <div style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted, textAlign: "right" }}>
+        <div style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted, textAlign: "right" }}>
           75th percentile
           <br />
           last 28 days
@@ -88,7 +88,7 @@ export default function WebVitals({ theme = "light" }: { theme?: "light" | "dark
               }}
             >
               <div style={{ display: "flex", alignItems: "baseline", gap: 5 }}>
-                <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.ink2, letterSpacing: "0.04em" }}>
+                <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.ink2, letterSpacing: "0.04em" }}>
                   {m.label}
                 </span>
                 <span
@@ -117,7 +117,7 @@ export default function WebVitals({ theme = "light" }: { theme?: "light" | "dark
         })}
       </div>
 
-      <div style={{ marginTop: 12, display: "flex", gap: 10, fontFamily: "ui-monospace, monospace", fontSize: 9, color: t.muted }}>
+      <div style={{ marginTop: 12, display: "flex", gap: 10, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.muted }}>
         <span style={{ color: t.ok }}>● good</span>
         <span style={{ color: t.warn }}>● needs improvement</span>
         <span style={{ color: t.bad }}>● poor</span>

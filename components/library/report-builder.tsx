@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 const METRICS: string[] = ["Revenue", "Sessions", "Signups", "Churn"];
 const DIMENSIONS: string[] = ["Channel", "Plan", "Country", "Device"];

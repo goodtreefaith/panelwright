@@ -19,7 +19,7 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const DURATION = 47;
 const BARS: number[] = Array.from({ length: 38 }).map((_, i) => 5 + Math.round(Math.abs(Math.sin(i * 0.62) * 13 + Math.cos(i * 1.7) * 7)));
 

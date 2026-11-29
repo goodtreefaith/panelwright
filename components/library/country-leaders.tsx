@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 // Flag-ish chips: three stripes (direction + colours) rather than real flags.
 type Country = { code: string; name: string; revenue: number; stripes: [string, string, string]; vertical?: boolean; growth: number };

@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const WEEKS: string[] = ["W1", "W2", "W3", "W4", "W5", "W6", "W7", "W8"];
 const THIS_YEAR: number[] = [18.2, 19.6, 19.1, 21.8, 23.4, 22.9, 25.7, 27.3];
 const LAST_YEAR: number[] = [17.4, 18.1, 19.8, 19.3, 20.6, 21.9, 21.2, 22.4];

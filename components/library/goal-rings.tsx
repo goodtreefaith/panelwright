@@ -43,7 +43,7 @@ export default function GoalRings({ theme = "light" }: { theme?: "light" | "dark
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Q4 goals</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           62 days left
         </span>
       </div>
@@ -82,7 +82,7 @@ export default function GoalRings({ theme = "light" }: { theme?: "light" | "dark
                 />
               </svg>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                <div style={{ fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', textTransform: "uppercase", letterSpacing: "0.06em" }}>
                   {r.label}
                 </div>
                 <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>

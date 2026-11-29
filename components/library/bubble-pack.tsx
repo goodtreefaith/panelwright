@@ -89,7 +89,7 @@ export default function BubblePack({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Repository languages</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           by KLOC
         </span>
       </div>
@@ -112,7 +112,7 @@ export default function BubblePack({ theme = "light" }: { theme?: "light" | "dar
                 </text>
               )}
               {p.r > 20 && (
-                <text x={p.x} y={p.y + Math.min(11, p.r / 3.2) + 1} textAnchor="middle" fontSize="9" fill="#ffffff" opacity="0.85" fontFamily="ui-monospace, monospace">
+                <text x={p.x} y={p.y + Math.min(11, p.r / 3.2) + 1} textAnchor="middle" fontSize="9" fill="#ffffff" opacity="0.85" fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
                   {p.value}k
                 </text>
               )}
@@ -130,7 +130,7 @@ export default function BubblePack({ theme = "light" }: { theme?: "light" | "dar
         style={{
           marginTop: 8,
           height: 16,
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           fontSize: 10.5,
           color: t.muted,
           fontVariantNumeric: "tabular-nums",

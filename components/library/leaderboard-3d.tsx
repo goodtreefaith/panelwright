@@ -47,7 +47,7 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Top contributors</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           this month
         </span>
       </div>
@@ -117,7 +117,7 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
               >
                 <span
                   style={{
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     fontSize: 9,
                     fontWeight: 700,
                     color: isTop ? "#fff" : t.muted,
@@ -133,7 +133,7 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
                   style={{
                     marginTop: "auto",
                     paddingBottom: 7,
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     fontSize: 10.5,
                     color: isTop ? "#fff" : t.ink2,
                     fontVariantNumeric: "tabular-nums",
@@ -161,7 +161,7 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
               borderTop: i === 0 ? `1px solid ${t.line}` : "none",
             }}
           >
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.muted, width: 12 }}>{i + 4}</span>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted, width: 12 }}>{i + 4}</span>
             <span
               style={{
                 width: 18,
@@ -178,10 +178,10 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
               {initials(p.name)}
             </span>
             <span style={{ color: t.ink2 }}>{p.name}</span>
-            <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", color: t.muted }}>
+            <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted }}>
               {p.pts.toLocaleString()}
             </span>
-            <span style={{ width: 24, textAlign: "right", fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: p.delta > 0 ? t.ok : p.delta < 0 ? t.bad : t.muted }}>
+            <span style={{ width: 24, textAlign: "right", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: p.delta > 0 ? t.ok : p.delta < 0 ? t.bad : t.muted }}>
               {p.delta > 0 ? `▲${p.delta}` : p.delta < 0 ? `▼${Math.abs(p.delta)}` : "—"}
             </span>
           </div>

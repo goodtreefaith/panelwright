@@ -67,7 +67,7 @@ export default function Marimekko({ theme = "light" }: { theme?: "light" | "dark
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Revenue by region × segment</div>
       </div>
-      <div style={{ marginTop: 3, height: 15, fontSize: 10.5, color: t.muted, fontFamily: "ui-monospace, monospace", fontVariantNumeric: "tabular-nums" }}>
+      <div style={{ marginTop: 3, height: 15, fontSize: 10.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontVariantNumeric: "tabular-nums" }}>
         {active && hover
           ? `${active.name} · ${SEGMENTS[hover.s].label} ${active.mix[hover.s]}% of ${active.share}% share`
           : "Width = region share · Height = segment mix"}
@@ -102,7 +102,7 @@ export default function Marimekko({ theme = "light" }: { theme?: "light" | "dark
                         y={y0 + 15}
                         fontSize="10"
                         fill="#ffffff"
-                        fontFamily="ui-monospace, monospace"
+                        fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
                         style={{ pointerEvents: "none", fontVariantNumeric: "tabular-nums" }}
                       >
                         {pct}%
@@ -111,7 +111,7 @@ export default function Marimekko({ theme = "light" }: { theme?: "light" | "dark
                   </g>
                 );
               })}
-              <text x={x0 + w / 2} y={H + 13} textAnchor="middle" fontSize="9.5" fill={t.ink2} fontFamily="ui-monospace, monospace">
+              <text x={x0 + w / 2} y={H + 13} textAnchor="middle" fontSize="9.5" fill={t.ink2} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
                 {m.name}
               </text>
             </g>
@@ -126,7 +126,7 @@ export default function Marimekko({ theme = "light" }: { theme?: "light" | "dark
             {s.label}
           </span>
         ))}
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>$48.2M</span>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted }}>$48.2M</span>
       </div>
     </div>
   );

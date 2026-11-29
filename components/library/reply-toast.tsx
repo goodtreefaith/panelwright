@@ -19,7 +19,7 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 const QUICK: string[] = ["On it 👍", "Give me 10 min", "Let's sync at 3"];
 

@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const DOW = ["M", "T", "W", "T", "F", "S", "S"];
 
 // Deals closed per day, November 2026 (Nov 1 is a Sunday → 6 leading blanks on a Monday-first grid)

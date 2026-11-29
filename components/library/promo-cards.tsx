@@ -50,7 +50,7 @@ export default function PromoCards({ theme = "light" }: { theme?: "light" | "dar
           textAlign: "center",
           color: t.muted,
           fontSize: 11.5,
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           boxSizing: "border-box",
         }}
       >
@@ -95,7 +95,7 @@ export default function PromoCards({ theme = "light" }: { theme?: "light" | "dar
           <span
             style={{
               fontSize: 9,
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               textTransform: "uppercase",
               letterSpacing: "0.1em",
               color: t.accent,
@@ -152,7 +152,7 @@ export default function PromoCards({ theme = "light" }: { theme?: "light" | "dar
               background: "transparent",
               color: t.muted,
               fontSize: 10.5,
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               cursor: "pointer",
             }}
           >

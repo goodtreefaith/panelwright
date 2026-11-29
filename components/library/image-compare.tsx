@@ -87,7 +87,7 @@ export default function ImageCompare({ theme = "light" }: { theme?: "light" | "d
         fontSize: 9,
         letterSpacing: "0.12em",
         textTransform: "uppercase",
-        fontFamily: "ui-monospace, monospace",
+        fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
         pointerEvents: "none",
       }}
     >
@@ -110,7 +110,7 @@ export default function ImageCompare({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Color grade</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           IMG_4821.RAF
         </span>
       </div>
@@ -174,7 +174,7 @@ export default function ImageCompare({ theme = "light" }: { theme?: "light" | "d
         </div>
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
         <span>Raw · 5600K</span>
         <span>{Math.round(pos)}% revealed</span>
         <span>Graded · 4800K</span>

@@ -83,7 +83,7 @@ export default function StreamGraph({ theme = "light" }: { theme?: "light" | "da
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Traffic by channel</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           sessions · k
         </span>
       </div>
@@ -109,7 +109,7 @@ export default function StreamGraph({ theme = "light" }: { theme?: "light" | "da
 
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6 }}>
         {MONTHS.map((m) => (
-          <span key={m} style={{ fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+          <span key={m} style={{ fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
             {m}
           </span>
         ))}
@@ -133,7 +133,7 @@ export default function StreamGraph({ theme = "light" }: { theme?: "light" | "da
           >
             <span style={{ width: 8, height: 8, borderRadius: 2, background: s.color }} />
             {s.label}
-            <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
               {s.v[n - 1]}k
             </span>
           </div>

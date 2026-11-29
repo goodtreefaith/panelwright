@@ -19,7 +19,7 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const URL_TEXT = "acme.co/p/brand-refresh-2026";
 
 type Target = { key: string; label: string; icon: ReactNode };

@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 // DAU/MAU % by week, last 16 weeks
 const SERIES: number[] = [24.1, 24.8, 25.2, 24.9, 25.9, 26.4, 26.1, 27.0, 27.6, 27.3, 28.4, 28.9, 29.5, 29.1, 30.2, 31.2];

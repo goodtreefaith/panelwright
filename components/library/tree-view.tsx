@@ -117,10 +117,10 @@ export default function TreeView({ theme = "light" }: { theme?: "light" | "dark"
         )}
         <span style={{ flex: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontWeight: active || isDir ? 550 : 400 }}>{n.name}</span>
         {n.size && (
-          <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{n.size}</span>
+          <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{n.size}</span>
         )}
         {isDir && n.children && (
-          <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>{n.children.length}</span>
+          <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>{n.children.length}</span>
         )}
       </button>,
     ];
@@ -143,7 +143,7 @@ export default function TreeView({ theme = "light" }: { theme?: "light" | "dark"
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Explorer</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           acme-web · main
         </span>
       </div>
@@ -152,7 +152,7 @@ export default function TreeView({ theme = "light" }: { theme?: "light" | "dark"
         {TREE.flatMap((n) => row(n, 0))}
       </div>
 
-      <div style={{ display: "flex", gap: 8, marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>
+      <div style={{ display: "flex", gap: 8, marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted }}>
         <button
           aria-label="Expand all"
           onClick={() => setOpen(new Set(["src", "components", "lib", "public"]))}

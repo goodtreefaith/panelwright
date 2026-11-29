@@ -81,13 +81,13 @@ export default function ProfileCard({ theme = "light" }: { theme?: "light" | "da
         <div style={{ display: "flex", alignItems: "flex-start", gap: 8, marginTop: 7 }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: 14, fontWeight: 600, letterSpacing: "-0.01em" }}>Mara Reyes</div>
-            <div style={{ fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>@marareyes</div>
+            <div style={{ fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>@marareyes</div>
           </div>
           <span
             style={{
               marginLeft: "auto",
               fontSize: 8.5,
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               textTransform: "uppercase",
               letterSpacing: "0.08em",
               color: t.accent,
@@ -113,7 +113,7 @@ export default function ProfileCard({ theme = "light" }: { theme?: "light" | "da
             ["Following", "98"],
           ].map(([label, value]) => (
             <div key={label}>
-              <div style={{ fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", fontFamily: "ui-monospace, monospace" }}>
+              <div style={{ fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
                 {value}
               </div>
               <div style={{ fontSize: 8.5, color: t.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>

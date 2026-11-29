@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 // z-scores for two-sided alpha and power
 const Z_ALPHA: Record<string, number> = { "90": 1.645, "95": 1.96, "99": 2.576 };

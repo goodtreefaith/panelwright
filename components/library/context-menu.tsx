@@ -60,7 +60,7 @@ export default function ContextMenu({ theme = "light" }: { theme?: "light" | "da
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>File actions</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           right-click
         </span>
       </div>
@@ -94,7 +94,7 @@ export default function ContextMenu({ theme = "light" }: { theme?: "light" | "da
           <div style={{ marginTop: 6, fontSize: 10.5, fontWeight: 550, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             Q4-board-deck.pdf
           </div>
-          <div style={{ fontSize: 9, color: t.muted, fontFamily: "ui-monospace, monospace" }}>4.2 MB</div>
+          <div style={{ fontSize: 9, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>4.2 MB</div>
         </div>
         {[0, 1].map((i) => (
           <div
@@ -157,7 +157,7 @@ export default function ContextMenu({ theme = "light" }: { theme?: "light" | "da
                     <span style={{ color: it.destructive ? t.bad : t.muted, display: "grid" }}>{it.icon}</span>
                     {it.label}
                     {it.shortcut && (
-                      <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>{it.shortcut}</span>
+                      <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted }}>{it.shortcut}</span>
                     )}
                   </button>
                 );
@@ -167,7 +167,7 @@ export default function ContextMenu({ theme = "light" }: { theme?: "light" | "da
         </div>
       </div>
 
-      <div style={{ marginTop: 10, fontSize: 10.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+      <div style={{ marginTop: 10, fontSize: 10.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
         last action: <span style={{ color: t.ink2 }}>{last}</span>
       </div>
     </div>

@@ -110,7 +110,7 @@ export default function TimeRing({
             <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>
               {mm}:{ss}
             </div>
-            <div style={{ fontSize: 9, color: t.muted, fontFamily: "ui-monospace, monospace", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+            <div style={{ fontSize: 9, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', letterSpacing: "0.08em", textTransform: "uppercase" }}>
               elapsed
             </div>
           </div>
@@ -118,7 +118,7 @@ export default function TimeRing({
       </div>
 
       <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           Focus block
         </div>
         <div style={{ fontSize: 13, fontWeight: 600, marginTop: 2 }}>Deep work</div>
@@ -126,17 +126,17 @@ export default function TimeRing({
         <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5 }}>
             <span style={{ color: t.muted }}>Remaining</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.ink2 }}>
               {rm}:{rs}
             </span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5 }}>
             <span style={{ color: t.muted }}>Session</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>{totalMin} min</span>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.ink2 }}>{totalMin} min</span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5 }}>
             <span style={{ color: t.muted }}>Completions</span>
-            <span style={{ fontFamily: "ui-monospace, monospace", color: t.ink2 }}>3 today</span>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.ink2 }}>3 today</span>
           </div>
         </div>
 

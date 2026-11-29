@@ -51,7 +51,7 @@ export default function StorageBar({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Cloud storage</div>
-        <div style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <div style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           Team · 250 GB
         </div>
       </div>
@@ -65,7 +65,7 @@ export default function StorageBar({ theme = "light" }: { theme?: "light" | "dar
           style={{
             marginLeft: "auto",
             fontSize: 10,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             color: pctUsed > 80 ? t.warn : t.ok,
             fontVariantNumeric: "tabular-nums",
           }}
@@ -104,7 +104,7 @@ export default function StorageBar({ theme = "light" }: { theme?: "light" | "dar
           />
         ))}
       </div>
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 5, fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
         <span>0</span>
         <span>{free.toFixed(1)} GB free</span>
         <span>{TOTAL} GB</span>
@@ -132,9 +132,9 @@ export default function StorageBar({ theme = "light" }: { theme?: "light" | "dar
             <span style={{ width: 8, height: 8, borderRadius: 2, background: s.color, flexShrink: 0 }} />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 12, color: t.ink2 }}>{s.label}</div>
-              <div style={{ fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>{s.files}</div>
+              <div style={{ fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>{s.files}</div>
             </div>
-            <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 11, color: t.ink, fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 11, color: t.ink, fontVariantNumeric: "tabular-nums" }}>
               {s.gb.toFixed(1)} GB
             </span>
           </div>

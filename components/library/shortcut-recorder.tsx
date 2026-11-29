@@ -96,7 +96,7 @@ export default function ShortcutRecorder({ theme = "light" }: { theme?: "light" 
         border: `1px solid ${t.line}`,
         borderBottomWidth: ghost ? 1 : 2,
         color: ghost ? t.muted : t.ink,
-        fontFamily: "ui-monospace, monospace",
+        fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
         fontSize: 13,
         fontWeight: 600,
         display: "inline-grid",
@@ -124,7 +124,7 @@ export default function ShortcutRecorder({ theme = "light" }: { theme?: "light" 
       <style>{`@keyframes sr-pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }`}</style>
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Keyboard shortcut</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           Toggle sidebar
         </span>
       </div>
@@ -210,9 +210,9 @@ export default function ShortcutRecorder({ theme = "light" }: { theme?: "light" 
       </div>
 
       <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: t.muted }}>In use</span>
+        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted }}>In use</span>
         {Object.keys(TAKEN).map((k) => (
-          <span key={k} style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, padding: "2px 6px", borderRadius: 5, border: `1px solid ${t.line}` }}>
+          <span key={k} style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, padding: "2px 6px", borderRadius: 5, border: `1px solid ${t.line}` }}>
             {k}
           </span>
         ))}

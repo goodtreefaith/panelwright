@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Row = { segment: string; sessions: number; conv: number; revenue: number };
 type Key = "sessions" | "conv" | "revenue";

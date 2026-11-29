@@ -47,7 +47,7 @@ export default function PointsRail({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Points</div>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 12, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 12, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
           {earned.toLocaleString()}
           <span style={{ color: t.muted, fontWeight: 400 }}> / {total.toLocaleString()}</span>
         </span>
@@ -134,14 +134,14 @@ export default function PointsRail({ theme = "light" }: { theme?: "light" | "dar
                     {m.label}
                   </div>
                   {m.note && (
-                    <div style={{ fontSize: 8.5, color: isNext ? t.accent : t.muted, fontFamily: "ui-monospace, monospace" }}>
+                    <div style={{ fontSize: 8.5, color: isNext ? t.accent : t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
                       {m.note}
                     </div>
                   )}
                 </div>
                 <span
                   style={{
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     fontSize: 9.5,
                     color: m.done ? t.accent : t.muted,
                     fontVariantNumeric: "tabular-nums",

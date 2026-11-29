@@ -68,7 +68,7 @@ export default function BumpChart({ theme = "light" }: { theme?: "light" | "dark
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Framework popularity rank</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           survey, n=8.4k
         </span>
       </div>
@@ -77,7 +77,7 @@ export default function BumpChart({ theme = "light" }: { theme?: "light" | "dark
         {PERIODS.map((p, i) => (
           <g key={p}>
             <line x1={x(i)} x2={x(i)} y1={top - 8} y2={H - 6} stroke={t.line} strokeWidth="0.8" strokeDasharray="2 3" />
-            <text x={x(i)} y={10} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily="ui-monospace, monospace">
+            <text x={x(i)} y={10} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
               {p}
             </text>
           </g>
@@ -98,7 +98,7 @@ export default function BumpChart({ theme = "light" }: { theme?: "light" | "dark
               {e.ranks.map((r, i) => (
                 <g key={i}>
                   <circle cx={x(i)} cy={y(r)} r="8.5" fill={e.color} stroke={t.bg} strokeWidth="2" />
-                  <text x={x(i)} y={y(r) + 3.2} textAnchor="middle" fontSize="9" fontWeight="600" fill="#ffffff" fontFamily="ui-monospace, monospace">
+                  <text x={x(i)} y={y(r) + 3.2} textAnchor="middle" fontSize="9" fontWeight="600" fill="#ffffff" fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
                     {r}
                   </text>
                 </g>

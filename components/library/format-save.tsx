@@ -74,7 +74,7 @@ export default function FormatSave({ theme = "light" }: { theme?: "light" | "dar
         <span style={{ color: t.muted }}>
           {state === "dirty" ? "Unsaved changes" : state === "saving" ? "Writing to disk" : "All changes saved"}
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
           style.css
         </span>
       </div>
@@ -97,7 +97,7 @@ export default function FormatSave({ theme = "light" }: { theme?: "light" | "dar
             key={i}
             style={{
               display: "flex",
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               fontSize: 10.5,
               lineHeight: 1.9,
               background: i % 2 ? t.panel : "transparent",
@@ -160,7 +160,7 @@ export default function FormatSave({ theme = "light" }: { theme?: "light" | "dar
         </span>
       </button>
 
-      <div style={{ marginTop: 8, fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace", textAlign: "center" }}>
+      <div style={{ marginTop: 8, fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', textAlign: "center" }}>
         ⌘S to save · autosave in 30s
       </div>
 

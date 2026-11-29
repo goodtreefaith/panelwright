@@ -85,7 +85,7 @@ export default function ShrinkTimer({
             borderRadius: 5,
             padding: "2px 7px",
             fontSize: 9.5,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             color: t.muted,
             cursor: "pointer",
           }}
@@ -121,7 +121,7 @@ export default function ShrinkTimer({
         />
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
         <span>{Math.round(pct)}% left</span>
         <span>seat A-12</span>
       </div>

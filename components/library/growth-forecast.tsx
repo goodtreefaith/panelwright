@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 // Monthly active accounts, Dec 2025 → Nov 2026 (history), then 6 forecast months.
 const HISTORY: number[] = [2140, 2210, 2305, 2380, 2490, 2560, 2690, 2780, 2910, 3040, 3150, 3290];

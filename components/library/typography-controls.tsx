@@ -42,7 +42,7 @@ export default function TypographyControls({ theme = "light" }: { theme?: "light
     fontSize: 10,
     letterSpacing: "0.12em",
     textTransform: "uppercase" as const,
-    fontFamily: "ui-monospace, monospace",
+    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
     color: t.muted,
   };
   const stepBtn = (disabled: boolean) => ({
@@ -73,7 +73,7 @@ export default function TypographyControls({ theme = "light" }: { theme?: "light
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Text style</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           Heading / H2
         </span>
       </div>
@@ -146,7 +146,7 @@ export default function TypographyControls({ theme = "light" }: { theme?: "light
             <button aria-label="Decrease size" disabled={size <= 10} onClick={() => setSize((s) => Math.max(10, s - 1))} style={stepBtn(size <= 10)}>
               −
             </button>
-            <span style={{ width: 30, textAlign: "center", fontFamily: "ui-monospace, monospace", fontSize: 11.5, fontVariantNumeric: "tabular-nums" }}>{size}</span>
+            <span style={{ width: 30, textAlign: "center", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 11.5, fontVariantNumeric: "tabular-nums" }}>{size}</span>
             <button aria-label="Increase size" disabled={size >= 40} onClick={() => setSize((s) => Math.min(40, s + 1))} style={stepBtn(size >= 40)}>
               +
             </button>
@@ -183,7 +183,7 @@ export default function TypographyControls({ theme = "light" }: { theme?: "light
 
       <div style={{ display: "flex", alignItems: "baseline", marginTop: 14 }}>
         <span style={label}>Letter spacing</span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
           {tracking >= 0 ? "+" : ""}
           {tracking.toFixed(2)}em
         </span>
@@ -217,7 +217,7 @@ export default function TypographyControls({ theme = "light" }: { theme?: "light
         />
       </div>
 
-      <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+      <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
         {family} · {WEIGHT_NAMES[weight]} {weight} · {size}px · {tracking.toFixed(2)}em
       </div>
     </div>

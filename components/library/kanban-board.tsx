@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Col = "todo" | "doing" | "done";
 type Card = { id: number; title: string; tag: string; tagColor: string; who: string; whoColor: string; col: Col };

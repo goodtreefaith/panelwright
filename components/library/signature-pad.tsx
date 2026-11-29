@@ -88,7 +88,7 @@ export default function SignaturePad({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Sign to approve</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: saved ? t.ok : t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: saved ? t.ok : t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           {saved ? "saved · Nov 29, 08:31" : "Contract #2048"}
         </span>
       </div>
@@ -109,7 +109,7 @@ export default function SignaturePad({ theme = "light" }: { theme?: "light" | "d
             <line key={y} x1="14" x2={W - 14} y1={y} y2={y} stroke={t.line} strokeWidth="0.8" strokeDasharray={y === 100 ? "0" : "2 4"} />
           ))}
           <line x1="14" x2={W - 14} y1="108" y2="108" stroke={t.ink2} strokeWidth="1" opacity="0.6" />
-          <text x="14" y="126" fontSize="9" fill={t.muted} fontFamily="ui-monospace, monospace" letterSpacing="0.8">
+          <text x="14" y="126" fontSize="9" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' letterSpacing="0.8">
             ✕ SIGN ABOVE THE LINE
           </text>
           {sample && <path d={SAMPLE} fill="none" stroke={t.ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />}

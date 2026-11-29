@@ -65,7 +65,7 @@ export default function AnnotatedTimeline({ theme = "light" }: { theme?: "light"
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Active users</div>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted }}>
           24 weeks · daily avg
         </span>
       </div>
@@ -133,7 +133,7 @@ export default function AnnotatedTimeline({ theme = "light" }: { theme?: "light"
               transform: "translate(-50%, -100%)",
               background: t.ink,
               color: t.bg,
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               fontSize: 9,
               padding: "2px 5px",
               borderRadius: 4,
@@ -145,7 +145,7 @@ export default function AnnotatedTimeline({ theme = "light" }: { theme?: "light"
           </div>
         )}
 
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontFamily: "ui-monospace, monospace", fontSize: 8.5, color: t.muted }}>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 8.5, color: t.muted }}>
           <span>W1</span>
           <span>W8</span>
           <span>W16</span>
@@ -158,7 +158,7 @@ export default function AnnotatedTimeline({ theme = "light" }: { theme?: "light"
           <div key={a.label} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 10 }}>
             <span style={{ width: 6, height: 6, borderRadius: 999, background: annoColor(a.kind) }} />
             <span style={{ color: t.ink2 }}>{a.label}</span>
-            <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 8.5, color: t.muted }}>
+            <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 8.5, color: t.muted }}>
               week {a.at + 1}
             </span>
           </div>

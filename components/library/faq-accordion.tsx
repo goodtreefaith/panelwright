@@ -46,7 +46,7 @@ export default function FaqAccordion({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Billing questions</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           {ITEMS.length} answers
         </span>
       </div>
@@ -76,7 +76,7 @@ export default function FaqAccordion({ theme = "light" }: { theme?: "light" | "d
                   fontFamily: "inherit",
                 }}
               >
-                <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: isOpen ? t.accent : t.muted, fontVariantNumeric: "tabular-nums" }}>
+                <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: isOpen ? t.accent : t.muted, fontVariantNumeric: "tabular-nums" }}>
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span style={{ flex: 1 }}>{it.q}</span>

@@ -71,10 +71,10 @@ export default function CommitGraph({ theme = "light" }: { theme?: "light" | "da
           <path d="M6 8.2v7.6M8.2 6h4.6a3 3 0 0 1 3 3v1" />
         </svg>
         <span style={{ fontSize: 12, fontWeight: 600 }}>main</span>
-        <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+        <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
           8 commits ahead
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9, color: t.ok }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.ok }}>
           ✓ checks pass
         </span>
       </div>
@@ -147,7 +147,7 @@ export default function CommitGraph({ theme = "light" }: { theme?: "light" | "da
                 {c.msg}
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 1 }}>
-                <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 8.8, color: t.muted }}>
+                <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 8.8, color: t.muted }}>
                   {c.sha}
                 </span>
                 <span style={{ fontSize: 8.8, color: t.muted }}>·</span>
@@ -160,7 +160,7 @@ export default function CommitGraph({ theme = "light" }: { theme?: "light" | "da
             {c.tag && (
               <span
                 style={{
-                  fontFamily: "ui-monospace, monospace",
+                  fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                   fontSize: 8,
                   color: c.tag === "main" ? t.accent : t.ink2,
                   border: `1px solid ${c.tag === "main" ? `${t.accent}55` : t.line}`,

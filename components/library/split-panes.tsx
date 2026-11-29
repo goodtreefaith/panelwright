@@ -57,8 +57,8 @@ export default function SplitPanes({ theme = "light" }: { theme?: "light" | "dar
 
   const header = (label: string, px: number) => (
     <div style={{ display: "flex", alignItems: "center", height: 24, padding: "0 8px", borderBottom: `1px solid ${t.line}`, background: t.panel }}>
-      <span style={{ fontSize: 9.5, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: t.muted }}>{label}</span>
-      <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: "ui-monospace, monospace", color: t.muted, fontVariantNumeric: "tabular-nums" }}>{Math.round(px)}px</span>
+      <span style={{ fontSize: 9.5, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted }}>{label}</span>
+      <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted, fontVariantNumeric: "tabular-nums" }}>{Math.round(px)}px</span>
     </div>
   );
 
@@ -77,7 +77,7 @@ export default function SplitPanes({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Workspace</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           {Math.round((left / (W - HANDLE)) * 100)} / {Math.round((right / (W - HANDLE)) * 100)}
         </span>
       </div>
@@ -99,7 +99,7 @@ export default function SplitPanes({ theme = "light" }: { theme?: "light" | "dar
                   display: "flex",
                   alignItems: "center",
                   fontSize: 11.5,
-                  fontFamily: "ui-monospace, monospace",
+                  fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -158,7 +158,7 @@ export default function SplitPanes({ theme = "light" }: { theme?: "light" | "dar
 
         <div style={{ flex: 1, minWidth: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
           {header("router.ts", right)}
-          <div style={{ padding: "8px 0", fontFamily: "ui-monospace, monospace", fontSize: 10.5, lineHeight: "17px" }}>
+          <div style={{ padding: "8px 0", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, lineHeight: "17px" }}>
             {CODE.map((l, i) => (
               <div key={i} style={{ display: "flex", whiteSpace: "pre", color: t.ink2 }}>
                 <span style={{ width: 26, flexShrink: 0, textAlign: "right", paddingRight: 8, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>

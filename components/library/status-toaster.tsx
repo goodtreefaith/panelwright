@@ -101,7 +101,7 @@ export default function StatusToaster({ theme = "light" }: { theme?: "light" | "
                   color: c,
                   borderRadius: 4,
                   padding: "1px 6px",
-                  fontFamily: "ui-monospace, monospace",
+                  fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 }}
               >
                 retry
@@ -132,7 +132,7 @@ export default function StatusToaster({ theme = "light" }: { theme?: "light" | "
               borderRadius: 5,
               padding: "2px 7px",
               fontSize: 9.5,
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               cursor: "pointer",
             }}
           >
@@ -147,7 +147,7 @@ export default function StatusToaster({ theme = "light" }: { theme?: "light" | "
             background: "transparent",
             color: t.muted,
             fontSize: 9.5,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             cursor: "pointer",
           }}
         >

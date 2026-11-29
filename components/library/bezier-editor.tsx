@@ -90,7 +90,7 @@ export default function BezierEditor({ theme = "light" }: { theme?: "light" | "d
       <style>{`@keyframes bz-run { from { left: 0; } to { left: calc(100% - 14px); } }`}</style>
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Easing curve</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           drag the handles
         </span>
       </div>
@@ -152,7 +152,7 @@ export default function BezierEditor({ theme = "light" }: { theme?: "light" | "d
         </div>
       </div>
 
-      <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 8, background: t.panel, fontFamily: "ui-monospace, monospace", fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+      <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 8, background: t.panel, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
         transition-timing-function: {css};
       </div>
     </div>

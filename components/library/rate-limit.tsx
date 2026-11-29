@@ -45,7 +45,7 @@ export default function RateLimit({ theme = "light" }: { theme?: "light" | "dark
         <div style={{ fontSize: 12, fontWeight: 600 }}>Rate limits</div>
         <span
           style={{
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             fontSize: 9,
             color: t.warn,
             border: `1px solid ${t.warn}55`,
@@ -56,7 +56,7 @@ export default function RateLimit({ theme = "light" }: { theme?: "light" | "dark
         >
           approaching
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
           org_8842
         </span>
       </div>
@@ -68,7 +68,7 @@ export default function RateLimit({ theme = "light" }: { theme?: "light" | "dark
             <div key={b.key}>
               <div style={{ display: "flex", alignItems: "baseline", fontSize: 10.5, marginBottom: 4 }}>
                 <span style={{ color: t.ink2 }}>{b.label}</span>
-                <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+                <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted, fontVariantNumeric: "tabular-nums" }}>
                   <b style={{ color: c, fontWeight: 580 }}>{b.used}</b> / {b.limit}
                   <span style={{ color: t.line === "#e4e0d8" ? "#bdb8ae" : "#6f6a62" }}>{b.unit}</span>
                 </span>
@@ -85,7 +85,7 @@ export default function RateLimit({ theme = "light" }: { theme?: "light" | "dark
                     }}
                   />
                 </div>
-                <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 9, color: t.muted, width: 26, textAlign: "right" }}>
+                <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.muted, width: 26, textAlign: "right" }}>
                   {b.pct}%
                 </span>
               </div>
@@ -104,16 +104,16 @@ export default function RateLimit({ theme = "light" }: { theme?: "light" | "dark
           gap: 8,
         }}
       >
-        <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+        <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
           window resets in
         </span>
-        <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10.5, color: t.ink2, fontWeight: 550 }}>
+        <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, color: t.ink2, fontWeight: 550 }}>
           00:38
         </span>
         <span
           style={{
             marginLeft: "auto",
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             fontSize: 9,
             color: t.accent,
             cursor: "pointer",

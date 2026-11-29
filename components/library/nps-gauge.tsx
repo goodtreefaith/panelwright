@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 const PERIODS: Record<string, { label: string; promoters: number; passives: number; detractors: number; prev: number }> = {
   q3: { label: "Q3", promoters: 412, passives: 188, detractors: 96, prev: 41 },

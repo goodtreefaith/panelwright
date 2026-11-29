@@ -56,7 +56,7 @@ export default function DeployPipeline({ theme = "light" }: { theme?: "light" | 
         <div style={{ fontWeight: 600, fontSize: 13 }}>Deploy pipeline</div>
         <span
           style={{
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             fontSize: 9.5,
             color: t.muted,
             border: `1px solid ${t.line}`,
@@ -66,7 +66,7 @@ export default function DeployPipeline({ theme = "light" }: { theme?: "light" | 
         >
           main
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted }}>
           a3f19c2
         </span>
       </div>
@@ -160,7 +160,7 @@ export default function DeployPipeline({ theme = "light" }: { theme?: "light" | 
               display: "flex",
               alignItems: "center",
               gap: 8,
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               fontSize: 10.5,
             }}
           >

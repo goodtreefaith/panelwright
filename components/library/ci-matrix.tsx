@@ -79,13 +79,13 @@ export default function CiMatrix({ theme = "light" }: { theme?: "light" | "dark"
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Test matrix</div>
-        <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+        <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
           push · a3f19c2
         </span>
         <span
           style={{
             marginLeft: "auto",
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             fontSize: 9,
             color: failed ? t.bad : t.ok,
             border: `1px solid ${failed ? `${t.bad}55` : `${t.ok}55`}`,
@@ -113,7 +113,7 @@ export default function CiMatrix({ theme = "light" }: { theme?: "light" | "dark"
             key={v}
             style={{
               textAlign: "center",
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               color: t.muted,
               paddingBottom: 2,
             }}
@@ -128,7 +128,7 @@ export default function CiMatrix({ theme = "light" }: { theme?: "light" | "dark"
               style={{
                 display: "flex",
                 alignItems: "center",
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 fontSize: 9,
                 color: t.ink2,
               }}
@@ -155,7 +155,7 @@ export default function CiMatrix({ theme = "light" }: { theme?: "light" | "dark"
                     border: `1px solid ${active ? color(c) : t.line}`,
                     background: c === "skip" ? "transparent" : `${color(c)}14`,
                     color: color(c),
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     fontSize: 10.5,
                     fontWeight: 600,
                     cursor: "default",
@@ -195,7 +195,7 @@ export default function CiMatrix({ theme = "light" }: { theme?: "light" | "dark"
           borderTop: `1px solid ${t.line}`,
           display: "flex",
           gap: 12,
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           fontSize: 9,
           color: t.muted,
         }}

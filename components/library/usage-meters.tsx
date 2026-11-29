@@ -44,7 +44,7 @@ export default function UsageMeters({ theme = "light" }: { theme?: "light" | "da
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Workspace usage</div>
-        <div style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <div style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           billing period Nov 1–30
         </div>
       </div>
@@ -57,7 +57,7 @@ export default function UsageMeters({ theme = "light" }: { theme?: "light" | "da
             <div key={m.label}>
               <div style={{ display: "flex", alignItems: "baseline", fontSize: 11.5, marginBottom: 5 }}>
                 <span style={{ color: t.ink2 }}>{m.label}</span>
-                <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+                <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
                   <b style={{ color: pct >= 80 ? color : t.ink, fontWeight: 550 }}>
                     {fmt(m.used, m.unit)}
                   </b>{" "}

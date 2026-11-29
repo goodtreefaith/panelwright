@@ -107,7 +107,7 @@ export default function RotationRuler({ theme = "light" }: { theme?: "light" | "
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           Rotation
         </div>
         <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
@@ -127,7 +127,7 @@ export default function RotationRuler({ theme = "light" }: { theme?: "light" | "
                 flex: 1,
                 padding: "3px 0",
                 fontSize: 9,
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 borderRadius: 4,
                 border: `1px solid ${angle === a ? t.accent : t.line}`,
                 background: angle === a ? t.accent : "transparent",

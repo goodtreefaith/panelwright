@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 const SERIES: number[] = [
   212.4, 213.9, 211.2, 214.8, 216.3, 215.1, 217.9, 219.4, 218.2, 221.7,

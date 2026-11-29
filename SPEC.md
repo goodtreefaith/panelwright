@@ -56,12 +56,14 @@ Rules:
    a card at that width — no overflow, no clipped text.
 5. **Font stacks** — copy these exactly:
    - sans: `'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'`
-   - mono: `"ui-monospace, monospace"`
+   - mono: `'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'`
+     (bare `ui-monospace` only works in Safari; Chrome and Firefox fall back to
+     Courier without the named faces)
 6. **Every number gets `fontVariantNumeric: "tabular-nums"`** in mono readouts.
 7. **Labels:** when you need an uppercase micro-label (column headers, axis
    labels, at most one tier per component — see `DESIGN.md`), use
    `fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase",
-   fontFamily: "ui-monospace, monospace", color: t.muted`. Everything else is
+   fontFamily: <the mono stack>, color: t.muted`. Everything else is
    sentence case.
 8. **Realistic inline data.** Names, numbers, units, timestamps that look like a
    running product. Never `Lorem ipsum`, never `Foo`/`Bar`, never `0`/`NaN`.

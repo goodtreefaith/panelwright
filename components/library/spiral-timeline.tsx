@@ -68,7 +68,7 @@ export default function SpiralTimeline({ theme = "light" }: { theme?: "light" | 
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Support tickets, 3 years</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           1 dot = 1 week
         </span>
       </div>
@@ -80,7 +80,7 @@ export default function SpiralTimeline({ theme = "light" }: { theme?: "light" | 
             return (
               <g key={m}>
                 <line x1={C} y1={C} x2={C + Math.cos(a) * 102} y2={C + Math.sin(a) * 102} stroke={t.line} strokeWidth="0.8" strokeDasharray="2 3" />
-                <text x={C + Math.cos(a) * 106} y={C + Math.sin(a) * 106 + 3} textAnchor="middle" fontSize="8" fill={t.muted} fontFamily="ui-monospace, monospace">
+                <text x={C + Math.cos(a) * 106} y={C + Math.sin(a) * 106 + 3} textAnchor="middle" fontSize="8" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
                   {MONTHS[m]}
                 </text>
               </g>
@@ -107,16 +107,16 @@ export default function SpiralTimeline({ theme = "light" }: { theme?: "light" | 
 
         <div style={{ display: "grid", gap: 10, minWidth: 0, flex: 1 }}>
           <div>
-            <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+            <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
               {hover === null ? "Busiest week" : "Week"}
             </div>
             <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>
               {shown.n}
             </div>
-            <div style={{ fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>{label(shown.week)}</div>
+            <div style={{ fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>{label(shown.week)}</div>
           </div>
           <div>
-            <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+            <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
               Total
             </div>
             <div style={{ fontSize: 14, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{total.toLocaleString()}</div>

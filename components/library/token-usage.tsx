@@ -92,7 +92,7 @@ export default function TokenUsage({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
         <div>
-          <div style={{ color: t.muted, fontSize: 10.5, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace" }}>
+          <div style={{ color: t.muted, fontSize: 10.5, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
             Token usage
           </div>
           <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
@@ -171,7 +171,7 @@ export default function TokenUsage({ theme = "light" }: { theme?: "light" | "dar
                     borderRadius: 5,
                     fontSize: 10.5,
                     whiteSpace: "nowrap",
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     zIndex: 2,
                   }}
                 >
@@ -183,7 +183,7 @@ export default function TokenUsage({ theme = "light" }: { theme?: "light" | "dar
         })}
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
         <span>{DAYS[0].day}</span>
         <span>{DAYS[DAYS.length - 1].day}</span>
       </div>

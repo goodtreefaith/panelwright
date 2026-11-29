@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 const DEVICES: { key: string; label: string; count: number; delta: number; color: string; os: string }[] = [
   { key: "desktop", label: "Desktop", count: 21480, delta: -2.4, color: "#0a6c86", os: "macOS 46% · Windows 41% · Linux 13%" },

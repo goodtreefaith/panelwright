@@ -67,7 +67,7 @@ export default function GradientEditor({ theme = "light" }: { theme?: "light" | 
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Gradient</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           linear · {stops.length} stops
         </span>
       </div>
@@ -114,7 +114,7 @@ export default function GradientEditor({ theme = "light" }: { theme?: "light" | 
 
       <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 6 }}>
         <div style={{ flex: 1, display: "grid", gap: 8 }}>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: t.muted }}>
+          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted }}>
             Stop {sel + 1}
           </div>
           <label style={{ display: "flex", alignItems: "center", gap: 8, height: 30, padding: "0 8px", borderRadius: 8, border: `1px solid ${t.line}`, background: t.panel, cursor: "pointer" }}>
@@ -125,8 +125,8 @@ export default function GradientEditor({ theme = "light" }: { theme?: "light" | 
               onChange={(e) => setStops((p) => p.map((s, k) => (k === sel ? { ...s, color: e.target.value } : s)))}
               style={{ width: 18, height: 18, padding: 0, border: "none", borderRadius: 4, background: "transparent", cursor: "pointer" }}
             />
-            <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 11, textTransform: "uppercase" }}>{stops[sel].color}</span>
-            <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 11, textTransform: "uppercase" }}>{stops[sel].color}</span>
+            <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
               {Math.round(stops[sel].pos)}%
             </span>
           </label>
@@ -164,7 +164,7 @@ export default function GradientEditor({ theme = "light" }: { theme?: "light" | 
             <div style={{ position: "absolute", left: 25, top: 8, width: 2, height: 18, borderRadius: 999, background: t.accent, transformOrigin: "1px 18px", transform: `rotate(${angle}deg)` }} />
             <div style={{ position: "absolute", left: 22, top: 22, width: 8, height: 8, borderRadius: 999, background: t.ink }} />
           </div>
-          <div style={{ marginTop: 3, fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{angle}°</div>
+          <div style={{ marginTop: 3, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{angle}°</div>
         </div>
       </div>
 
@@ -174,7 +174,7 @@ export default function GradientEditor({ theme = "light" }: { theme?: "light" | 
           padding: "8px 10px",
           borderRadius: 8,
           background: t.panel,
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           fontSize: 9.5,
           lineHeight: 1.5,
           color: t.ink2,

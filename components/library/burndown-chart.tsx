@@ -59,7 +59,7 @@ export default function BurndownChart({ theme = "light" }: { theme?: "light" | "
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Sprint 24 burndown</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           Nov 17 – Nov 28
         </span>
       </div>
@@ -73,7 +73,7 @@ export default function BurndownChart({ theme = "light" }: { theme?: "light" | "
           style={{
             marginLeft: "auto",
             fontSize: 10.5,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             color: ahead ? t.ok : t.bad,
             fontVariantNumeric: "tabular-nums",
           }}
@@ -86,13 +86,13 @@ export default function BurndownChart({ theme = "light" }: { theme?: "light" | "
         {[0, 0.25, 0.5, 0.75, 1].map((g) => (
           <g key={g}>
             <line x1={pad.l} x2={W - pad.r} y1={y(TOTAL * g)} y2={y(TOTAL * g)} stroke={t.line} strokeWidth="0.8" strokeDasharray="2 3" />
-            <text x={pad.l - 5} y={y(TOTAL * g) + 3} textAnchor="end" fontSize="8.5" fill={t.muted} fontFamily="ui-monospace, monospace">
+            <text x={pad.l - 5} y={y(TOTAL * g) + 3} textAnchor="end" fontSize="8.5" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
               {Math.round(TOTAL * g)}
             </text>
           </g>
         ))}
         {[0, 2, 4, 6, 8, 10].map((d) => (
-          <text key={d} x={x(d)} y={H - 4} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily="ui-monospace, monospace">
+          <text key={d} x={x(d)} y={H - 4} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
             D{d}
           </text>
         ))}
@@ -102,7 +102,7 @@ export default function BurndownChart({ theme = "light" }: { theme?: "light" | "
         <path d={actualPath} fill="none" stroke={t.accent} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
 
         <line x1={x(TODAY)} x2={x(TODAY)} y1={pad.t} y2={H - pad.b} stroke={t.warn} strokeWidth="1" strokeDasharray="1 3" />
-        <text x={x(TODAY)} y={pad.t + 8} textAnchor="middle" fontSize="8" fill={t.warn} fontFamily="ui-monospace, monospace" letterSpacing="0.8">
+        <text x={x(TODAY)} y={pad.t + 8} textAnchor="middle" fontSize="8" fill={t.warn} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' letterSpacing="0.8">
           TODAY
         </text>
 
@@ -129,7 +129,7 @@ export default function BurndownChart({ theme = "light" }: { theme?: "light" | "
         <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <span style={{ width: 14, borderTop: `2px dashed ${t.muted}` }} /> Ideal
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
           {TOTAL - remaining}/{TOTAL} pts done
         </span>
       </div>

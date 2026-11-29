@@ -51,7 +51,7 @@ export default function BookingSlots({ theme = "light" }: { theme?: "light" | "d
 
   const group = (label: string, slots: string[], suffix: string) => (
     <div style={{ marginTop: 12 }}>
-      <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: t.muted, marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted, marginBottom: 6 }}>{label}</div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6 }}>
         {slots.map((s) => {
           const isTaken = taken.includes(s);
@@ -72,7 +72,7 @@ export default function BookingSlots({ theme = "light" }: { theme?: "light" | "d
                 border: `1px solid ${on ? t.accent : t.line}`,
                 background: on ? t.accent : isTaken ? t.panel : t.bg,
                 color: on ? t.bg : isTaken ? t.muted : t.ink,
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 fontSize: 11.5,
                 fontVariantNumeric: "tabular-nums",
                 textDecoration: isTaken ? "line-through" : "none",
@@ -104,7 +104,7 @@ export default function BookingSlots({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Book a demo</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           30 min · GMT+8
         </span>
       </div>
@@ -133,14 +133,14 @@ export default function BookingSlots({ theme = "light" }: { theme?: "light" | "d
                 fontFamily: "inherit",
               }}
             >
-              <div style={{ fontSize: 9.5, color: on ? t.accent : t.muted, fontFamily: "ui-monospace, monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>{x.dow}</div>
+              <div style={{ fontSize: 9.5, color: on ? t.accent : t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', textTransform: "uppercase", letterSpacing: "0.08em" }}>{x.dow}</div>
               <div style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums", textDecoration: full ? "line-through" : "none" }}>{x.date}</div>
             </button>
           );
         })}
       </div>
 
-      <div style={{ marginTop: 10, fontSize: 11, color: open > 0 ? t.ok : t.bad, fontFamily: "ui-monospace, monospace" }}>
+      <div style={{ marginTop: 10, fontSize: 11, color: open > 0 ? t.ok : t.bad, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
         {open > 0 ? `${open} slots open on Dec ${d.date}` : "Fully booked. Try another day."}
       </div>
 

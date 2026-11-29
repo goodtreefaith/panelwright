@@ -52,7 +52,7 @@ export default function Pagination({ theme = "light" }: { theme?: "light" | "dar
     background: active ? t.accent : "transparent",
     color: active ? t.bg : disabled ? t.line : t.ink2,
     fontSize: 12,
-    fontFamily: "ui-monospace, monospace",
+    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
     fontVariantNumeric: "tabular-nums" as const,
     cursor: disabled ? "default" : "pointer",
     display: "grid",
@@ -81,7 +81,7 @@ export default function Pagination({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Invoices</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace", fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontVariantNumeric: "tabular-nums" }}>
           {from.toLocaleString()}–{to.toLocaleString()} of {TOTAL_ITEMS.toLocaleString()}
         </span>
       </div>
@@ -125,7 +125,7 @@ export default function Pagination({ theme = "light" }: { theme?: "light" | "dar
               background: t.panel,
               color: t.ink,
               fontSize: 11.5,
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               cursor: "pointer",
             }}
           >
@@ -139,7 +139,7 @@ export default function Pagination({ theme = "light" }: { theme?: "light" | "dar
             <path d="M2 3.8 L5 6.8 L8 3.8" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
-        <span style={{ marginLeft: "auto", fontSize: 10.5, color: t.muted, fontFamily: "ui-monospace, monospace", fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontVariantNumeric: "tabular-nums" }}>
           page {cur} / {pages}
         </span>
       </div>

@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 const BUCKETS: { label: string; mid: number; web: number; app: number }[] = [
   { label: "0–10s", mid: 5, web: 8420, app: 1210 },

@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Severity = "high" | "medium" | "low";
 type Anomaly = { id: string; metric: string; severity: Severity; deviation: number; ts: string; note: string; spark: number[] };

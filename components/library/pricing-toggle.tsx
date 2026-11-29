@@ -109,7 +109,7 @@ export default function PricingToggle({ theme = "light" }: { theme?: "light" | "
             color: annual ? t.ok : t.muted,
             fontSize: 10.5,
             fontWeight: 600,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             whiteSpace: "nowrap",
             transition: "background 0.2s ease, color 0.2s ease",
           }}
@@ -149,12 +149,12 @@ export default function PricingToggle({ theme = "light" }: { theme?: "light" | "
         </span>
         <span style={{ fontSize: 12, color: t.muted }}>/ seat / month</span>
         {annual && (
-          <span style={{ marginLeft: "auto", fontSize: 12, color: t.muted, textDecoration: "line-through", fontFamily: "ui-monospace, monospace", fontVariantNumeric: "tabular-nums" }}>
+          <span style={{ marginLeft: "auto", fontSize: 12, color: t.muted, textDecoration: "line-through", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontVariantNumeric: "tabular-nums" }}>
             ${p.monthly}
           </span>
         )}
       </div>
-      <div style={{ marginTop: 4, fontSize: 10.5, color: annual ? t.ok : t.muted, fontFamily: "ui-monospace, monospace", fontVariantNumeric: "tabular-nums" }}>
+      <div style={{ marginTop: 4, fontSize: 10.5, color: annual ? t.ok : t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontVariantNumeric: "tabular-nums" }}>
         {annual ? `Billed $${yearly.toFixed(2)} yearly · you save $${saved.toFixed(2)}` : "Billed monthly · cancel any time"}
       </div>
 

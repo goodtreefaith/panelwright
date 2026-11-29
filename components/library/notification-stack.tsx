@@ -87,7 +87,7 @@ export default function NotificationStack({ theme = "light" }: { theme?: "light"
             borderRadius: 7,
             padding: "5px 12px",
             fontSize: 11,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             cursor: "pointer",
           }}
         >
@@ -171,7 +171,7 @@ export default function NotificationStack({ theme = "light" }: { theme?: "light"
       </div>
 
       <div style={{ display: "flex", alignItems: "center", marginTop: 6 }}>
-        <span style={{ fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           {items.length} active
         </span>
         <button
@@ -184,7 +184,7 @@ export default function NotificationStack({ theme = "light" }: { theme?: "light"
             borderRadius: 6,
             padding: "3px 9px",
             fontSize: 9.5,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             cursor: "pointer",
           }}
         >

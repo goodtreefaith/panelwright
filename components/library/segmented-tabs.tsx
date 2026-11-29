@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Tab = { key: string; label: string; stat: string; delta: string; up: boolean; rows: { k: string; v: string }[] };
 

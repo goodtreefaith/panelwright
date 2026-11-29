@@ -72,7 +72,7 @@ export default function ChannelMixer({ theme = "light" }: { theme?: "light" | "d
     color: on ? t.bg : t.muted,
     fontSize: 10,
     fontWeight: 600,
-    fontFamily: "ui-monospace, monospace",
+    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
     cursor: "pointer",
     padding: 0,
   });
@@ -92,7 +92,7 @@ export default function ChannelMixer({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Live mix</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           48 kHz · 24-bit
         </span>
       </div>
@@ -105,7 +105,7 @@ export default function ChannelMixer({ theme = "light" }: { theme?: "light" | "d
           const lit = Math.round(meter * SEGS);
           return (
             <div key={c.name} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: "10px 0 8px", borderRadius: 10, background: t.panel }}>
-              <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: ok ? t.ink2 : t.muted }}>
+              <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: ok ? t.ink2 : t.muted }}>
                 {c.name}
               </div>
               <div style={{ display: "flex", gap: 5, alignItems: "stretch" }}>
@@ -165,7 +165,7 @@ export default function ChannelMixer({ theme = "light" }: { theme?: "light" | "d
                   </div>
                 </div>
               </div>
-              <div style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
+              <div style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
                 {db(levels[i])} dB
               </div>
               <div style={{ display: "flex", gap: 3 }}>

@@ -74,7 +74,7 @@ export default function PaymentSuccess({ theme = "light" }: { theme?: "light" | 
             <span
               style={{
                 marginLeft: "auto",
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 color: i.amount < 0 ? t.ok : t.muted,
                 fontVariantNumeric: "tabular-nums",
               }}
@@ -92,7 +92,7 @@ export default function PaymentSuccess({ theme = "light" }: { theme?: "light" | 
         </span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 10, fontFamily: "ui-monospace, monospace", fontSize: 9, color: t.muted }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 10, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.muted }}>
         <span style={{ border: `1px solid ${t.line}`, borderRadius: 3, padding: "1px 4px" }}>visa ··4242</span>
         <span>·</span>
         <span>inv_1Qx8fA2e</span>

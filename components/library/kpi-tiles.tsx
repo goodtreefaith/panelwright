@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Tile = { key: string; label: string; value: string; delta: number; lowerIsBetter?: boolean; series: number[]; sub: string };
 

@@ -54,7 +54,7 @@ export default function ClockChart({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Activity by hour</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           {total} commits · 30d
         </span>
       </div>
@@ -95,7 +95,7 @@ export default function ClockChart({ theme = "light" }: { theme?: "light" | "dar
                 textAnchor="middle"
                 fontSize="8.5"
                 fill={t.muted}
-                fontFamily="ui-monospace, monospace"
+                fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
               >
                 {String(h).padStart(2, "0")}
               </text>
@@ -104,7 +104,7 @@ export default function ClockChart({ theme = "light" }: { theme?: "light" | "dar
           <text x={c} y={c - 2} textAnchor="middle" fontSize="20" fontWeight="600" fill={t.ink} style={{ fontVariantNumeric: "tabular-nums" }}>
             {HOURS[shown]}
           </text>
-          <text x={c} y={c + 12} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily="ui-monospace, monospace" letterSpacing="0.8">
+          <text x={c} y={c + 12} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' letterSpacing="0.8">
             {label(shown)}
           </text>
         </svg>
@@ -117,7 +117,7 @@ export default function ClockChart({ theme = "light" }: { theme?: "light" | "dar
         <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <span style={{ width: 8, height: 8, borderRadius: 2, background: t.muted, opacity: 0.6 }} /> Off-hours
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted }}>
           peak {label(peakHour)}
         </span>
       </div>

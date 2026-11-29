@@ -65,11 +65,11 @@ export default function ConversionFunnel({ theme = "light" }: { theme?: "light" 
             <div key={s.label}>
               <div style={{ display: "flex", alignItems: "baseline", fontSize: 10.5, marginBottom: 3 }}>
                 <span style={{ color: t.ink2 }}>{s.label}</span>
-                <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", color: t.muted, fontSize: 10 }}>
+                <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted, fontSize: 10 }}>
                   {s.count.toLocaleString()}
                 </span>
                 {i > 0 && (
-                  <span style={{ width: 44, textAlign: "right", fontFamily: "ui-monospace, monospace", color: drop > 50 ? t.bad : t.warn, fontSize: 9.5 }}>
+                  <span style={{ width: 44, textAlign: "right", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: drop > 50 ? t.bad : t.warn, fontSize: 9.5 }}>
                     −{drop.toFixed(1)}%
                   </span>
                 )}
@@ -85,7 +85,7 @@ export default function ConversionFunnel({ theme = "light" }: { theme?: "light" 
                   paddingLeft: 8,
                   fontSize: 9.5,
                   color: i < 3 ? "#fff" : t.ink,
-                  fontFamily: "ui-monospace, monospace",
+                  fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                   transition: "width 0.3s ease",
                   overflow: "hidden",
                   whiteSpace: "nowrap",
@@ -113,7 +113,7 @@ export default function ConversionFunnel({ theme = "light" }: { theme?: "light" 
           Biggest drop:{" "}
           <b style={{ color: t.ink2, fontWeight: 550 }}>visited → signup</b>
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", color: t.bad }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.bad }}>
           −63.2%
         </span>
       </div>

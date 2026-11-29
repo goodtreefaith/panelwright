@@ -87,7 +87,7 @@ export default function RegressionScatter({ theme = "light" }: { theme?: "light"
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Study time vs. exam score</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           n = {data.length}
         </span>
       </div>
@@ -97,7 +97,7 @@ export default function RegressionScatter({ theme = "light" }: { theme?: "light"
           {r2.toFixed(2)}
         </span>
         <span style={{ fontSize: 12, color: t.muted }}>r²</span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>
           y = {slope.toFixed(2)}x + {icpt.toFixed(1)}
         </span>
       </div>
@@ -106,13 +106,13 @@ export default function RegressionScatter({ theme = "light" }: { theme?: "light"
         {[50, 70, 90, 110].map((v) => (
           <g key={v}>
             <line x1={pad.l} x2={W - pad.r} y1={py(v)} y2={py(v)} stroke={t.line} strokeWidth="0.8" strokeDasharray="2 3" />
-            <text x={pad.l - 5} y={py(v) + 3} textAnchor="end" fontSize="8.5" fill={t.muted} fontFamily="ui-monospace, monospace">
+            <text x={pad.l - 5} y={py(v) + 3} textAnchor="end" fontSize="8.5" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
               {v}
             </text>
           </g>
         ))}
         {[0, 10, 20, 30].map((v) => (
-          <text key={v} x={px(v)} y={H - 6} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily="ui-monospace, monospace">
+          <text key={v} x={px(v)} y={H - 6} textAnchor="middle" fontSize="8.5" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
             {v}h
           </text>
         ))}
@@ -135,13 +135,13 @@ export default function RegressionScatter({ theme = "light" }: { theme?: "light"
         ))}
         <circle cx={px(OUTLIER.x)} cy={py(OUTLIER.y)} r="9" fill="none" stroke={t.bad} strokeWidth="1.2" strokeDasharray="2 2" opacity={showOutlier ? 1 : 0.35} />
         <circle cx={px(OUTLIER.x)} cy={py(OUTLIER.y)} r="3.8" fill={t.bad} opacity={showOutlier ? 1 : 0.35} />
-        <text x={px(OUTLIER.x) - 12} y={py(OUTLIER.y) + 4} textAnchor="end" fontSize="9" fill={t.bad} fontFamily="ui-monospace, monospace">
+        <text x={px(OUTLIER.x) - 12} y={py(OUTLIER.y) + 4} textAnchor="end" fontSize="9" fill={t.bad} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
           outlier
         </text>
       </svg>
 
       <div style={{ display: "flex", alignItems: "center", marginTop: 8, fontSize: 10.5, color: t.muted }}>
-        <span style={{ fontFamily: "ui-monospace, monospace", fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontVariantNumeric: "tabular-nums" }}>
           {hover !== null ? `${POINTS[hover].x}h → ${POINTS[hover].y} pts` : `r² without outlier ${out.r2.toFixed(2)}`}
         </span>
         <button

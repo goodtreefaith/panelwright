@@ -61,7 +61,7 @@ export default function AspectRatioPicker({ theme = "light" }: { theme?: "light"
             borderRadius: 5,
             padding: "2px 7px",
             fontSize: 9.5,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             cursor: "pointer",
           }}
         >
@@ -109,7 +109,7 @@ export default function AspectRatioPicker({ theme = "light" }: { theme?: "light"
                   }}
                 />
               </div>
-              <div style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: active ? t.accent : t.ink2 }}>
+              <div style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: active ? t.accent : t.ink2 }}>
                 {r.label}
               </div>
               <div style={{ fontSize: 8.5, color: t.muted }}>{r.note}</div>
@@ -125,7 +125,7 @@ export default function AspectRatioPicker({ theme = "light" }: { theme?: "light"
           borderTop: `1px solid ${t.line}`,
           display: "flex",
           justifyContent: "space-between",
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           fontSize: 10,
           color: t.muted,
         }}

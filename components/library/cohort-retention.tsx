@@ -54,7 +54,7 @@ export default function CohortRetention({ theme = "light" }: { theme?: "light" |
       <div style={{ display: "grid", gridTemplateColumns: "52px repeat(8, 1fr)", gap: 3, marginTop: 12 }}>
         <div />
         {Array.from({ length: weeks }, (_, i) => (
-          <div key={i} style={{ fontSize: 9, color: t.muted, textAlign: "center", fontFamily: "ui-monospace, monospace" }}>
+          <div key={i} style={{ fontSize: 9, color: t.muted, textAlign: "center", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
             W{i}
           </div>
         ))}
@@ -65,7 +65,7 @@ export default function CohortRetention({ theme = "light" }: { theme?: "light" |
               style={{
                 fontSize: 9.5,
                 color: t.muted,
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 display: "flex",
                 alignItems: "center",
                 gap: 4,
@@ -102,7 +102,7 @@ export default function CohortRetention({ theme = "light" }: { theme?: "light" |
                     background: `color-mix(in srgb, ${t.accent} ${intensity * 88}%, ${t.panel})`,
                     color: intensity > 0.55 ? "#fff" : t.ink2,
                     fontSize: 9,
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     fontVariantNumeric: "tabular-nums",
                     cursor: "default",
                     outline: hover === id ? `1.5px solid ${t.ink}` : "none",
@@ -119,7 +119,7 @@ export default function CohortRetention({ theme = "light" }: { theme?: "light" |
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 13, paddingTop: 11, borderTop: `1px solid ${t.line}` }}>
-        <span style={{ fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>0%</span>
+        <span style={{ fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>0%</span>
         <div
           style={{
             flex: 1,
@@ -128,7 +128,7 @@ export default function CohortRetention({ theme = "light" }: { theme?: "light" |
             background: `linear-gradient(90deg, ${t.panel}, ${t.accent})`,
           }}
         />
-        <span style={{ fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>100%</span>
+        <span style={{ fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>100%</span>
         <span style={{ marginLeft: 8, fontSize: 10.5, color: t.ink2 }}>
           avg W4 <b style={{ color: t.ink }}>51.4%</b>
         </span>

@@ -68,7 +68,7 @@ export default function LiveVisitors({ theme = "light" }: { theme?: "light" | "d
           }}
         />
         <span style={{ fontSize: 12, fontWeight: 600 }}>Live right now</span>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted }}>
           updated 2s ago
         </span>
       </div>
@@ -97,7 +97,7 @@ export default function LiveVisitors({ theme = "light" }: { theme?: "light" | "d
       </div>
 
       <div style={{ marginTop: 14, borderTop: `1px solid ${t.line}`, paddingTop: 11 }}>
-        <div style={{ fontSize: 9.5, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace", marginBottom: 7 }}>
+        <div style={{ fontSize: 9.5, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', marginBottom: 7 }}>
           Top countries
         </div>
         <div style={{ display: "grid", gap: 5 }}>
@@ -107,7 +107,7 @@ export default function LiveVisitors({ theme = "light" }: { theme?: "light" | "d
               <div style={{ flex: 1, height: 3, background: t.panel, borderRadius: 999 }}>
                 <div style={{ width: `${share * 100 * 2}%`, height: "100%", background: t.ink2, opacity: 0.5, borderRadius: 999 }} />
               </div>
-              <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, width: 34, textAlign: "right" }}>
+              <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, width: 34, textAlign: "right" }}>
                 {Math.round(share * 100)}%
               </span>
             </div>
@@ -120,7 +120,7 @@ export default function LiveVisitors({ theme = "light" }: { theme?: "light" | "d
           <span
             key={p}
             style={{
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               fontSize: 9.5,
               padding: "2px 6px",
               borderRadius: 4,

@@ -75,7 +75,7 @@ export default function UploadQueue({ theme = "light" }: { theme?: "light" | "da
     >
       <div style={{ padding: "12px 14px", borderBottom: `1px solid ${t.line}`, display: "flex", alignItems: "center", gap: 7 }}>
         <span style={{ fontSize: 12, fontWeight: 600 }}>Uploading</span>
-        <span style={{ fontSize: 9.5, fontFamily: "ui-monospace, monospace", color: t.muted }}>
+        <span style={{ fontSize: 9.5, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted }}>
           {done}/{files.length} complete
         </span>
         <button
@@ -85,7 +85,7 @@ export default function UploadQueue({ theme = "light" }: { theme?: "light" | "da
             background: "transparent",
             color: t.muted,
             fontSize: 9.5,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             borderRadius: 4,
             padding: "2px 6px",
             cursor: "pointer",
@@ -118,7 +118,7 @@ export default function UploadQueue({ theme = "light" }: { theme?: "light" | "da
                   color: EXT_COLOR[f.ext] ?? t.muted,
                   display: "grid",
                   placeItems: "center",
-                  fontFamily: "ui-monospace, monospace",
+                  fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                   fontSize: 8,
                   fontWeight: 700,
                   textTransform: "uppercase",
@@ -134,7 +134,7 @@ export default function UploadQueue({ theme = "light" }: { theme?: "light" | "da
                   <span style={{ fontSize: 11, color: t.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {f.name}
                   </span>
-                  <span style={{ marginLeft: "auto", fontSize: 9, color: t.muted, fontFamily: "ui-monospace, monospace", flexShrink: 0 }}>
+                  <span style={{ marginLeft: "auto", fontSize: 9, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', flexShrink: 0 }}>
                     {f.size}
                   </span>
                 </div>
@@ -149,7 +149,7 @@ export default function UploadQueue({ theme = "light" }: { theme?: "light" | "da
                       }}
                     />
                   </div>
-                  <span style={{ fontSize: 8.5, color: finished ? t.ok : t.muted, fontFamily: "ui-monospace, monospace", width: 48, textAlign: "right" }}>
+                  <span style={{ fontSize: 8.5, color: finished ? t.ok : t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', width: 48, textAlign: "right" }}>
                     {finished ? "✓ done" : f.speed}
                   </span>
                 </div>
@@ -165,7 +165,7 @@ export default function UploadQueue({ theme = "light" }: { theme?: "light" | "da
           borderTop: `1px solid ${t.line}`,
           background: t.panel,
           fontSize: 9.5,
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           color: t.muted,
           display: "flex",
           justifyContent: "space-between",

@@ -68,7 +68,7 @@ export default function EmbeddingMap({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Embedding map</div>
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
           1,284 chunks · 1536d
         </span>
       </div>
@@ -123,7 +123,7 @@ export default function EmbeddingMap({ theme = "light" }: { theme?: "light" | "d
                     background: t.ink,
                     color: t.bg,
                     fontSize: 8.5,
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     padding: "2px 5px",
                     borderRadius: 4,
                     whiteSpace: "nowrap",
@@ -144,7 +144,7 @@ export default function EmbeddingMap({ theme = "light" }: { theme?: "light" | "d
             <span style={{ color: t.ink2 }}>{c.name}</span>
           </div>
         ))}
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 9, color: t.muted }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.muted }}>
           umap · n_neighbors 15
         </span>
       </div>

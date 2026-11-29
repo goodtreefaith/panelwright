@@ -60,7 +60,7 @@ export default function VennDiagram({ theme = "light" }: { theme?: "light" | "da
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Feature adoption overlap</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           {totalUsers} teams
         </span>
       </div>
@@ -90,7 +90,7 @@ export default function VennDiagram({ theme = "light" }: { theme?: "light" | "da
               fontSize={r.members.length === 1 ? 15 : 12}
               fontWeight={hover === r.key ? 700 : 600}
               fill={t.ink}
-              fontFamily="ui-monospace, monospace"
+              fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
               style={{ fontVariantNumeric: "tabular-nums", pointerEvents: "none" }}
             >
               {r.n}
@@ -109,7 +109,7 @@ export default function VennDiagram({ theme = "light" }: { theme?: "light" | "da
           >
             <span style={{ width: 8, height: 8, borderRadius: 999, background: c.color }} />
             {c.label}
-            <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
               {c.total}
             </span>
           </span>

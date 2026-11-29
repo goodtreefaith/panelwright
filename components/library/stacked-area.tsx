@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const MONTHS: string[] = ["May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
 
 type Series = { name: string; color: string; data: number[] };

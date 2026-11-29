@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const DIGIT_H = 52;
 
 export default function FlipCounter({ theme = "light" }: { theme?: "light" | "dark" }) {

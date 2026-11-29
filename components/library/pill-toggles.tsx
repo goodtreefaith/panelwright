@@ -113,7 +113,7 @@ export default function PillToggles({ theme = "light" }: { theme?: "light" | "da
           borderTop: `1px solid ${t.line}`,
           fontSize: 9.5,
           color: t.muted,
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
         }}
       >
         {Object.values(on).filter(Boolean).length} of {SETTINGS.length} enabled

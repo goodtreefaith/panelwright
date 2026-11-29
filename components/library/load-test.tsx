@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 const RPS: number[] = [120, 240, 480, 720, 960, 1200, 1480, 1760, 2040, 2300, 2520, 2640, 2700, 2720, 2740, 2730, 2750, 2760];

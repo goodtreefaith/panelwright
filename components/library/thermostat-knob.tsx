@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const MIN = 16;
 const MAX = 30;
 const START = 135; // degrees, measured clockwise from 12 o'clock-ish (SVG angle space)

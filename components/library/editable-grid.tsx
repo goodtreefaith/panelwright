@@ -95,12 +95,12 @@ export default function EditableGrid({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Budget 2026</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           USD · Enter to commit
         </span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", marginTop: 12, height: 26, borderRadius: 6, border: `1px solid ${t.line}`, background: t.panel, fontFamily: "ui-monospace, monospace", fontSize: 10.5 }}>
+      <div style={{ display: "flex", alignItems: "center", marginTop: 12, height: 26, borderRadius: 6, border: `1px solid ${t.line}`, background: t.panel, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5 }}>
         <span style={{ width: 38, textAlign: "center", color: t.accent, fontWeight: 600, borderRight: `1px solid ${t.line}`, lineHeight: "24px" }}>{cellRef}</span>
         <span style={{ padding: "0 8px", color: t.muted, fontStyle: "italic" }}>fx</span>
         <span style={{ color: t.ink2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
@@ -120,7 +120,7 @@ export default function EditableGrid({ theme = "light" }: { theme?: "light" | "d
                 display: "grid",
                 placeItems: "center",
                 borderLeft: `1px solid ${t.line}`,
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 fontSize: 9.5,
                 color: sel.c === ci ? t.accent : t.muted,
                 fontWeight: sel.c === ci ? 700 : 400,
@@ -141,7 +141,7 @@ export default function EditableGrid({ theme = "light" }: { theme?: "light" | "d
                 display: "grid",
                 placeItems: "center",
                 background: sel.r === r ? `${t.accent}14` : t.panel,
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 fontSize: 9.5,
                 color: sel.r === r ? t.accent : t.muted,
                 fontWeight: sel.r === r ? 700 : 400,
@@ -175,7 +175,7 @@ export default function EditableGrid({ theme = "light" }: { theme?: "light" | "d
                     display: "flex",
                     alignItems: "center",
                     justifyContent: c === 0 ? "flex-start" : "flex-end",
-                    fontFamily: c === 0 ? "inherit" : "ui-monospace, monospace",
+                    fontFamily: c === 0 ? "inherit" : 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     fontSize: c === 0 ? 11 : 10,
                     fontVariantNumeric: "tabular-nums",
                     fontWeight: calc ? 600 : 400,

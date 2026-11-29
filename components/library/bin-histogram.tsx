@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 // Order value ($) histogram — 10 bins of $20
 const BINS: number[] = [38, 96, 184, 262, 231, 168, 112, 64, 31, 14];

@@ -77,7 +77,7 @@ export default function SortableList({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Sprint priorities</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           drag to reorder
         </span>
       </div>
@@ -141,11 +141,11 @@ export default function SortableList({ theme = "light" }: { theme?: "light" | "d
               </button>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 550, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{task.title}</div>
-                <div style={{ fontSize: 10.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>{task.meta}</div>
+                <div style={{ fontSize: 10.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>{task.meta}</div>
               </div>
               <span
                 style={{
-                  fontFamily: "ui-monospace, monospace",
+                  fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                   fontSize: 10,
                   padding: "2px 6px",
                   borderRadius: 6,
@@ -155,7 +155,7 @@ export default function SortableList({ theme = "light" }: { theme?: "light" | "d
               >
                 {task.tag}
               </span>
-              <span style={{ width: 14, textAlign: "right", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+              <span style={{ width: 14, textAlign: "right", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
                 {i + 1}
               </span>
             </div>

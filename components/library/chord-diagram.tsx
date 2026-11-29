@@ -122,7 +122,7 @@ export default function ChordDiagram({ theme = "light" }: { theme?: "light" | "d
       </svg>
 
       <div style={{ display: "grid", gap: 5, flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace", marginBottom: 2 }}>
+        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', marginBottom: 2 }}>
           Hand-offs / mo
         </div>
         {NAMES.map((n, i) => (
@@ -141,7 +141,7 @@ export default function ChordDiagram({ theme = "light" }: { theme?: "light" | "d
           >
             <span style={{ width: 7, height: 7, borderRadius: 2, background: COLORS[i] }} />
             <span style={{ color: t.ink2 }}>{n}</span>
-            <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+            <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
               {totals[i]}
             </span>
           </div>

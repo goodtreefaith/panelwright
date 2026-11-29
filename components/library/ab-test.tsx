@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 // Per-day cumulative data: [visitors, conversions] for control and variant
 const DAILY: { a: [number, number]; b: [number, number] }[] = [

@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Deal = { id: string; company: string; amount: number; owner: string; age: number };
 type Stage = { key: string; label: string; prob: number; deals: Deal[] };

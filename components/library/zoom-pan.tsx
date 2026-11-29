@@ -80,7 +80,7 @@ export default function ZoomPan({ theme = "light" }: { theme?: "light" | "dark" 
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Floor plan</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           drag to pan
         </span>
       </div>
@@ -131,7 +131,7 @@ export default function ZoomPan({ theme = "light" }: { theme?: "light" | "dark" 
             <rect x="128" y="20" width="132" height="64" fill={t.ok} opacity="0.12" />
             <rect x="20" y="100" width="92" height="60" fill={t.warn} opacity="0.12" />
             <rect x="128" y="100" width="132" height="60" fill={t.accent} opacity="0.12" />
-            <g fontFamily="ui-monospace, monospace" fontSize="7" fill={t.ink2}>
+            <g fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' fontSize="7" fill={t.ink2}>
               <text x="26" y="34">OPEN OFFICE</text>
               <text x="134" y="34">ROOM 2.04</text>
               <text x="26" y="114">KITCHEN</text>
@@ -157,7 +157,7 @@ export default function ZoomPan({ theme = "light" }: { theme?: "light" | "dark" 
             borderRadius: 999,
             background: t.bg,
             border: `1px solid ${t.line}`,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             fontSize: 10,
             color: t.ink2,
             fontVariantNumeric: "tabular-nums",

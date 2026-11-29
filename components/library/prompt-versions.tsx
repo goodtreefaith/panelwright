@@ -76,7 +76,7 @@ export default function PromptVersions({ theme = "light" }: { theme?: "light" | 
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Prompt versions</div>
-        <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+        <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
           support-agent
         </span>
         <button
@@ -88,7 +88,7 @@ export default function PromptVersions({ theme = "light" }: { theme?: "light" | 
             borderRadius: 5,
             padding: "2px 7px",
             fontSize: 9.5,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             cursor: "pointer",
           }}
         >
@@ -121,7 +121,7 @@ export default function PromptVersions({ theme = "light" }: { theme?: "light" | 
             >
               <span
                 style={{
-                  fontFamily: "ui-monospace, monospace",
+                  fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                   fontSize: 9.5,
                   fontWeight: 600,
                   color: v.live ? "#fff" : t.ink2,
@@ -141,20 +141,20 @@ export default function PromptVersions({ theme = "light" }: { theme?: "light" | 
                 <div style={{ fontSize: 10.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {v.note}
                 </div>
-                <div style={{ fontFamily: "ui-monospace, monospace", fontSize: 8.5, color: t.muted, marginTop: 1 }}>
+                <div style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 8.5, color: t.muted, marginTop: 1 }}>
                   {v.author} · {v.time}
                   {v.live ? " · live" : ""}
                 </div>
               </div>
 
               <div style={{ textAlign: "right", flexShrink: 0 }}>
-                <div style={{ fontFamily: "ui-monospace, monospace", fontSize: 10.5, fontVariantNumeric: "tabular-nums" }}>
+                <div style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, fontVariantNumeric: "tabular-nums" }}>
                   {v.score.toFixed(1)}
                   <span style={{ fontSize: 8, color: t.muted }}>%</span>
                 </div>
                 <div
                   style={{
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     fontSize: 8,
                     color: v.delta === 0 ? t.muted : up ? t.ok : t.bad,
                   }}
@@ -177,13 +177,13 @@ export default function PromptVersions({ theme = "light" }: { theme?: "light" | 
           gap: 7,
         }}
       >
-        <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 9, color: t.muted }}>
+        <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.muted }}>
           selected {selected}
         </span>
         <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
           <span
             style={{
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               fontSize: 9,
               color: t.ink2,
               border: `1px solid ${t.line}`,
@@ -196,7 +196,7 @@ export default function PromptVersions({ theme = "light" }: { theme?: "light" | 
           </span>
           <span
             style={{
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               fontSize: 9,
               color: t.accent,
               border: `1px solid ${t.accent}55`,

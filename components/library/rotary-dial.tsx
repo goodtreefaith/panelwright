@@ -81,7 +81,7 @@ export default function RotaryDial({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Amp drive</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           detent · 11 steps
         </span>
       </div>
@@ -126,7 +126,7 @@ export default function RotaryDial({ theme = "light" }: { theme?: "light" | "dar
                 <g key={i}>
                   <line x1={x0} y1={y0} x2={x1} y2={y1} stroke={i === value ? t.accent : t.line} strokeWidth={i === value ? 2.4 : 1.4} strokeLinecap="round" />
                   {i % 5 === 0 && (
-                    <text x={lx} y={ly + 3} textAnchor="middle" fontSize="9" fill={t.muted} fontFamily="ui-monospace, monospace">
+                    <text x={lx} y={ly + 3} textAnchor="middle" fontSize="9" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'>
                       {i}
                     </text>
                   )}
@@ -157,7 +157,7 @@ export default function RotaryDial({ theme = "light" }: { theme?: "light" | "dar
           <div style={{ position: "absolute", left: C - R_KNOB, top: C - R_KNOB, width: R_KNOB * 2, height: R_KNOB * 2, display: "grid", placeItems: "center", pointerEvents: "none" }}>
             <div style={{ textAlign: "center" }}>
               <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{value}</div>
-              <div style={{ marginTop: 3, fontSize: 9, textTransform: "uppercase", letterSpacing: "0.12em", fontFamily: "ui-monospace, monospace", color: t.muted }}>
+              <div style={{ marginTop: 3, fontSize: 9, textTransform: "uppercase", letterSpacing: "0.12em", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted }}>
                 {MODES[modeIdx]}
               </div>
             </div>

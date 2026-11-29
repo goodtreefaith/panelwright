@@ -19,7 +19,7 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Node = { id: string; name: string; role: string; hue: number; reports: number };
 const CEO: Node = { id: "ceo", name: "Elena Cruz", role: "CEO", hue: 226, reports: 24 };

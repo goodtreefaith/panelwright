@@ -58,7 +58,7 @@ export default function PictogramBars({ theme = "light" }: { theme?: "light" | "
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Workshop funnel</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           1 icon = {PER_ICON}
         </span>
       </div>
@@ -76,7 +76,7 @@ export default function PictogramBars({ theme = "light" }: { theme?: "light" | "
             >
               <div style={{ display: "flex", alignItems: "baseline", marginBottom: 5 }}>
                 <span style={{ fontSize: 11.5, color: t.ink2 }}>{r.label}</span>
-                <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+                <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
                   <b style={{ color: t.ink, fontWeight: 550 }}>{r.count.toLocaleString()}</b> · {pct.toFixed(0)}%
                 </span>
               </div>

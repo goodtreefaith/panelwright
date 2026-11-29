@@ -76,13 +76,13 @@ export default function ApiHealth({ theme = "light" }: { theme?: "light" | "dark
           }}
         />
         <span style={{ fontWeight: 600, fontSize: 13 }}>API health</span>
-        <span style={{ color: t.muted, fontSize: 10.5, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ color: t.muted, fontSize: 10.5, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           last 24h
         </span>
         <span
           style={{
             marginLeft: "auto",
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             fontSize: 10.5,
             color: t.muted,
           }}
@@ -108,7 +108,7 @@ export default function ApiHealth({ theme = "light" }: { theme?: "light" | "dark
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span
                   style={{
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     fontSize: 9,
                     color: t.muted,
                     border: `1px solid ${t.line}`,
@@ -129,7 +129,7 @@ export default function ApiHealth({ theme = "light" }: { theme?: "light" | "dark
                   {r.name}
                 </span>
               </div>
-              <div style={{ color: t.muted, fontFamily: "ui-monospace, monospace", fontSize: 9.5, marginTop: 2 }}>
+              <div style={{ color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, marginTop: 2 }}>
                 p50 {r.p50}ms · p99 {r.p99}ms
               </div>
             </div>
@@ -138,7 +138,7 @@ export default function ApiHealth({ theme = "light" }: { theme?: "light" | "dark
 
             <span
               style={{
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 fontSize: 10.5,
                 color: r.status === "ok" ? t.ink2 : colorOf(t, r.status),
                 textAlign: "right",
@@ -152,7 +152,7 @@ export default function ApiHealth({ theme = "light" }: { theme?: "light" | "dark
               style={{
                 fontSize: 9.5,
                 textAlign: "right",
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
                 color: colorOf(t, r.status),

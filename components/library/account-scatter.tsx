@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 // usage = weekly active seats %, spend = MRR in $
 const ACCOUNTS: { name: string; usage: number; spend: number }[] = [

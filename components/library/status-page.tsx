@@ -19,7 +19,7 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Day = 0 | 1 | 2; // 0 operational, 1 degraded, 2 outage
 type Service = { name: string; note: string; seed: number; incidents: Record<number, Day> };

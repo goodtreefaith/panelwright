@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 // share of each cohort reaching first value ("first dashboard shared") in each window
 const BUCKETS = ["Day 0", "1–2d", "3–7d", "8–14d", "15d+", "Never"];

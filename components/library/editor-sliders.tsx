@@ -48,7 +48,7 @@ export default function EditorSliders({ theme = "light" }: { theme?: "light" | "
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Shadow editor</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           live css
         </span>
       </div>
@@ -88,7 +88,7 @@ export default function EditorSliders({ theme = "light" }: { theme?: "light" | "
                 <span
                   style={{
                     marginLeft: "auto",
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     fontSize: 10.5,
                     color: t.muted,
                     fontVariantNumeric: "tabular-nums",
@@ -143,7 +143,7 @@ export default function EditorSliders({ theme = "light" }: { theme?: "light" | "
           marginTop: 14,
           paddingTop: 10,
           borderTop: `1px solid ${t.line}`,
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           fontSize: 9.5,
           color: t.muted,
           overflow: "hidden",

@@ -19,7 +19,7 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 const STEPS: { title: string; body: string; target: number }[] = [
   { title: "Create your first board", body: "Boards keep a project's tasks, files and chat in one place.", target: 0 },

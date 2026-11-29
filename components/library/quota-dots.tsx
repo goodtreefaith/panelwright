@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 const RESOURCES: { key: string; label: string; used: number; limit: number; unit: string }[] = [
   { key: "api", label: "API calls", used: 6.2, limit: 10, unit: "M" },

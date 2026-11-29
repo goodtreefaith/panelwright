@@ -112,7 +112,7 @@ export default function CropTool({ theme = "light" }: { theme?: "light" | "dark"
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Crop photo</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           harbor-dawn.jpg
         </span>
       </div>
@@ -162,7 +162,7 @@ export default function CropTool({ theme = "light" }: { theme?: "light" | "dark"
         {corner("se", box.x + box.w, box.y + box.h, "nwse-resize")}
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", marginTop: 12, fontFamily: "ui-monospace, monospace", fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+      <div style={{ display: "flex", alignItems: "center", marginTop: 12, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
         <span>
           <b style={{ color: t.ink, fontWeight: 550 }}>
             {outW} × {outH}

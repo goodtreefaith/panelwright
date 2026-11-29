@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Check = { id: string; kind: string; target: string; rule: string; pass: number; threshold: number; lastRun: string; rows: string };
 

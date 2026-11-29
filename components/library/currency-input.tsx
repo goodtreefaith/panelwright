@@ -71,12 +71,12 @@ export default function CurrencyInput({ theme = "light" }: { theme?: "light" | "
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Send money</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           rate · 1 {cur.code} = ₱{cur.toPhp < 1 ? cur.toPhp.toFixed(4) : cur.toPhp.toFixed(2)}
         </span>
       </div>
 
-      <div style={{ marginTop: 12, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: t.muted }}>
+      <div style={{ marginTop: 12, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted }}>
         You send
       </div>
       <div
@@ -118,7 +118,7 @@ export default function CurrencyInput({ theme = "light" }: { theme?: "light" | "
             fontSize: 22,
             fontWeight: 600,
             letterSpacing: "-0.02em",
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             fontVariantNumeric: "tabular-nums",
           }}
         />
@@ -140,7 +140,7 @@ export default function CurrencyInput({ theme = "light" }: { theme?: "light" | "
               color: t.ink,
               fontSize: 13,
               fontWeight: 600,
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               cursor: "pointer",
             }}
           >
@@ -159,15 +159,15 @@ export default function CurrencyInput({ theme = "light" }: { theme?: "light" | "
       <div style={{ marginTop: 12, padding: "10px 12px", borderRadius: 10, border: `1px dashed ${t.line}`, display: "grid", gap: 5 }}>
         <div style={{ display: "flex", fontSize: 11.5, color: t.muted }}>
           <span>Converted</span>
-          <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontVariantNumeric: "tabular-nums", color: t.ink2 }}>₱{php(gross)}</span>
+          <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontVariantNumeric: "tabular-nums", color: t.ink2 }}>₱{php(gross)}</span>
         </div>
         <div style={{ display: "flex", fontSize: 11.5, color: t.muted }}>
           <span>Fee (0.8%)</span>
-          <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontVariantNumeric: "tabular-nums", color: t.bad }}>−₱{php(fee)}</span>
+          <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontVariantNumeric: "tabular-nums", color: t.bad }}>−₱{php(fee)}</span>
         </div>
         <div style={{ display: "flex", alignItems: "baseline", paddingTop: 6, borderTop: `1px solid ${t.line}` }}>
           <span style={{ fontSize: 12, fontWeight: 600 }}>They receive</span>
-          <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 18, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
+          <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 18, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>
             ₱{php(net)}
           </span>
         </div>

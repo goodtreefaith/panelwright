@@ -111,7 +111,7 @@ export default function LiquidGauge({
       </svg>
 
       <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           {label}
         </div>
         <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: "-0.04em", marginTop: 2, fontVariantNumeric: "tabular-nums", color }}>
@@ -121,7 +121,7 @@ export default function LiquidGauge({
         <div style={{ fontSize: 11, color: t.muted, marginTop: 2 }}>
           {level > 90 ? "Critical — free up capacity" : level > 75 ? "Elevated usage" : "Within normal range"}
         </div>
-        <div style={{ marginTop: 12, display: "grid", gap: 4, fontFamily: "ui-monospace, monospace", fontSize: 9.5, color: t.muted }}>
+        <div style={{ marginTop: 12, display: "grid", gap: 4, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
           <div style={{ display: "flex", justifyContent: "space-between" }}>
             <span>6.8 GB</span>
             <span>10 GB</span>

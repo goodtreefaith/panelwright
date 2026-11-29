@@ -95,7 +95,7 @@ export default function LogStream({ theme = "light" }: { theme?: "light" | "dark
           }}
         />
         <span style={{ fontSize: 12, fontWeight: 600 }}>logs</span>
-        <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted }}>
+        <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted }}>
           {paused ? "paused" : "streaming"}
         </span>
         <div style={{ marginLeft: "auto", display: "flex", gap: 3 }}>
@@ -110,7 +110,7 @@ export default function LogStream({ theme = "light" }: { theme?: "light" | "dark
                 borderRadius: 5,
                 fontSize: 9.5,
                 padding: "2px 6px",
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 cursor: "pointer",
               }}
             >
@@ -126,7 +126,7 @@ export default function LogStream({ theme = "light" }: { theme?: "light" | "dark
               borderRadius: 5,
               fontSize: 9.5,
               padding: "2px 6px",
-              fontFamily: "ui-monospace, monospace",
+              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
               cursor: "pointer",
             }}
           >
@@ -141,7 +141,7 @@ export default function LogStream({ theme = "light" }: { theme?: "light" | "dark
           height: 196,
           overflow: "auto",
           padding: "8px 12px",
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           fontSize: 10.2,
           lineHeight: 1.85,
         }}

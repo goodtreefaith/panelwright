@@ -19,7 +19,7 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const PIN = "2580";
 const MAX_ATTEMPTS = 3;
 const KEYS: string[] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"];

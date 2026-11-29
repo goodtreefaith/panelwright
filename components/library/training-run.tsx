@@ -18,7 +18,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 const TRAIN: number[] = [3.42, 2.91, 2.54, 2.21, 1.98, 1.79, 1.66, 1.52, 1.44, 1.37, 1.31, 1.26, 1.22, 1.19, 1.16, 1.13, 1.11, 1.09, 1.07, 1.06, 1.04, 1.03, 1.02, 1.01];

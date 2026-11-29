@@ -52,7 +52,7 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
         <span
           style={{
             fontSize: 9,
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             background: t.accent,
             color: "#fff",
             borderRadius: 999,
@@ -61,7 +61,7 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
         >
           {reqs.length}
         </span>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           pending
         </span>
       </div>
@@ -84,7 +84,7 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
                 borderRadius: 5,
                 padding: "2px 8px",
                 fontSize: 9.5,
-                fontFamily: "ui-monospace, monospace",
+                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                 cursor: "pointer",
               }}
             >
@@ -130,7 +130,7 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
                 <div style={{ fontSize: 11.5, color: t.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {r.name}
                 </div>
-                <div style={{ fontSize: 9.5, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+                <div style={{ fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
                   {r.handle} · {r.mutual} mutual
                 </div>
               </div>
@@ -139,7 +139,7 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
                 <span
                   style={{
                     fontSize: 9.5,
-                    fontFamily: "ui-monospace, monospace",
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     color: state === "accepted" ? t.ok : t.muted,
                     border: `1px solid ${state === "accepted" ? `${t.ok}55` : t.line}`,
                     borderRadius: 4,

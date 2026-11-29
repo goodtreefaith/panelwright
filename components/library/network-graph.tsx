@@ -76,7 +76,7 @@ export default function NetworkGraph({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Service dependencies</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
           {NODES.length} nodes · {EDGES.length} edges
         </span>
       </div>
@@ -120,7 +120,7 @@ export default function NetworkGraph({ theme = "light" }: { theme?: "light" | "d
                 textAnchor="middle"
                 fontSize="9"
                 fill={hover === n.id ? t.ink : t.ink2}
-                fontFamily="ui-monospace, monospace"
+                fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace'
               >
                 {n.label}
               </text>
@@ -136,7 +136,7 @@ export default function NetworkGraph({ theme = "light" }: { theme?: "light" | "d
             {g}
           </span>
         ))}
-        <span style={{ marginLeft: "auto", fontFamily: "ui-monospace, monospace", fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
           {hover ? `${byId[hover].label} · ${degree} links` : "hover a node"}
         </span>
       </div>

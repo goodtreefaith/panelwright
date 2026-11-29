@@ -16,7 +16,7 @@ const THEME = {
   },
 };
 
-const MONO = "ui-monospace, monospace";
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 type Gpu = { id: number; util: number; temp: number; mem: number; memTotal: number; fan: number; spark: number[] };

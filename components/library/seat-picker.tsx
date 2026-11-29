@@ -56,7 +56,7 @@ export default function SeatPicker({ theme = "light" }: { theme?: "light" | "dar
           background: bg,
           color: isPicked ? t.bg : t.muted,
           fontSize: 7.5,
-          fontFamily: "ui-monospace, monospace",
+          fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
           cursor: isTaken ? "not-allowed" : "pointer",
           opacity: isTaken ? 0.55 : 1,
           transform: isPicked ? "translateY(-1px)" : "none",
@@ -90,7 +90,7 @@ export default function SeatPicker({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Choose seats</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: "ui-monospace, monospace", fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontVariantNumeric: "tabular-nums" }}>
           {left} left · max {MAX_PICK}
         </span>
       </div>
@@ -99,7 +99,7 @@ export default function SeatPicker({ theme = "light" }: { theme?: "light" | "dar
         <svg width="100%" height="22" viewBox="0 0 310 22" preserveAspectRatio="none" style={{ display: "block" }}>
           <path d="M20 18 Q155 -2 290 18" fill="none" stroke={t.muted} strokeWidth="2.5" strokeLinecap="round" />
         </svg>
-        <div style={{ textAlign: "center", fontSize: 9, letterSpacing: "0.2em", textTransform: "uppercase", fontFamily: "ui-monospace, monospace", color: t.muted, marginTop: -2 }}>
+        <div style={{ textAlign: "center", fontSize: 9, letterSpacing: "0.2em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted, marginTop: -2 }}>
           Stage
         </div>
       </div>
@@ -107,11 +107,11 @@ export default function SeatPicker({ theme = "light" }: { theme?: "light" | "dar
       <div style={{ display: "grid", gap: 5, marginTop: 10, justifyContent: "center" }}>
         {ROWS.map((r) => (
           <div key={r} style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <span style={{ width: 12, fontFamily: "ui-monospace, monospace", fontSize: 9, color: t.muted }}>{r}</span>
+            <span style={{ width: 12, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.muted }}>{r}</span>
             <div style={{ display: "flex", gap: 4 }}>{Array.from({ length: PER_SIDE }, (_, i) => seat(`${r}${i + 1}`))}</div>
             <div style={{ width: 14 }} />
             <div style={{ display: "flex", gap: 4 }}>{Array.from({ length: PER_SIDE }, (_, i) => seat(`${r}${i + 1 + PER_SIDE}`))}</div>
-            <span style={{ width: 24, textAlign: "right", fontFamily: "ui-monospace, monospace", fontSize: 9, color: t.muted }}>${PRICES[r]}</span>
+            <span style={{ width: 24, textAlign: "right", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.muted }}>${PRICES[r]}</span>
           </div>
         ))}
       </div>
@@ -124,7 +124,7 @@ export default function SeatPicker({ theme = "light" }: { theme?: "light" | "dar
 
       <div style={{ display: "flex", alignItems: "center", marginTop: 12, paddingTop: 12, borderTop: `1px solid ${t.line}` }}>
         <div>
-          <div style={{ fontSize: 11.5, color: t.ink2, fontFamily: "ui-monospace, monospace" }}>{picked.length ? [...picked].sort().join(", ") : "No seats selected"}</div>
+          <div style={{ fontSize: 11.5, color: t.ink2, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>{picked.length ? [...picked].sort().join(", ") : "No seats selected"}</div>
           <div style={{ fontSize: 18, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>${total}</div>
         </div>
         <button
