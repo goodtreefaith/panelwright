@@ -25,9 +25,10 @@ export function DetailView({
   const Preview = PREVIEWS[slug];
   const tone = CATEGORY_TONE[meta.category];
 
-  // Fetch the source once, when it is first needed.
+  // Fetch the source once on load: the side panel shows the first lines, and
+  // the Code tab shows all of it. It is a small static file.
   useEffect(() => {
-    if (mode !== "code" || code !== null) return;
+    if (code !== null) return;
     let alive = true;
     fetch(sourceUrl(slug))
       .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
@@ -40,7 +41,7 @@ export function DetailView({
     return () => {
       alive = false;
     };
-  }, [mode, code, slug]);
+  }, [code, slug]);
 
   const lines = useMemo(() => (code ?? "").split("\n"), [code]);
 
@@ -126,7 +127,7 @@ export function DetailView({
             <span className="panel-label">components/{slug}.tsx</span>
             <div className="spacer" />
             <CopyButton slug={slug} label="Copy .tsx" className="mini-btn" />
-            <DownloadButton slug={slug} />
+            <DownloadButton slug={slug} className="mini-btn" />
           </div>
           <div className="code-wrap" style={{ maxHeight: 300 }}>
             {code === null && !codeError ? (
@@ -162,7 +163,7 @@ export function DetailView({
             </tbody>
           </table>
           <div style={{ padding: "0 14px 14px", fontSize: 12, color: "var(--muted)", lineHeight: 1.55 }}>
-            <span className="pill-dot" style={{ background: tone, marginRight: 6 }} />
+            <span className="cat-dot" style={{ background: tone, marginRight: 8 }} />
             {meta.description}
           </div>
         </div>

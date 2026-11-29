@@ -92,12 +92,15 @@ into the HTML, showing all 300 at once would balloon the first paint.
 - Inline, realistic data. Demos should look like a running product.
 - Real buttons, `aria-label`s, keyboard-reachable controls.
 - Both palettes defined at the top of the file in a `THEME` object.
+- Follows [`DESIGN.md`](DESIGN.md): no cream backgrounds, pill buttons, "01/02/03"
+  labels, side-stripe accents, purple gradients, emoji icons, glass or identical
+  shadowed cards.
 
 ## Layout
 
 ```
 app/
-  page.tsx                 gallery (search, category + tier filters, live cards)
+  page.tsx                 gallery (search, category filter, live cards)
   components/[slug]/       detail page (live view, code, details, related)
   docs/                    usage + contributing docs
 components/
@@ -114,6 +117,7 @@ scripts/
 .github/workflows/
   deploy.yml               builds and publishes to GitHub Pages
 SPEC.md                    the component contract
+DESIGN.md                  the design checklist (banned stock styles, palette)
 ```
 
 ## License

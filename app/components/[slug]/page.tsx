@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { REGISTRY, bySlug } from "@/lib/registry";
-import { CATEGORY_TONE, categoryLabel } from "@/lib/types";
+import { categoryLabel } from "@/lib/types";
 import { DetailView } from "@/components/site/DetailView";
 
 export const dynamicParams = false;
@@ -19,7 +19,7 @@ export async function generateMetadata({
   const meta = bySlug(slug);
   if (!meta) return { title: "Not found — Supply Open" };
   return {
-    title: `${meta.title} — React ${categoryLabel(meta.category)} component | Supply Open`,
+    title: `${meta.title}: React ${categoryLabel(meta.category)} component | Supply Open`,
     description: meta.description,
   };
 }
@@ -38,7 +38,6 @@ export default async function ComponentPage({
   const prev = idx > 0 ? sameCat[idx - 1] : null;
   const next = idx < sameCat.length - 1 ? sameCat[idx + 1] : null;
 
-  const tone = CATEGORY_TONE[meta.category];
   // A few related items from the same category for discovery.
   const related = sameCat
     .filter((c) => c.slug !== slug)
@@ -56,12 +55,7 @@ export default async function ComponentPage({
 
       <div className="detail-head">
         <div style={{ maxWidth: "62ch" }}>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <span className="badge" style={{ color: tone, borderColor: `${tone}55`, background: `${tone}10` }}>
-              {categoryLabel(meta.category)}
-            </span>
-          </div>
-          <h1 className="detail-title" style={{ marginTop: 10 }}>
+          <h1 className="detail-title">
             {meta.title}
           </h1>
           <p className="detail-desc">{meta.description}</p>
@@ -85,9 +79,7 @@ export default async function ComponentPage({
 
       {related.length > 0 && (
         <div style={{ marginTop: 34 }}>
-          <div className="panel-label" style={{ marginBottom: 10 }}>
-            More in {categoryLabel(meta.category)}
-          </div>
+          <h2 className="related-title">More in {categoryLabel(meta.category)}</h2>
           <div className="next-prev" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>
             {related.map((r) => (
               <Link key={r.slug} href={`/components/${r.slug}`} className="nav-card">
@@ -102,7 +94,7 @@ export default async function ComponentPage({
       <div className="next-prev">
         {prev ? (
           <Link href={`/components/${prev.slug}`} className="nav-card">
-            <small>← Previous</small>
+            <small>Previous</small>
             <b>{prev.title}</b>
           </Link>
         ) : (
@@ -110,7 +102,7 @@ export default async function ComponentPage({
         )}
         {next ? (
           <Link href={`/components/${next.slug}`} className="nav-card" style={{ textAlign: "right" }}>
-            <small>Next →</small>
+            <small>Next</small>
             <b>{next.title}</b>
           </Link>
         ) : (

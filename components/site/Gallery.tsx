@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   CATEGORIES,
-  CATEGORY_TONE,
   type Category,
   categoryLabel,
 } from "@/lib/types";
@@ -16,11 +16,30 @@ type Filter = "all" | Category;
 
 const PAGE = 36;
 
+const isCategory = (v: string | null): v is Category =>
+  !!v && CATEGORIES.some((c) => c.id === v);
+
 export function Gallery({ registry }: { registry: ComponentMeta[] }) {
-  const [filter, setFilter] = useState<Filter>("all");
+  const params = useSearchParams();
+  const initial = params.get("category");
+  const [filter, setFilter] = useState<Filter>(isCategory(initial) ? initial : "all");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  // Keep the filter in sync with ?category= (detail-page breadcrumbs link here).
+  useEffect(() => {
+    const c = params.get("category");
+    setFilter(isCategory(c) ? c : "all");
+  }, [params]);
+
+  const choose = useCallback((f: Filter) => {
+    setFilter(f);
+    const url = new URL(window.location.href);
+    if (f === "all") url.searchParams.delete("category");
+    else url.searchParams.set("category", f);
+    window.history.replaceState(null, "", url);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -71,9 +90,11 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
     setShown(PAGE);
   }, [filter, query]);
 
+  const current = filter === "all" ? null : CATEGORIES.find((c) => c.id === filter);
+
   return (
     <>
-      <div className="toolbar">
+      <div className="toolbar" id="components">
         <div className="wrap toolbar-inner">
           <label className="search">
             <SearchIcon />
@@ -81,17 +102,16 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search components, tags…"
+              placeholder="Search by name or tag"
               aria-label="Search components"
             />
-            <kbd>/</kbd>
+            <kbd aria-hidden>/</kbd>
           </label>
 
-          <div className="pills" role="tablist" aria-label="Filter by category">
+          <div className="tabs" role="tablist" aria-label="Filter by category">
             <button
-              className="pill"
-              data-active={filter === "all"}
-              onClick={() => setFilter("all")}
+              className="tab"
+              onClick={() => choose("all")}
               role="tab"
               aria-selected={filter === "all"}
             >
@@ -100,40 +120,47 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
             {CATEGORIES.map((c) => (
               <button
                 key={c.id}
-                className="pill"
-                data-active={filter === c.id}
-                onClick={() => setFilter(c.id)}
+                className="tab"
+                onClick={() => choose(c.id)}
                 role="tab"
                 aria-selected={filter === c.id}
               >
-                <span className="pill-dot" style={{ background: CATEGORY_TONE[c.id] }} />
                 {c.label} <span className="count">{counts[c.id] ?? 0}</span>
               </button>
             ))}
           </div>
 
-          <span className="result-count">{results.length} shown</span>
+          <span className="sr-only" aria-live="polite">
+            {results.length} {results.length === 1 ? "result" : "results"}
+          </span>
         </div>
       </div>
 
       <div className="wrap">
+        {current && (
+          <div className="cat-intro">
+            <h2>{current.label}</h2>
+            <p>{current.blurb}</p>
+          </div>
+        )}
+
         <div className="grid">
           {visible.map((c, i) => (
             <ComponentCard key={c.slug} meta={c} index={i} />
           ))}
           {results.length === 0 && (
             <div className="empty">
-              No components match “{query}”.
+              Nothing matches “{query}”{current ? ` in ${current.label}` : ""}.
               <br />
               <button
-                className="mini-btn"
-                style={{ marginTop: 14, opacity: 1 }}
+                className="btn"
+                style={{ marginTop: 16 }}
                 onClick={() => {
                   setQuery("");
-                  setFilter("all");
+                  choose("all");
                 }}
               >
-                reset filters
+                Clear search and filters
               </button>
             </div>
           )}
@@ -154,6 +181,41 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
   );
 }
 
+/**
+ * Scales a preview down (never up) so more of it fits the card stage. Taller
+ * components still crop at the bottom, but the top — where the title and the
+ * focal number live — is always visible.
+ */
+function FitStage({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const stage = el?.parentElement;
+    if (!el || !stage) return;
+    const measure = () => {
+      const cs = getComputedStyle(stage);
+      const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      const w = el.offsetWidth || 1;
+      const h = el.offsetHeight || 1;
+      setScale(Math.min(1, availW / w, Math.max(0.86, availH / h)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(stage);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <div ref={ref} className="fit" style={{ transform: scale < 1 ? `scale(${scale})` : undefined }}>
+      {children}
+    </div>
+  );
+}
+
 function ComponentCard({ meta, index }: { meta: ComponentMeta; index: number }) {
   const Preview = PREVIEWS[meta.slug];
   const [stageTheme, setStageTheme] = useState<"light" | "dark">(
@@ -164,44 +226,47 @@ function ComponentCard({ meta, index }: { meta: ComponentMeta; index: number }) 
     setStageTheme((t) => (t === "dark" ? "light" : "dark"));
   }, []);
 
-  const tone = CATEGORY_TONE[meta.category];
+  const next = stageTheme === "dark" ? "light" : "dark";
 
   return (
     <article className="card">
-      <Link
-        href={`/components/${meta.slug}`}
-        className={`card-stage ${stageTheme === "dark" ? "stage-dark" : ""}`}
-        aria-label={`Open ${meta.title}`}
-      >
+      <div className={`card-stage ${stageTheme === "dark" ? "stage-dark" : ""}`}>
         {Preview ? (
-          <Preview theme={stageTheme} />
+          <FitStage>
+            <Preview theme={stageTheme} />
+          </FitStage>
         ) : (
           <div className="stage-missing">
-            <span>preview pending</span>
+            <span>Preview not wired up yet</span>
             <code>{meta.slug}.tsx</code>
           </div>
         )}
-        <span className="stage-hover">Open live view</span>
-      </Link>
+      </div>
 
       <div className="card-foot">
         <div style={{ minWidth: 0 }}>
-          <div className="card-title">{meta.title}</div>
-          <div className="card-cat">
-            <span className="pill-dot" style={{ background: tone }} />
-            {categoryLabel(meta.category)}
+          <div className="card-title">
+            <Link href={`/components/${meta.slug}`}>{meta.title}</Link>
           </div>
+          <div className="card-cat">{categoryLabel(meta.category)}</div>
         </div>
         <div className="card-actions">
-          <CopyButton slug={meta.slug} label="Copy" className="mini-btn" />
           <button
-            className="mini-btn"
+            className="mini-btn square"
             onClick={toggleStage}
-            title="Toggle preview theme"
-            aria-label="Toggle preview theme"
+            title={`Preview in ${next} theme`}
+            aria-label={`Preview ${meta.title} in ${next} theme`}
           >
-            {stageTheme === "dark" ? "☀" : "☾"}
+            {stageTheme === "dark" ? <SunIcon /> : <MoonIcon />}
           </button>
+          <CopyButton slug={meta.slug} label="Copy" className="mini-btn" />
+          <Link
+            href={`/components/${meta.slug}`}
+            className="mini-btn"
+            aria-label={`Open ${meta.title}`}
+          >
+            Open
+          </Link>
         </div>
       </div>
     </article>
@@ -210,9 +275,26 @@ function ComponentCard({ meta, index }: { meta: ComponentMeta; index: number }) 
 
 function SearchIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
+}
+
+function SunIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
     </svg>
   );
 }

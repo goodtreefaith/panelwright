@@ -60,8 +60,8 @@ export default function Page() {
           nothing to break when you edit one component.
         </p>
         <pre className="doc-code">{`const THEME = {
-  light: { bg: "#ffffff", ink: "#141312", line: "#e4e0d8", accent: "#4b5bd6" },
-  dark:  { bg: "#171716", ink: "#f4f2ed", line: "#2e2c29", accent: "#8b95ff" },
+  light: { bg: "#ffffff", ink: "#0d1417", line: "#dbe2e5", accent: "#0a6c86" },
+  dark:  { bg: "#111517", ink: "#ecf1f3", line: "#263136", accent: "#56c3dc" },
 };
 
 export default function MyWidget({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -95,6 +95,12 @@ npm run sources        # rebuild the index (runs automatically)`}</pre>
           <li>Data is inline and realistic — a demo that looks like a real product.</li>
           <li>Accessible: real buttons, <code>aria-label</code>s, keyboard-friendly.</li>
           <li>Fixed width around 300–380px so it sits cleanly on a card.</li>
+          <li>
+            Passes the design checklist in{" "}
+            <a href="https://github.com/goodtreefaith/supply-open/blob/main/DESIGN.md">DESIGN.md</a>:
+            no cream backgrounds, pill buttons, purple gradients, emoji icons or
+            side-stripe accents.
+          </li>
         </ul>
       </Section>
 

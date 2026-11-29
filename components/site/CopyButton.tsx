@@ -91,9 +91,9 @@ export function CopyButton({
 }
 
 /** Link that downloads the .tsx instead of copying it. */
-export function DownloadButton({ slug }: { slug: string }) {
+export function DownloadButton({ slug, className = "btn" }: { slug: string; className?: string }) {
   return (
-    <a className="btn" href={sourceUrl(slug)} download={`${slug}.tsx`}>
+    <a className={className} href={sourceUrl(slug)} download={`${slug}.tsx`}>
       <DownloadIcon />
       Download
     </a>

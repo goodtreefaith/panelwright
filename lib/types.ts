@@ -18,42 +18,42 @@ export const CATEGORIES: { id: Category; label: string; blurb: string }[] = [
   {
     id: "ai",
     label: "AI & Developer",
-    blurb: "Token usage, streaming logs, terminals, agents, deploys.",
+    blurb: "Chat, agent runs, model costs, logs, deploys and the tools around an API.",
   },
   {
     id: "analytics",
     label: "Analytics",
-    blurb: "Revenue, funnels, retention, funnels and live traffic.",
+    blurb: "Product and revenue metrics: signups, churn, cohorts, campaigns and traffic.",
   },
   {
     id: "charts",
     label: "Charts & Progress",
-    blurb: "Gauges, meters, rings, plots and every chart shape.",
+    blurb: "Chart types and progress displays, each drawn in plain SVG.",
   },
   {
     id: "controls",
     label: "Interactive Controls",
-    blurb: "Sliders, dials, pickers, editors, toggles.",
+    blurb: "Inputs you can drag, turn, pick and type into, from sliders to editors.",
   },
   {
     id: "notifications",
     label: "Notifications & States",
-    blurb: "Toasts, banners, empty states, loaders, confirmations.",
+    blurb: "Alerts, toasts, confirmations, loading and empty screens.",
   },
   {
     id: "social",
     label: "Social & Activity",
-    blurb: "Leaderboards, presence, feeds, profiles, reactions.",
+    blurb: "People and activity: profiles, feeds, presence, streaks and rankings.",
   },
 ];
 
 export const CATEGORY_TONE: Record<Category, string> = {
-  ai: "#8b5cff",
-  analytics: "#2f80ed",
-  charts: "#1f9d55",
-  controls: "#d9822b",
-  notifications: "#c0453a",
-  social: "#0f9aa8",
+  ai: "#0a6c86",
+  analytics: "#2f63c4",
+  charts: "#1b7f4c",
+  controls: "#c2611f",
+  notifications: "#b8322a",
+  social: "#7c8f2a",
 };
 
 export const categoryLabel = (id: Category) =>
