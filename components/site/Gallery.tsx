@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -11,6 +11,7 @@ import {
 import type { ComponentMeta } from "@/lib/types";
 import { PREVIEWS } from "@/lib/generated/previews";
 import { CopyButton } from "./CopyButton";
+import { FitStage } from "./FitStage";
 
 type Filter = "all" | Category;
 
@@ -178,41 +179,6 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
         )}
       </div>
     </>
-  );
-}
-
-/**
- * Scales a preview down (never up) so more of it fits the card stage. Taller
- * components still crop at the bottom, but the top — where the title and the
- * focal number live — is always visible.
- */
-function FitStage({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const stage = el?.parentElement;
-    if (!el || !stage) return;
-    const measure = () => {
-      const cs = getComputedStyle(stage);
-      const availW = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const availH = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-      const w = el.offsetWidth || 1;
-      const h = el.offsetHeight || 1;
-      setScale(Math.min(1, availW / w, Math.max(0.86, availH / h)));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    ro.observe(stage);
-    return () => ro.disconnect();
-  }, []);
-
-  return (
-    <div ref={ref} className="fit" style={{ transform: scale < 1 ? `scale(${scale})` : undefined }}>
-      {children}
-    </div>
   );
 }
 

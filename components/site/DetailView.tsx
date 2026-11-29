@@ -5,6 +5,7 @@ import { PREVIEWS } from "@/lib/generated/previews";
 import { sourceUrl } from "@/lib/paths";
 import { CATEGORY_TONE, categoryLabel, type Category } from "@/lib/types";
 import { CopyButton, DownloadButton } from "./CopyButton";
+import { FitStage } from "./FitStage";
 
 type Mode = "preview" | "code";
 
@@ -84,7 +85,9 @@ export function DetailView({
         {mode === "preview" ? (
           <div className="live-stage" data-theme={theme}>
             {Preview ? (
-              <Preview theme={theme} />
+              <FitStage fitHeight={false}>
+                <Preview theme={theme} />
+              </FitStage>
             ) : (
               <span style={{ color: "var(--muted)", fontSize: 13 }}>
                 No preview wired up for this one yet.

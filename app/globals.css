@@ -469,7 +469,6 @@ button {
 }
 
 .fit {
-  transform-origin: top center;
   flex-shrink: 0;
 }
 
@@ -711,7 +710,7 @@ button {
   min-height: 440px;
   padding: 28px 16px;
   background: #e9eef0;
-  overflow-x: auto;
+  overflow: hidden;
 }
 
 .live-stage[data-theme="dark"] {
