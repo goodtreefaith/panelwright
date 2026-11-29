@@ -44,20 +44,10 @@ export default function ProfileCard({ theme = "light" }: { theme?: "light" | "da
       <div
         style={{
           height: 62,
-          background: `linear-gradient(115deg, ${t.accent}, hsl(268 60% 62%), hsl(190 60% 55%))`,
-          position: "relative",
+          background: t.panel,
+          borderBottom: `1px solid ${t.line}`,
         }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,255,255,.28) 1px, transparent 0)",
-            backgroundSize: "11px 11px",
-            opacity: 0.5,
-          }}
-        />
-      </div>
+      />
 
       <div style={{ padding: "0 15px 15px", marginTop: -22 }}>
         <div
@@ -86,10 +76,8 @@ export default function ProfileCard({ theme = "light" }: { theme?: "light" | "da
           <span
             style={{
               marginLeft: "auto",
-              fontSize: 8.5,
-              fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
+              fontSize: 10,
+              fontWeight: 550,
               color: t.accent,
               border: `1px solid ${t.accent}44`,
               background: `${t.accent}10`,
@@ -98,7 +86,7 @@ export default function ProfileCard({ theme = "light" }: { theme?: "light" | "da
               whiteSpace: "nowrap",
             }}
           >
-            admin
+            Admin
           </span>
         </div>
 
@@ -116,7 +104,7 @@ export default function ProfileCard({ theme = "light" }: { theme?: "light" | "da
               <div style={{ fontSize: 12.5, fontWeight: 600, fontVariantNumeric: "tabular-nums", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
                 {value}
               </div>
-              <div style={{ fontSize: 8.5, color: t.muted, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              <div style={{ fontSize: 10, color: t.muted }}>
                 {label}
               </div>
             </div>
@@ -135,12 +123,21 @@ export default function ProfileCard({ theme = "light" }: { theme?: "light" | "da
             color: following ? t.ink2 : t.bg,
             fontSize: 11.5,
             fontWeight: 550,
-            font: "inherit",
+            fontFamily: "inherit",
             cursor: "pointer",
             transition: "all 0.16s ease",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
           }}
         >
-          {following ? "Following ✓" : "Follow"}
+          {following && (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          )}
+          {following ? "Following" : "Follow"}
         </button>
       </div>
     </div>

@@ -140,9 +140,11 @@ export default function JsonViewer({ theme = "light" }: { theme?: "light" | "dar
                   <button
                     aria-label={l.kind === "open" ? `Collapse ${l.path}` : `Expand ${l.path}`}
                     onClick={() => setCollapsed((s) => ({ ...s, [l.path]: l.kind === "open" }))}
-                    style={{ border: "none", background: "transparent", color: t.muted, cursor: "pointer", padding: 0, width: 14, height: 18, fontSize: 8, lineHeight: 1 }}
+                    style={{ border: "none", background: "transparent", color: t.muted, cursor: "pointer", padding: 0, width: 14, height: 18, display: "grid", placeItems: "center" }}
                   >
-                    {l.kind === "open" ? "▼" : "▶"}
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: l.kind === "open" ? "rotate(90deg)" : "none", transition: "transform .12s" }}>
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
                   </button>
                 )}
               </span>

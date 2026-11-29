@@ -21,6 +21,14 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
+const Ico = ({ d, s = 12, w = 2 }: { d: string; s?: number; w?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
+    <path d={d} />
+  </svg>
+);
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+const XMARK = "M6 6l12 12M18 6L6 18";
+
 type Role = "Viewer" | "Commenter" | "Editor";
 type State = "pending" | "approved" | "denied";
 
@@ -55,7 +63,7 @@ export default function AccessRequest({ theme = "light" }: { theme?: "light" | "
             width: 36,
             height: 36,
             borderRadius: 999,
-            background: "hsl(284 46% 54%)",
+            background: "hsl(196 46% 42%)",
             color: "#fff",
             display: "grid",
             placeItems: "center",
@@ -150,8 +158,9 @@ export default function AccessRequest({ theme = "light" }: { theme?: "light" | "
             border: `1px solid ${state === "approved" ? `${t.ok}40` : t.line}`,
           }}
         >
-          <span style={{ fontSize: 11.5, fontWeight: 550, color: state === "approved" ? t.ok : t.ink2 }}>
-            {state === "approved" ? `✓ Access granted as ${role}` : "Request denied"}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 550, color: state === "approved" ? t.ok : t.ink2 }}>
+            <Ico d={state === "approved" ? CHECK : XMARK} />
+            {state === "approved" ? `Access granted as ${role}` : "Request denied"}
           </span>
           <button onClick={() => setState("pending")} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontFamily: MONO, fontSize: 10, cursor: "pointer" }}>
             undo

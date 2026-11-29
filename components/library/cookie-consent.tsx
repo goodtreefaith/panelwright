@@ -83,11 +83,15 @@ export default function CookieConsent({ theme = "light" }: { theme?: "light" | "
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
-        boxShadow: "0 16px 36px -24px rgba(0,0,0,.45)",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontSize: 17 }}>🍪</span>
+        <span style={{ color: t.ink2 }}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}>
+            <path d="M21 12.5A9 9 0 1 1 11.5 3a3 3 0 0 0 4 3.5 3 3 0 0 0 5.5 6z" />
+            <path d="M8.5 9.5h.01M8 15h.01M13 13.5h.01M15.5 17h.01" />
+          </svg>
+        </span>
         <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>We use cookies</div>
       </div>
       <div style={{ fontSize: 11, color: t.ink2, marginTop: 6, lineHeight: 1.55 }}>

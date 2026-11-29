@@ -67,13 +67,13 @@ export default function ReferralProgress({ theme = "light" }: { theme?: "light" 
     >
       <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
         <span style={{ fontSize: 30, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.03em" }}>{count}</span>
-        <span style={{ fontSize: 13, color: t.muted, fontFamily: MONO }}>of {GOAL} invites joined</span>
+        <span style={{ fontSize: 13, color: t.muted }}>of {GOAL} invites joined</span>
         <button
           aria-label="Simulate a new referral"
           onClick={() => setCount((c) => (c >= GOAL ? 0 : c + 1))}
-          style={{ marginLeft: "auto", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, borderRadius: 6, padding: "2px 7px", fontSize: 10, fontFamily: MONO, cursor: "pointer" }}
+          style={{ marginLeft: "auto", border: `1px solid ${t.line}`, background: "transparent", color: t.muted, borderRadius: 6, padding: "2px 7px", fontSize: 10.5, fontFamily: count >= GOAL ? "inherit" : MONO, cursor: "pointer" }}
         >
-          {count >= GOAL ? "reset" : "+1"}
+          {count >= GOAL ? "Reset" : "+1"}
         </button>
       </div>
       <div style={{ fontSize: 11, color: t.ink2, marginTop: 3 }}>
@@ -86,8 +86,12 @@ export default function ReferralProgress({ theme = "light" }: { theme?: "light" 
           const hit = count >= x.at;
           return (
             <div key={x.at} style={{ position: "absolute", left: `${(x.at / GOAL) * 100}%`, top: "50%", transform: "translate(-50%, -50%)" }}>
-              <div style={{ width: 16, height: 16, borderRadius: 999, background: hit ? t.accent : t.bg, border: `2px solid ${hit ? t.accent : t.line}`, display: "grid", placeItems: "center", color: "#fff", fontSize: 8, fontWeight: 700, boxSizing: "border-box", transition: "all .25s ease" }}>
-                {hit ? "✓" : ""}
+              <div style={{ width: 16, height: 16, borderRadius: 999, background: hit ? t.accent : t.bg, border: `2px solid ${hit ? t.accent : t.line}`, display: "grid", placeItems: "center", color: t.bg, boxSizing: "border-box", transition: "all .25s ease" }}>
+                {hit && (
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                )}
               </div>
             </div>
           );
@@ -120,7 +124,7 @@ export default function ReferralProgress({ theme = "light" }: { theme?: "light" 
         <button
           onClick={copy}
           aria-label="Copy referral link"
-          style={{ height: 32, padding: "0 13px", border: 0, borderRadius: 8, background: copied ? t.ok : t.ink, color: copied ? "#fff" : t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer", transition: "background .15s", minWidth: 62 }}
+          style={{ height: 32, padding: "0 13px", border: 0, borderRadius: 8, background: copied ? t.ok : t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer", transition: "background .15s", minWidth: 62 }}
         >
           {copied ? "Copied" : "Copy"}
         </button>

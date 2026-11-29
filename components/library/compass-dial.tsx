@@ -102,10 +102,10 @@ export default function CompassDial({ theme = "light" }: { theme?: "light" | "da
             return (
               <line
                 key={i}
-                x1={c + Math.cos(a) * r1}
-                y1={c + Math.sin(a) * r1}
-                x2={c + Math.cos(a) * r2}
-                y2={c + Math.sin(a) * r2}
+                x1={(c + Math.cos(a) * r1).toFixed(2)}
+                y1={(c + Math.sin(a) * r1).toFixed(2)}
+                x2={(c + Math.cos(a) * r2).toFixed(2)}
+                y2={(c + Math.sin(a) * r2).toFixed(2)}
                 stroke={major ? t.ink : mid ? t.muted : t.line}
                 strokeWidth={major ? 1.6 : 1}
               />
@@ -120,7 +120,7 @@ export default function CompassDial({ theme = "light" }: { theme?: "light" | "da
             const a = ((p.a - 90) * Math.PI) / 180;
             const r = c - 38;
             return (
-              <text key={p.l} x={c + Math.cos(a) * r} y={c + Math.sin(a) * r + 4} textAnchor="middle" fontSize="12" fontWeight="600" fill={p.col} fontFamily={MONO}>
+              <text key={p.l} x={(c + Math.cos(a) * r).toFixed(2)} y={(c + Math.sin(a) * r + 4).toFixed(2)} textAnchor="middle" fontSize="12" fontWeight="600" fill={p.col} fontFamily={MONO}>
                 {p.l}
               </text>
             );
@@ -159,7 +159,7 @@ export default function CompassDial({ theme = "light" }: { theme?: "light" | "da
               cursor: "pointer",
               border: `1px solid ${heading === d ? t.accent : t.line}`,
               background: heading === d ? t.accent : "transparent",
-              color: heading === d ? "#fff" : t.muted,
+              color: heading === d ? t.bg : t.muted,
             }}
           >
             {["N", "E", "S", "W"][i]} {bearing(d)}

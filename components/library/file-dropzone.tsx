@@ -104,11 +104,10 @@ export default function FileDropzone({ theme = "light" }: { theme?: "light" | "d
             margin: "0 auto",
             borderRadius: 999,
             background: over ? t.accent : t.panel,
-            color: over ? "#fff" : t.accent,
+            color: over ? t.bg : t.accent,
             display: "grid",
             placeItems: "center",
-            transform: over ? "translateY(-3px)" : "none",
-            transition: "all 0.15s ease",
+            transition: "background 0.15s ease, color 0.15s ease",
           }}
         >
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -177,9 +176,11 @@ export default function FileDropzone({ theme = "light" }: { theme?: "light" | "d
               <button
                 aria-label={`Remove ${f.name}`}
                 onClick={() => setFiles((p) => p.filter((x) => x.id !== f.id))}
-                style={{ border: "none", background: "transparent", color: t.muted, cursor: "pointer", fontSize: 15, lineHeight: 1, padding: 4 }}
+                style={{ border: "none", background: "transparent", color: t.muted, cursor: "pointer", lineHeight: 0, padding: 4, borderRadius: 6 }}
               >
-                ×
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <path d="M4 4 L12 12 M12 4 L4 12" />
+                </svg>
               </button>
             </div>
           ))}

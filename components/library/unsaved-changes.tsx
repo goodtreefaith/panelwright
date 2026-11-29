@@ -63,7 +63,7 @@ export default function UnsavedChanges({ theme = "light" }: { theme?: "light" | 
 
       {outcome === "open" ? (
         <>
-          <div style={{ position: "absolute", inset: 0, background: theme === "dark" ? "rgba(0,0,0,.55)" : "rgba(20,19,18,.28)", animation: "ucfade .2s ease" }} />
+          <div style={{ position: "absolute", inset: 0, background: theme === "dark" ? "rgba(0,0,0,.55)" : "rgba(13,20,23,.28)", animation: "ucfade .2s ease" }} />
           <div
             role="alertdialog"
             aria-label="Unsaved changes"
@@ -82,7 +82,11 @@ export default function UnsavedChanges({ theme = "light" }: { theme?: "light" | 
             }}
           >
             <div style={{ display: "flex", gap: 10 }}>
-              <span style={{ width: 28, height: 28, borderRadius: 8, background: `${t.warn}1c`, color: t.warn, display: "grid", placeItems: "center", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>!</span>
+              <span style={{ width: 28, height: 28, borderRadius: 8, background: `${t.warn}1c`, color: t.warn, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 6v8M12 18h.01" />
+                </svg>
+              </span>
               <div>
                 <div style={{ fontSize: 12.5, fontWeight: 600 }}>You have unsaved changes</div>
                 <div style={{ fontSize: 10.5, color: t.muted, marginTop: 2, lineHeight: 1.45 }}>

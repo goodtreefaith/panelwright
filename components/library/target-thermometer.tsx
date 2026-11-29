@@ -28,7 +28,7 @@ export default function TargetThermometer({
   const t = THEME[theme];
   const pct = Math.min(100, (value / target) * 100);
   const onTrack = pct >= 70;
-  const color = pct >= 100 ? t.ok : onTrack ? t.warn : t.bad;
+  const color = onTrack ? t.ok : t.bad;
 
   const h = 168;
   const w = 26;
@@ -88,7 +88,7 @@ export default function TargetThermometer({
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
           Quarterly target
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 5, marginTop: 3 }}>

@@ -72,13 +72,18 @@ export default function BurndownChart({ theme = "light" }: { theme?: "light" | "
         <span
           style={{
             marginLeft: "auto",
+            display: "inline-flex",
+            alignItems: "center",
             fontSize: 10.5,
             fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             color: ahead ? t.ok : t.bad,
             fontVariantNumeric: "tabular-nums",
           }}
         >
-          {ahead ? "▼" : "▲"} {Math.abs(diff).toFixed(1)} {ahead ? "ahead" : "behind"}
+          <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" style={{ marginRight: 4 }}>
+            <path d={!ahead ? "M4 1 L7.5 7 H0.5 Z" : "M4 7 L7.5 1 H0.5 Z"} fill="currentColor" />
+          </svg>
+          {Math.abs(diff).toFixed(1)} {ahead ? "ahead" : "behind"}
         </span>
       </div>
 

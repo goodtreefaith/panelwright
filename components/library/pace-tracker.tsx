@@ -69,7 +69,7 @@ export default function PaceTracker({ theme = "light" }: { theme?: "light" | "da
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             New MRR pace · day {day}/{DAYS}
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
@@ -111,18 +111,12 @@ export default function PaceTracker({ theme = "light" }: { theme?: "light" | "da
       </div>
 
       <svg width="100%" viewBox={`0 0 ${w} ${h}`} style={{ display: "block", marginTop: 12 }}>
-        <defs>
-          <linearGradient id="ptfill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.24" />
-            <stop offset="100%" stopColor={color} stopOpacity="0" />
-          </linearGradient>
-        </defs>
         <line x1={0} y1={Y(target)} x2={w} y2={Y(target)} stroke={t.muted} strokeDasharray="3 3" strokeWidth={1} opacity={0.7} />
-        <text x={w} y={Y(target) - 4} textAnchor="end" fontSize={8.5} fontFamily={MONO} fill={t.muted}>
+        <text x={0} y={Y(target) < 14 ? Y(target) + 11 : Y(target) - 4} textAnchor="start" fontSize={8.5} fontFamily={MONO} fill={t.muted}>
           target ${target}k
         </text>
         <line x1={0} y1={Y(0)} x2={w} y2={Y(target)} stroke={t.ink2} strokeWidth={1} strokeDasharray="1 3" opacity={0.6} />
-        <polygon points={area} fill="url(#ptfill)" />
+        <polygon points={area} fill={color} fillOpacity={0.1} />
         <polyline points={actual} fill="none" stroke={color} strokeWidth={1.8} strokeLinejoin="round" strokeLinecap="round" />
         <line x1={X(day)} y1={Y(current)} x2={X(DAYS)} y2={Y(projected)} stroke={color} strokeWidth={1.4} strokeDasharray="3 3" opacity={0.8} />
         <circle cx={X(day)} cy={Y(current)} r={3.2} fill={color} stroke={t.bg} strokeWidth={1.6} />
@@ -148,7 +142,7 @@ export default function PaceTracker({ theme = "light" }: { theme?: "light" | "da
 function Stat({ t, label, value, color }: { t: (typeof THEME)["light"]; label: string; value: string; color?: string }) {
   return (
     <div>
-      <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>{label}</div>
+      <div style={{ fontSize: 10.5, color: t.muted }}>{label}</div>
       <div style={{ fontSize: 15, fontWeight: 600, marginTop: 3, color: color ?? t.ink, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>
         {value}
       </div>

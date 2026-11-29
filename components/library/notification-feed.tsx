@@ -24,11 +24,11 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 type Item = { id: number; group: "Today" | "Yesterday"; who: string; hue: number; text: string; target: string; time: string; unread: boolean };
 
 const INITIAL: Item[] = [
-  { id: 1, group: "Today", who: "Mara Reyes", hue: 226, text: "mentioned you in", target: "Brand refresh", time: "9:42", unread: true },
+  { id: 1, group: "Today", who: "Mara Reyes", hue: 205, text: "mentioned you in", target: "Brand refresh", time: "9:42", unread: true },
   { id: 2, group: "Today", who: "Ken Okafor", hue: 152, text: "approved", target: "Pricing page v3", time: "8:15", unread: true },
   { id: 3, group: "Today", who: "Ada Lim", hue: 38, text: "assigned you", target: "Invoice export bug", time: "7:30", unread: false },
   { id: 4, group: "Yesterday", who: "Tomás Cruz", hue: 352, text: "commented on", target: "Q4 roadmap", time: "16:05", unread: false },
-  { id: 5, group: "Yesterday", who: "Priya Nair", hue: 268, text: "shared", target: "Onboarding survey", time: "11:20", unread: false },
+  { id: 5, group: "Yesterday", who: "Priya Nair", hue: 24, text: "shared", target: "Onboarding survey", time: "11:20", unread: false },
 ];
 
 const initials = (n: string) => n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
@@ -64,8 +64,8 @@ export default function NotificationFeed({ theme = "light" }: { theme?: "light" 
               fontFamily: MONO,
               fontVariantNumeric: "tabular-nums",
               background: t.accent,
-              color: "#fff",
-              borderRadius: 999,
+              color: t.bg,
+              borderRadius: 5,
               padding: "0 6px",
               lineHeight: "16px",
             }}

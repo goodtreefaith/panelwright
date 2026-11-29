@@ -68,7 +68,7 @@ export default function TrainingRun({ theme = "light" }: { theme?: "light" | "da
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ width: 7, height: 7, borderRadius: 999, background: t.ok, boxShadow: `0 0 0 3px ${t.ok}22`, animation: "tr 1.8s ease-in-out infinite" }} />
+        <span style={{ width: 7, height: 7, borderRadius: 999, background: t.ok, animation: "tr 1.8s ease-in-out infinite" }} />
         <span style={{ fontWeight: 600, fontSize: 13 }}>ft-llama-8b-support</span>
         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.ok }}>training</span>
       </div>

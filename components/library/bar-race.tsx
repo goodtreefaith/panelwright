@@ -82,7 +82,7 @@ export default function BarRace({ theme = "light" }: { theme?: "light" | "dark" 
             marginLeft: "auto",
             width: 28,
             height: 28,
-            borderRadius: 999,
+            borderRadius: 8,
             border: `1px solid ${t.line}`,
             background: t.panel,
             cursor: "pointer",
@@ -119,7 +119,7 @@ export default function BarRace({ theme = "light" }: { theme?: "light" | "dark" 
               cursor: "pointer",
               border: `1px solid ${round === i ? t.accent : t.line}`,
               background: round === i ? t.accent : "transparent",
-              color: round === i ? "#fff" : t.muted,
+              color: round === i ? t.bg : t.muted,
             }}
           >
             {r}
@@ -165,7 +165,16 @@ export default function BarRace({ theme = "light" }: { theme?: "light" | "dark" 
                   fontVariantNumeric: "tabular-nums",
                 }}
               >
-                {move > 0 ? `▲${move}` : move < 0 ? `▼${Math.abs(move)}` : "–"}
+                {move === 0 ? (
+                  "–"
+                ) : (
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                    <svg width="7" height="7" viewBox="0 0 8 8" aria-hidden="true">
+                      <path d={move > 0 ? "M4 1 L7.5 7 H0.5 Z" : "M4 7 L7.5 1 H0.5 Z"} fill="currentColor" />
+                    </svg>
+                    {Math.abs(move)}
+                  </span>
+                )}
               </span>
             </div>
           );

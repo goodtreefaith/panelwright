@@ -98,7 +98,7 @@ export default function ApiKeys({ theme = "light" }: { theme?: "light" | "dark" 
                       setRevoked((r) => ({ ...r, [k.id]: true }));
                       setConfirm(null);
                     }}
-                    style={{ border: "none", background: t.bad, color: "#ffffff", borderRadius: 5, fontSize: 10, padding: "3px 8px", cursor: "pointer", fontFamily: SANS }}
+                    style={{ border: "none", background: t.bad, color: t.bg, borderRadius: 5, fontSize: 10, padding: "3px 8px", cursor: "pointer", fontFamily: SANS }}
                   >
                     Confirm
                   </button>
@@ -143,7 +143,7 @@ export default function ApiKeys({ theme = "light" }: { theme?: "light" | "dark" 
                     color: scopeColor(s),
                     border: `1px solid ${t.line}`,
                     background: t.panel,
-                    borderRadius: 999,
+                    borderRadius: 4,
                     padding: "1px 7px",
                   }}
                 >

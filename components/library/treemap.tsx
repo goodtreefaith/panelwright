@@ -27,9 +27,9 @@ const ITEMS: Item[] = [
   { label: "Compute", value: 48200, color: "#0a6c86" },
   { label: "Storage", value: 27400, color: "#3f9aa8" },
   { label: "Bandwidth", value: 19800, color: "#c2611f" },
-  { label: "Databases", value: 16300, color: "#1b7f4c" },
-  { label: "Monitoring", value: 8900, color: "#9a6200" },
-  { label: "Support", value: 6400, color: "#b8322a" },
+  { label: "Databases", value: 16300, color: "#7c8f2a" },
+  { label: "Monitoring", value: 8900, color: "#8a5a44" },
+  { label: "Support", value: 6400, color: "#c24d6e" },
   { label: "Other", value: 3100, color: "#6f7c82" },
 ];
 

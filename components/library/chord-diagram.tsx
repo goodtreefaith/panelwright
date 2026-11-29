@@ -19,7 +19,7 @@ const THEME = {
 };
 
 const NAMES: string[] = ["Design", "Eng", "Product", "Sales", "Support"];
-const COLORS: string[] = ["#0a6c86", "#1b7f4c", "#9a6200", "#b8322a", "#c2611f"];
+const COLORS: string[] = ["#0a6c86", "#7c8f2a", "#3f9aa8", "#c24d6e", "#c2611f"];
 // Symmetric matrix: hand-offs per month between teams.
 const M: number[][] = [
   [0, 18, 24, 4, 6],
@@ -122,9 +122,7 @@ export default function ChordDiagram({ theme = "light" }: { theme?: "light" | "d
       </svg>
 
       <div style={{ display: "grid", gap: 5, flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', marginBottom: 2 }}>
-          Hand-offs / mo
-        </div>
+        <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 2 }}>Hand-offs per month</div>
         {NAMES.map((n, i) => (
           <div
             key={n}

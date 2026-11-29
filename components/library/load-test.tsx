@@ -81,7 +81,6 @@ export default function LoadTest({ theme = "light" }: { theme?: "light" | "dark"
             height: 7,
             borderRadius: 999,
             background: running ? t.accent : t.muted,
-            boxShadow: running ? `0 0 0 3px ${t.accent}22` : "none",
             animation: running ? "lt 1.6s ease-in-out infinite" : "none",
           }}
         />

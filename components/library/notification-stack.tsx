@@ -27,9 +27,9 @@ const INITIAL: Toast[] = [
 ];
 
 const KIND = (t: (typeof THEME)["light"]) => ({
-  ok: { c: t.ok, icon: "✓" },
-  warn: { c: t.warn, icon: "!" },
-  info: { c: t.accent, icon: "i" },
+  ok: { c: t.ok, icon: "M6 12.5l4 4L18 8.5" },
+  warn: { c: t.warn, icon: "M12 6.5v7M12 17.5h.01" },
+  info: { c: t.accent, icon: "M12 11v6.5M12 6.5h.01" },
 });
 
 export default function NotificationStack({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -51,7 +51,7 @@ export default function NotificationStack({ theme = "light" }: { theme?: "light"
           k === "ok"
             ? "$240.00 from Acme Co. just landed."
             : k === "info"
-              ? "Faith replied on “Q4 pricing plan”."
+              ? "Dana replied on “Q4 pricing plan”."
               : "You've used 92% of this month's API quota.",
       },
       ...p,
@@ -99,7 +99,7 @@ export default function NotificationStack({ theme = "light" }: { theme?: "light"
 
   return (
     <div style={{ width: 340, fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif', boxSizing: "border-box" }}>
-      <div style={{ position: "relative", height: 178, marginTop: 6 }}>
+      <div style={{ position: "relative", height: 96 }}>
         {items.slice(0, 3).map((item, i) => {
           const k = kinds[item.kind];
           return (
@@ -109,7 +109,7 @@ export default function NotificationStack({ theme = "light" }: { theme?: "light"
                 position: "absolute",
                 left: i * 7,
                 right: i * 7,
-                bottom: i * -9,
+                bottom: (2 - i) * 9,
                 zIndex: 10 - i,
                 background: t.bg,
                 border: `1px solid ${t.line}`,
@@ -133,13 +133,13 @@ export default function NotificationStack({ theme = "light" }: { theme?: "light"
                   color: k.c,
                   display: "grid",
                   placeItems: "center",
-                  fontSize: 11,
-                  fontWeight: 700,
                   flexShrink: 0,
                   marginTop: 1,
                 }}
               >
-                {k.icon}
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={k.icon} />
+                </svg>
               </span>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: 11.5, fontWeight: 580, color: t.ink }}>{item.title}</div>
@@ -157,13 +157,15 @@ export default function NotificationStack({ theme = "light" }: { theme?: "light"
                   background: "transparent",
                   color: t.muted,
                   cursor: "pointer",
-                  fontSize: 13,
-                  lineHeight: 1,
                   padding: 2,
                   alignSelf: "flex-start",
+                  display: "grid",
+                  placeItems: "center",
                 }}
               >
-                ×
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
               </button>
             </div>
           );

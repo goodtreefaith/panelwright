@@ -79,7 +79,7 @@ export default function ConnectionStatus({ theme = "light" }: { theme?: "light" 
             background: `${c}14`,
             border: `1px solid ${c}40`,
             color: c,
-            borderRadius: 999,
+            borderRadius: 6,
             padding: "4px 11px 4px 9px",
             fontSize: 11.5,
             fontWeight: 600,
@@ -95,7 +95,7 @@ export default function ConnectionStatus({ theme = "light" }: { theme?: "light" 
           )}
           {label}
         </span>
-        <span style={{ marginLeft: "auto", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>workspace</span>
+        <span style={{ marginLeft: "auto", fontSize: 11, color: t.muted }}>Workspace</span>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 14 }}>

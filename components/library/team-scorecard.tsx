@@ -25,11 +25,11 @@ type Member = { name: string; hue: number; calls: number; demos: number; closed:
 type SortKey = "revenue" | "closed" | "demos" | "calls";
 
 const MEMBERS: Member[] = [
-  { name: "Elena Vasquez", hue: 328, calls: 142, demos: 31, closed: 11, revenue: 48200 },
+  { name: "Elena Vasquez", hue: 340, calls: 142, demos: 31, closed: 11, revenue: 48200 },
   { name: "Dev Patel", hue: 212, calls: 168, demos: 27, closed: 9, revenue: 39500 },
   { name: "Hannah Brooks", hue: 36, calls: 121, demos: 24, closed: 8, revenue: 33900 },
   { name: "Tomás Rivera", hue: 150, calls: 133, demos: 19, closed: 5, revenue: 21400 },
-  { name: "Aisha Khan", hue: 268, calls: 97, demos: 16, closed: 4, revenue: 17100 },
+  { name: "Aisha Khan", hue: 14, calls: 97, demos: 16, closed: 4, revenue: 17100 },
 ];
 
 const COLS: { key: SortKey; label: string }[] = [
@@ -67,8 +67,8 @@ export default function TeamScorecard({ theme = "light" }: { theme?: "light" | "
       }}
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Sales team · Nov</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted }}>sorted by {sort}</span>
+        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Sales team, November</div>
+        <span style={{ marginLeft: "auto", fontSize: 10.5, color: t.muted }}>Sorted by {COLS.find((c) => c.key === sort)?.label.toLowerCase()}</span>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: grid, columnGap: 6, alignItems: "center", marginTop: 12, paddingBottom: 6, borderBottom: `1px solid ${t.line}` }}>
@@ -79,10 +79,14 @@ export default function TeamScorecard({ theme = "light" }: { theme?: "light" | "
             key={c.key}
             aria-label={`Sort by ${c.label}`}
             onClick={() => setSort(c.key)}
-            style={{ border: 0, background: "transparent", padding: 0, textAlign: "right", cursor: "pointer", fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase", fontFamily: MONO, color: sort === c.key ? t.ink : t.muted, fontWeight: sort === c.key ? 700 : 400 }}
+            style={{ border: 0, background: "transparent", padding: 0, textAlign: "right", cursor: "pointer", fontSize: 9, letterSpacing: "0.08em", textTransform: "uppercase", fontFamily: MONO, color: sort === c.key ? t.ink : t.muted, fontWeight: sort === c.key ? 700 : 400, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 2 }}
           >
             {c.label}
-            {sort === c.key ? "↓" : ""}
+            {sort === c.key && (
+              <svg width="7" height="7" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+                <path d="M5 9L1 2h8z" />
+              </svg>
+            )}
           </button>
         ))}
       </div>
@@ -122,7 +126,7 @@ export default function TeamScorecard({ theme = "light" }: { theme?: "light" | "
         <span style={{ textAlign: "right" }}>{total.calls}</span>
         <span style={{ textAlign: "right" }}>{total.demos}</span>
         <span style={{ textAlign: "right" }}>{total.closed}</span>
-        <span style={{ textAlign: "right", color: t.ok }}>{money(total.revenue)}</span>
+        <span style={{ textAlign: "right" }}>{money(total.revenue)}</span>
       </div>
     </div>
   );

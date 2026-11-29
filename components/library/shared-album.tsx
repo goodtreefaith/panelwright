@@ -26,15 +26,15 @@ type Tile = { id: number; hue: number; hue2: number; by: string; span: 1 | 2 };
 const TILES: Tile[] = [
   { id: 1, hue: 204, hue2: 28, by: "Anya", span: 2 },
   { id: 2, hue: 150, hue2: 190, by: "Ravi", span: 1 },
-  { id: 3, hue: 336, hue2: 20, by: "Anya", span: 1 },
+  { id: 3, hue: 350, hue2: 20, by: "Anya", span: 1 },
   { id: 4, hue: 36, hue2: 12, by: "Sam", span: 1 },
-  { id: 5, hue: 262, hue2: 214, by: "Ravi", span: 1 },
+  { id: 5, hue: 14, hue2: 214, by: "Ravi", span: 1 },
   { id: 6, hue: 188, hue2: 140, by: "Sam", span: 1 },
-  { id: 7, hue: 14, hue2: 330, by: "Anya", span: 2 },
+  { id: 7, hue: 14, hue2: 20, by: "Anya", span: 2 },
 ];
 
 const PEOPLE: { name: string; hue: number; count: number }[] = [
-  { name: "Anya", hue: 328, count: 74 },
+  { name: "Anya", hue: 340, count: 74 },
   { name: "Ravi", hue: 212, count: 51 },
   { name: "Sam", hue: 36, count: 19 },
 ];
@@ -63,11 +63,11 @@ export default function SharedAlbum({ theme = "light" }: { theme?: "light" | "da
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Lisbon, October</div>
-          <div style={{ fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums", marginTop: 1 }}>{total} photos · Oct 11–18</div>
+          <div style={{ fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums", marginTop: 1 }}>{total} photos, Oct 11–18</div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex" }}>
           {PEOPLE.map((p, i) => (
-            <span key={p.name} title={`${p.name} · ${p.count}`} style={{ width: 22, height: 22, borderRadius: 999, background: `hsl(${p.hue} 48% 52%)`, color: "#fff", fontSize: 9, fontWeight: 700, display: "grid", placeItems: "center", border: `2px solid ${t.bg}`, marginLeft: i ? -7 : 0, boxSizing: "content-box" }}>
+            <span key={p.name} title={`${p.name}: ${p.count} photos`} style={{ width: 22, height: 22, borderRadius: 999, background: `hsl(${p.hue} 48% 52%)`, color: "#fff", fontSize: 9, fontWeight: 700, display: "grid", placeItems: "center", border: `2px solid ${t.bg}`, marginLeft: i ? -7 : 0, boxSizing: "content-box" }}>
               {p.name[0]}
             </span>
           ))}
@@ -80,9 +80,9 @@ export default function SharedAlbum({ theme = "light" }: { theme?: "light" | "da
             key={n ?? "all"}
             aria-label={n ? `Show photos by ${n}` : "Show all photos"}
             onClick={() => setFilter(n)}
-            style={{ border: `1px solid ${filter === n ? t.ink : t.line}`, background: filter === n ? t.ink : "transparent", color: filter === n ? t.bg : t.muted, borderRadius: 999, padding: "2px 9px", fontSize: 10, fontFamily: MONO, cursor: "pointer" }}
+            style={{ border: `1px solid ${filter === n ? t.ink : t.line}`, background: filter === n ? t.ink : "transparent", color: filter === n ? t.bg : t.muted, borderRadius: 6, padding: "2px 9px", fontSize: 10.5, fontFamily: "inherit", cursor: "pointer" }}
           >
-            {n ?? "all"}
+            {n ?? "All"}
           </button>
         ))}
       </div>
@@ -118,7 +118,7 @@ export default function SharedAlbum({ theme = "light" }: { theme?: "light" | "da
       <div style={{ marginTop: 10, fontSize: 10.5, color: t.ink2, minHeight: 15 }}>
         {open !== null ? (
           <>
-            Photo {open} · added by <b style={{ color: t.ink }}>{TILES.find((x) => x.id === open)?.by}</b>
+            Photo {open}, added by <b style={{ color: t.ink }}>{TILES.find((x) => x.id === open)?.by}</b>
           </>
         ) : (
           <span style={{ color: t.muted }}>Tap a photo to see who added it.</span>

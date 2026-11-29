@@ -127,7 +127,7 @@ export default function ExportJob({ theme = "light" }: { theme?: "light" | "dark
           borderRadius: 8,
           border: done ? 0 : `1px solid ${t.ink}`,
           background: done ? t.ok : running ? "transparent" : t.ink,
-          color: done ? "#fff" : running ? t.muted : t.bg,
+          color: done ? t.bg : running ? t.muted : t.bg,
           fontSize: 11.5,
           fontWeight: 550,
           fontFamily: "inherit",

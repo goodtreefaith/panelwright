@@ -24,9 +24,9 @@ type Ev = { name: string; rate: number; total: number; color: string };
 
 const INITIAL: Ev[] = [
   { name: "page_view", rate: 142, total: 918204, color: "#0a6c86" },
-  { name: "click", rate: 88, total: 604117, color: "#1b7f4c" },
-  { name: "api_request", rate: 61, total: 411882, color: "#9a6200" },
-  { name: "signup_completed", rate: 3, total: 2140, color: "#0a6c86" },
+  { name: "click", rate: 88, total: 604117, color: "#7c8f2a" },
+  { name: "api_request", rate: 61, total: 411882, color: "#c2611f" },
+  { name: "signup_completed", rate: 3, total: 2140, color: "#6f7c82" },
   { name: "error_thrown", rate: 1, total: 842, color: "#b8322a" },
 ];
 
@@ -73,7 +73,6 @@ export default function EventCounters({ theme = "light" }: { theme?: "light" | "
             height: 7,
             borderRadius: 999,
             background: paused ? t.muted : t.ok,
-            boxShadow: paused ? "none" : `0 0 0 3px ${t.ok}22`,
             animation: paused ? "none" : "ecpulse 1.4s ease-in-out infinite",
           }}
         />
@@ -89,11 +88,16 @@ export default function EventCounters({ theme = "light" }: { theme?: "light" | "
             borderRadius: 6,
             padding: "2px 8px",
             fontSize: 10,
-            fontFamily: MONO,
             cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
           }}
         >
-          {paused ? "▶ resume" : "❚❚ pause"}
+          <svg width={9} height={9} viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            {paused ? <path d="M3 1.8v6.4L8.2 5z" /> : <path d="M3.2 1.8v6.4M6.8 1.8v6.4" />}
+          </svg>
+          {paused ? "Resume" : "Pause"}
         </button>
       </div>
 

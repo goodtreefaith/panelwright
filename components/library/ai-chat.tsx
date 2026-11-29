@@ -68,7 +68,7 @@ export default function AiChat({ theme = "light" }: { theme?: "light" | "dark" }
           borderBottom: `1px solid ${t.line}`,
         }}
       >
-        <span style={{ width: 7, height: 7, borderRadius: 999, background: t.ok, boxShadow: `0 0 0 3px ${t.ok}22` }} />
+        <span style={{ width: 7, height: 7, borderRadius: 999, background: t.ok }} />
         <span style={{ fontWeight: 600, fontSize: 13 }}>Assistant</span>
         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted }}>sonnet-4.5</span>
       </div>

@@ -63,7 +63,15 @@ export default function SeatPicker({ theme = "light" }: { theme?: "light" | "dar
           transition: "background 0.12s ease, transform 0.12s ease",
         }}
       >
-        {isTaken ? "" : isPicked ? "✓" : id.slice(1)}
+        {isTaken ? (
+          ""
+        ) : isPicked ? (
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block", margin: "0 auto" }}>
+            <path d="M3 8.5 L6.5 12 L13 4.5" />
+          </svg>
+        ) : (
+          id.slice(1)
+        )}
       </button>
     );
   };

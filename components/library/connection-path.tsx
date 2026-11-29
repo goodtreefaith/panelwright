@@ -24,11 +24,11 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 type Node = { name: string; role: string; hue: number; degree: string };
 
 const ME: Node = { name: "You", role: "Product Manager", hue: 226, degree: "" };
-const THEM: Node = { name: "Dr. Amara Nwosu", role: "VP Research, Helix Labs", hue: 14, degree: "" };
+const THEM: Node = { name: "Dr. Amara Nwosu", role: "VP Research, Helix Labs", hue: 340, degree: "" };
 
 const PATHS: { via: Node[]; strength: number }[] = [
   { via: [{ name: "Tariq Hassan", role: "Ex-colleague at Stripe", hue: 168, degree: "1st" }, { name: "Mei Lin", role: "Advisor, Helix Labs", hue: 36, degree: "2nd" }], strength: 82 },
-  { via: [{ name: "Oscar Reyes", role: "Co-founder, Loop", hue: 268, degree: "1st" }], strength: 54 },
+  { via: [{ name: "Oscar Reyes", role: "Co-founder, Loop", hue: 14, degree: "1st" }], strength: 54 },
 ];
 
 const initials = (n: string) => n.replace("Dr. ", "").split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
@@ -98,7 +98,7 @@ export default function ConnectionPath({ theme = "light" }: { theme?: "light" | 
 
       <div style={{ marginTop: 14, padding: "9px 10px", background: t.panel, border: `1px solid ${t.line}`, borderRadius: 9 }}>
         <div style={{ fontSize: 11, color: t.ink2, lineHeight: 1.5 }}>
-          <b style={{ color: t.ink }}>{path.via[0].name}</b> · {path.via[0].role}
+          <b style={{ color: t.ink }}>{path.via[0].name}</b>, {path.via[0].role}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 7 }}>
           <span style={{ fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Strength</span>
@@ -118,17 +118,22 @@ export default function ConnectionPath({ theme = "light" }: { theme?: "light" | 
               setPi(i);
               setAsked(false);
             }}
-            style={{ border: `1px solid ${pi === i ? t.ink : t.line}`, background: pi === i ? t.ink : "transparent", color: pi === i ? t.bg : t.muted, borderRadius: 6, padding: "4px 9px", fontSize: 10, fontFamily: MONO, cursor: "pointer" }}
+            style={{ border: `1px solid ${pi === i ? t.ink : t.line}`, background: pi === i ? t.ink : "transparent", color: pi === i ? t.bg : t.muted, borderRadius: 6, padding: "4px 9px", fontSize: 11, fontFamily: SANS, cursor: "pointer" }}
           >
-            path {i + 1}
+            Path {i + 1}
           </button>
         ))}
         <button
           onClick={() => setAsked((a) => !a)}
           aria-label={`Ask ${path.via[0].name} for an intro`}
-          style={{ marginLeft: "auto", height: 28, padding: "0 12px", border: 0, borderRadius: 7, background: asked ? t.ok : t.ink, color: asked ? "#fff" : t.bg, fontSize: 11, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
+          style={{ marginLeft: "auto", height: 28, padding: "0 12px", border: 0, borderRadius: 7, background: asked ? t.ok : t.ink, color: t.bg, fontSize: 11, fontWeight: 550, fontFamily: "inherit", cursor: "pointer", display: "flex", alignItems: "center", gap: 5 }}
         >
-          {asked ? "✓ Intro requested" : "Ask for intro"}
+          {asked && (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          )}
+          {asked ? "Intro requested" : "Ask for intro"}
         </button>
       </div>
     </div>

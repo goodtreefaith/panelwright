@@ -21,7 +21,7 @@ const PLAYERS = [
   { name: "Ken Okafor", pts: 9110, delta: 0, hue: 152 },
   { name: "Ada Lim", pts: 8760, delta: 1, hue: 38 },
   { name: "Tomás Cruz", pts: 7420, delta: -2, hue: 352 },
-  { name: "Priya Nair", pts: 6980, delta: 3, hue: 268 },
+  { name: "Priya Nair", pts: 6980, delta: 3, hue: 14 },
 ];
 
 const initials = (n: string) =>
@@ -47,8 +47,8 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Top contributors</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
-          this month
+        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, }}>
+          This month
         </span>
       </div>
 
@@ -71,7 +71,9 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
           return (
             <div key={p.name} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 92 }}>
               {isTop && (
-                <div style={{ fontSize: 13, marginBottom: 2 }}>👑</div>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={t.warn} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: 3 }} aria-label="First place">
+                  <path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8z" />
+                </svg>
               )}
               <div
                 style={{
@@ -85,7 +87,6 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
                   fontSize: isTop ? 12 : 10,
                   fontWeight: 700,
                   border: `2px solid ${t.bg}`,
-                  boxShadow: `0 0 0 2px ${color}44`,
                 }}
               >
                 {initials(p.name)}
@@ -99,11 +100,10 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
                   height,
                   marginTop: 5,
                   borderRadius: "5px 5px 0 0",
-                  background: isTop
-                    ? `linear-gradient(180deg, ${color}, ${color}88)`
-                    : `linear-gradient(180deg, ${t.panel}, ${t.line})`,
-                  border: `1px solid ${isTop ? color : t.line}`,
-                  borderBottom: 0,
+                  background: isTop ? color : t.panel,
+                  borderTop: `1px solid ${isTop ? color : t.line}`,
+                  borderLeft: `1px solid ${isTop ? color : t.line}`,
+                  borderRight: `1px solid ${isTop ? color : t.line}`,
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
@@ -111,7 +111,6 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
                   paddingTop: 6,
                   boxSizing: "border-box",
                   transform: isTop ? "translateZ(14px)" : "none",
-                  boxShadow: isTop ? `0 8px 18px -10px ${color}` : "none",
                   position: "relative",
                 }}
               >
@@ -182,7 +181,16 @@ export default function Leaderboard3D({ theme = "light" }: { theme?: "light" | "
               {p.pts.toLocaleString()}
             </span>
             <span style={{ width: 24, textAlign: "right", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: p.delta > 0 ? t.ok : p.delta < 0 ? t.bad : t.muted }}>
-              {p.delta > 0 ? `▲${p.delta}` : p.delta < 0 ? `▼${Math.abs(p.delta)}` : "—"}
+              {p.delta === 0 ? (
+                "–"
+              ) : (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+                  <svg width="7" height="7" viewBox="0 0 10 10" fill="currentColor" aria-label={p.delta > 0 ? "up" : "down"}>
+                    <path d={p.delta > 0 ? "M5 1l4 7H1z" : "M5 9L1 2h8z"} />
+                  </svg>
+                  {Math.abs(p.delta)}
+                </span>
+              )}
             </span>
           </div>
         ))}

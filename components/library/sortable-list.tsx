@@ -105,8 +105,8 @@ export default function SortableList({ theme = "light" }: { theme?: "light" | "d
                 borderRadius: 10,
                 background: lifted ? t.bg : t.panel,
                 border: `1px solid ${lifted ? t.accent : t.line}`,
-                boxShadow: lifted ? "0 10px 24px rgba(0,0,0,.16), 0 2px 6px rgba(0,0,0,.1)" : "none",
-                transform: lifted ? "scale(1.02)" : "scale(1)",
+                boxShadow: dragging ? "0 8px 20px rgba(0,0,0,.14)" : "none",
+                transform: dragging ? "scale(1.02)" : "scale(1)",
                 zIndex: lifted ? 2 : 1,
                 transition: dragging ? "box-shadow 0.15s ease, transform 0.15s ease" : "top 0.18s ease, box-shadow 0.15s ease, transform 0.15s ease",
               }}

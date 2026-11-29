@@ -20,7 +20,7 @@ const MILESTONES = [
   { label: "First post", pts: 50, done: true, note: "Nov 2" },
   { label: "Refer a friend", pts: 150, done: true, note: "Nov 9" },
   { label: "5-day streak", pts: 300, done: true, note: "Nov 18" },
-  { label: "Publish a template", pts: 500, done: false, note: "next" },
+  { label: "Publish a template", pts: 500, done: false, note: "Up next" },
   { label: "1k followers", pts: 800, done: false, note: "" },
   { label: "Top contributor", pts: 1500, done: false, note: "" },
 ];
@@ -59,7 +59,7 @@ export default function PointsRail({ theme = "light" }: { theme?: "light" | "dar
             width: `${(earned / total) * 100}%`,
             height: "100%",
             borderRadius: 999,
-            background: `linear-gradient(90deg, ${t.accent}, ${t.ok})`,
+            background: t.accent,
           }}
         />
       </div>
@@ -117,7 +117,7 @@ export default function PointsRail({ theme = "light" }: { theme?: "light" | "dar
                   }}
                 >
                   {m.done && (
-                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
+                    <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke={t.bg} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
                       <path d="m20 6-11 11-5-5" />
                     </svg>
                   )}

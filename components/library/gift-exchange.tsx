@@ -19,16 +19,15 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Person = { name: string; hue: number };
 
 const PEOPLE: Person[] = [
-  { name: "Hana", hue: 328 },
+  { name: "Hana", hue: 340 },
   { name: "Idris", hue: 212 },
   { name: "Jules", hue: 150 },
   { name: "Kemi", hue: 36 },
-  { name: "Leo", hue: 268 },
+  { name: "Leo", hue: 14 },
 ];
 
 // Fixed derangements so nobody draws themselves.
@@ -71,8 +70,8 @@ export default function GiftExchange({ theme = "light" }: { theme?: "light" | "d
       }}
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Secret Santa 🎁</div>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>$25 limit · Dec 19</span>
+        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Secret Santa</div>
+        <span style={{ marginLeft: "auto", fontSize: 11, color: t.muted, fontVariantNumeric: "tabular-nums" }}>$25 limit, exchange Dec 19</span>
       </div>
 
       <div style={{ display: "flex", marginTop: 11 }}>
@@ -92,12 +91,14 @@ export default function GiftExchange({ theme = "light" }: { theme?: "light" | "d
             <div key={p.name} style={{ display: "flex", alignItems: "center", gap: 9, padding: "8px 10px", borderTop: i ? `1px solid ${t.line}` : 0, background: show ? `${t.accent}0c` : t.bg }}>
               {avatar(p, 24)}
               <span style={{ fontSize: 11.5, fontWeight: 550, width: 44 }}>{p.name}</span>
-              <span style={{ color: t.muted, fontSize: 11 }}>→</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={t.muted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
               {drawn ? (
                 <button
                   aria-label={show ? `Hide who ${p.name} drew` : `Reveal who ${p.name} drew`}
                   onClick={() => setPeek(show ? null : i)}
-                  style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, height: 24, padding: "0 9px", borderRadius: 999, border: `1px solid ${show ? `${t.accent}55` : t.line}`, background: show ? "transparent" : t.panel, color: show ? t.ink : t.muted, fontSize: 10.5, fontFamily: show ? "inherit" : MONO, cursor: "pointer", minWidth: 76, justifyContent: "center" }}
+                  style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 6, height: 24, padding: "0 9px", borderRadius: 6, border: `1px solid ${show ? `${t.accent}55` : t.line}`, background: show ? "transparent" : t.panel, color: show ? t.ink : t.muted, fontSize: 10.5, fontFamily: "inherit", cursor: "pointer", minWidth: 76, justifyContent: "center" }}
                 >
                   {show ? (
                     <>
@@ -105,11 +106,11 @@ export default function GiftExchange({ theme = "light" }: { theme?: "light" | "d
                       <b>{target.name}</b>
                     </>
                   ) : (
-                    "•••• reveal"
+                    "Reveal"
                   )}
                 </button>
               ) : (
-                <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: MONO, color: t.muted }}>not drawn</span>
+                <span style={{ marginLeft: "auto", fontSize: 10.5, color: t.muted }}>Not drawn yet</span>
               )}
             </div>
           );
@@ -123,8 +124,8 @@ export default function GiftExchange({ theme = "light" }: { theme?: "light" | "d
       >
         {drawn ? "Re-draw names" : "Draw names"}
       </button>
-      <div style={{ marginTop: 8, textAlign: "center", fontSize: 9.5, color: t.muted, fontFamily: MONO }}>
-        {drawn ? "tap a pill to peek — only you should look" : "nobody can draw themselves"}
+      <div style={{ marginTop: 8, textAlign: "center", fontSize: 10.5, color: t.muted }}>
+        {drawn ? "Tap Reveal to peek. Only you should look." : "Nobody can draw their own name."}
       </div>
     </div>
   );

@@ -37,7 +37,7 @@ export default function RadialBarChart({ theme = "light" }: { theme?: "light" | 
   const pt = (r: number, a: number) => `${(c + Math.cos(a) * r).toFixed(2)},${(c + Math.sin(a) * r).toFixed(2)}`;
   const total = RAIN.reduce((a, v) => a + v, 0);
   const peak = RAIN.indexOf(max);
-  const color = (v: number) => (v > 250 ? t.accent : v > 120 ? "#3f9aa8" : "#9aa3e6");
+  const color = (v: number) => (v > 250 ? t.accent : v > 120 ? "#3f9aa8" : "#9bbcc4");
 
   return (
     <div

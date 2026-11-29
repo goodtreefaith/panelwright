@@ -41,10 +41,6 @@ export default function PaymentSuccess({ theme = "light" }: { theme?: "light" | 
         overflow: "hidden",
       }}
     >
-      {/* perforation */}
-      <div style={{ position: "absolute", left: -6, top: 128, width: 12, height: 12, borderRadius: 999, background: t.panel, border: `1px solid ${t.line}` }} />
-      <div style={{ position: "absolute", right: -6, top: 128, width: 12, height: 12, borderRadius: 999, background: t.panel, border: `1px solid ${t.line}` }} />
-
       <div style={{ display: "grid", placeItems: "center", paddingTop: 2 }}>
         <div
           style={{
@@ -64,7 +60,7 @@ export default function PaymentSuccess({ theme = "light" }: { theme?: "light" | 
           </svg>
         </div>
         <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 9 }}>Payment successful</div>
-        <div style={{ fontSize: 10.5, color: t.muted, marginTop: 2 }}>Receipt sent to faith@acme.com</div>
+        <div style={{ fontSize: 10.5, color: t.muted, marginTop: 2 }}>Receipt sent to dana@acme.com</div>
       </div>
 
       <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px dashed ${t.line}`, display: "grid", gap: 6 }}>
@@ -92,12 +88,10 @@ export default function PaymentSuccess({ theme = "light" }: { theme?: "light" | 
         </span>
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 10, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.muted }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.muted }}>
         <span style={{ border: `1px solid ${t.line}`, borderRadius: 3, padding: "1px 4px" }}>visa ··4242</span>
-        <span>·</span>
         <span>inv_1Qx8fA2e</span>
-        <span>·</span>
-        <span>Nov 29, 2026</span>
+        <span style={{ marginLeft: "auto" }}>Nov 29, 2026</span>
       </div>
 
       <div style={{ display: "flex", gap: 6, marginTop: 13 }}>
@@ -111,7 +105,7 @@ export default function PaymentSuccess({ theme = "light" }: { theme?: "light" | 
             padding: "8px 0",
             fontSize: 11.5,
             fontWeight: 550,
-            font: "inherit",
+            fontFamily: "inherit",
             cursor: "pointer",
           }}
         >
@@ -125,7 +119,7 @@ export default function PaymentSuccess({ theme = "light" }: { theme?: "light" | 
             borderRadius: 7,
             padding: "8px 11px",
             fontSize: 11.5,
-            font: "inherit",
+            fontFamily: "inherit",
             cursor: "pointer",
           }}
         >

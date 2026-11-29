@@ -21,16 +21,28 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
-type Badge = { key: string; name: string; emoji: string; hue: number; earned: boolean; how: string; progress?: string };
+// Simple 24x24 stroke icons, drawn with currentColor.
+const ICONS: Record<string, string> = {
+  pen: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",
+  flame: "M12 3c1 3 4 5 4 9a4 4 0 01-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z",
+  hands: "M8 12l3 3 5-5M3 12l4-4 3 1 2-1 3 0 6 4-4 4M7 8l-4 4 5 5h3",
+  rocket: "M14 4c3 0 6 3 6 6l-7 7-6-6 7-7zM7 11l-3 1 2 2M13 17l-1 3-2-2M15 9h.01",
+  hundred: "M4 8v8M8 8h3v8H8zM14 8h4v8h-4z",
+  cap: "M2 9l10-5 10 5-10 5-10-5zM6 11v5c3 2 9 2 12 0v-5",
+  moon: "M20 14A8 8 0 1110 4a6 6 0 0010 10z",
+  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z",
+};
+
+type Badge = { key: string; name: string; icon: string; hue: number; earned: boolean; how: string; progress?: string };
 const BADGES: Badge[] = [
-  { key: "first", name: "First Post", emoji: "✍️", hue: 226, earned: true, how: "Published your first post" },
-  { key: "streak", name: "7-Day Streak", emoji: "🔥", hue: 28, earned: true, how: "Checked in 7 days in a row" },
-  { key: "helper", name: "Helper", emoji: "🤝", hue: 152, earned: true, how: "Answered 10 questions" },
-  { key: "rocket", name: "Shipper", emoji: "🚀", hue: 268, earned: true, how: "Deployed 5 projects" },
-  { key: "century", name: "Century", emoji: "💯", hue: 352, earned: false, how: "Reach 100 posts", progress: "64 / 100" },
-  { key: "mentor", name: "Mentor", emoji: "🎓", hue: 190, earned: false, how: "Mentor 3 teammates", progress: "1 / 3" },
-  { key: "owl", name: "Night Owl", emoji: "🦉", hue: 38, earned: false, how: "Ship after midnight", progress: "0 / 1" },
-  { key: "star", name: "All-Star", emoji: "⭐", hue: 48, earned: false, how: "Earn 10 badges", progress: "4 / 10" },
+  { key: "first", name: "First Post", icon: "pen", hue: 205, earned: true, how: "Published your first post" },
+  { key: "streak", name: "7-Day Streak", icon: "flame", hue: 22, earned: true, how: "Checked in 7 days in a row" },
+  { key: "helper", name: "Helper", icon: "hands", hue: 152, earned: true, how: "Answered 10 questions" },
+  { key: "rocket", name: "Shipper", icon: "rocket", hue: 190, earned: true, how: "Deployed 5 projects" },
+  { key: "century", name: "Century", icon: "hundred", hue: 352, earned: false, how: "Reach 100 posts", progress: "64 / 100" },
+  { key: "mentor", name: "Mentor", icon: "cap", hue: 200, earned: false, how: "Mentor 3 teammates", progress: "1 / 3" },
+  { key: "owl", name: "Night Owl", icon: "moon", hue: 38, earned: false, how: "Ship after midnight", progress: "0 / 1" },
+  { key: "star", name: "All-Star", icon: "star", hue: 48, earned: false, how: "Earn 10 badges", progress: "4 / 10" },
 ];
 
 export default function AchievementBadges({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -61,7 +73,7 @@ export default function AchievementBadges({ theme = "light" }: { theme?: "light"
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, marginTop: 14 }}>
         {BADGES.map((x) => {
-          const c = `hsl(${x.hue} 55% 55%)`;
+          const c = `hsl(${x.hue} 60% ${theme === "dark" ? 62 : 40}%)`;
           const on = sel === x.key;
           return (
             <button
@@ -78,14 +90,16 @@ export default function AchievementBadges({ theme = "light" }: { theme?: "light"
                   borderRadius: 14,
                   display: "grid",
                   placeItems: "center",
-                  fontSize: 22,
-                  background: x.earned ? `linear-gradient(145deg, ${c}, hsl(${x.hue + 35} 55% 44%))` : t.panel,
-                  border: `1px solid ${x.earned ? c : t.line}`,
-                  boxShadow: on ? `0 0 0 2px ${t.bg}, 0 0 0 4px ${x.earned ? c : t.muted}` : x.earned ? `0 6px 12px -8px ${c}` : "none",
+                  color: x.earned ? c : t.muted,
+                  background: x.earned ? `hsl(${x.hue} 60% 50% / 0.13)` : t.panel,
+                  border: `1px solid ${x.earned ? `hsl(${x.hue} 60% 50% / 0.35)` : t.line}`,
+                  boxShadow: on ? `0 0 0 2px ${t.bg}, 0 0 0 4px ${x.earned ? c : t.muted}` : "none",
                   transition: "box-shadow 0.15s",
                 }}
               >
-                <span style={{ filter: x.earned ? "none" : "grayscale(1)", opacity: x.earned ? 1 : 0.35 }}>{x.emoji}</span>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" style={{ opacity: x.earned ? 1 : 0.45 }} aria-hidden="true">
+                  <path d={ICONS[x.icon]} />
+                </svg>
                 {!x.earned && (
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={t.muted} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", right: 3, bottom: 3 }}>
                     <path d="M7 11V8a5 5 0 0110 0v3M5 11h14v9H5z" />
@@ -101,7 +115,7 @@ export default function AchievementBadges({ theme = "light" }: { theme?: "light"
       <div style={{ marginTop: 14, background: t.panel, border: `1px solid ${t.line}`, borderRadius: 10, padding: "9px 11px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ fontSize: 12, fontWeight: 600 }}>{b.name}</span>
-          <span style={{ fontSize: 9, fontFamily: MONO, letterSpacing: "0.1em", textTransform: "uppercase", color: b.earned ? t.ok : t.muted }}>{b.earned ? "earned" : "locked"}</span>
+          <span style={{ fontSize: 10.5, color: b.earned ? t.ok : t.muted }}>{b.earned ? "Earned" : "Locked"}</span>
           {b.progress && <span style={{ marginLeft: "auto", fontSize: 10.5, fontFamily: MONO, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>{b.progress}</span>}
         </div>
         <div style={{ fontSize: 10.5, color: t.muted, marginTop: 2 }}>{b.how}</div>

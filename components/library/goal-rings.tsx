@@ -18,15 +18,14 @@ const THEME = {
 
 const RINGS = [
   { label: "Revenue", pct: 82, color: "#0a6c86", value: "$41k / $50k" },
-  { label: "New users", pct: 64, color: "#1b7f4c", value: "1,280 / 2,000" },
-  { label: "Retention", pct: 91, color: "#9a6200", value: "91% / 90%" },
-  { label: "NPS", pct: 47, color: "#b8322a", value: "47 / 100" },
+  { label: "New users", pct: 64, color: "#7c8f2a", value: "1,280 / 2,000" },
+  { label: "Retention", pct: 91, color: "#c2611f", value: "91% / 90%" },
+  { label: "NPS", pct: 47, color: "#c24d6e", value: "47 / 100" },
 ];
 
 export default function GoalRings({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
   const ringSize = 44;
-  const offset = 9;
 
   return (
     <div
@@ -48,19 +47,18 @@ export default function GoalRings({ theme = "light" }: { theme?: "light" | "dark
         </span>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 }}>
-        {RINGS.map((r, i) => {
-          const size = ringSize + 22;
-          const stroke = 7;
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 8, marginTop: 14 }}>
+        {RINGS.map((r) => {
+          const size = ringSize + 8;
+          const stroke = 6;
           const rad = (size - stroke) / 2;
           const circ = 2 * Math.PI * rad;
           return (
             <div
               key={r.label}
               style={{
-                border: `1px solid ${t.line}`,
                 borderRadius: 10,
-                padding: "11px 10px",
+                padding: "10px",
                 background: t.panel,
                 display: "flex",
                 alignItems: "center",
@@ -81,8 +79,8 @@ export default function GoalRings({ theme = "light" }: { theme?: "light" | "dark
                   style={{ transition: "stroke-dasharray 0.7s cubic-bezier(.2,.9,.2,1)" }}
                 />
               </svg>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 10, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div style={{ fontSize: 10.5, color: t.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {r.label}
                 </div>
                 <div style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>

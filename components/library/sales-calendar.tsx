@@ -96,7 +96,7 @@ export default function SalesCalendar({ theme = "light" }: { theme?: "light" | "
                 opacity: future ? 0.5 : 1,
               }}
             >
-              <span style={{ position: "absolute", top: 3, left: 4, fontSize: 8.5, fontFamily: MONO, color: k > 0.55 ? "#ffffffcc" : t.muted }}>
+              <span style={{ position: "absolute", top: 3, left: 4, fontSize: 8.5, fontFamily: MONO, color: k > 0.55 ? t.bg : t.muted, opacity: k > 0.55 ? 0.8 : 1 }}>
                 {d}
               </span>
               <span
@@ -107,7 +107,7 @@ export default function SalesCalendar({ theme = "light" }: { theme?: "light" | "
                   fontSize: 10.5,
                   fontWeight: 600,
                   fontVariantNumeric: "tabular-nums",
-                  color: k > 0.55 ? "#fff" : v === 0 ? t.muted : t.ink2,
+                  color: k > 0.55 ? t.bg : v === 0 ? t.muted : t.ink2,
                 }}
               >
                 {v}

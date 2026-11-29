@@ -51,8 +51,11 @@ export default function PollCard({ theme = "light" }: { theme?: "light" | "dark"
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ width: 22, height: 22, borderRadius: 999, background: "hsl(226 52% 52%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 8.5, fontWeight: 700 }}>MR</span>
-        <span style={{ fontSize: 10.5, color: t.muted }}>Mara Reyes · poll</span>
-        <span style={{ marginLeft: "auto", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.ok }}>● 2d left</span>
+        <span style={{ fontSize: 10.5, color: t.muted }}>Poll by Mara Reyes</span>
+        <span style={{ marginLeft: "auto", fontSize: 10.5, color: t.ok, display: "flex", alignItems: "center", gap: 5 }}>
+          <span style={{ width: 6, height: 6, borderRadius: 999, background: t.ok }} />
+          Open for 2 more days
+        </span>
       </div>
 
       <div style={{ fontSize: 14.5, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 11, lineHeight: 1.3 }}>What should we build next quarter?</div>
@@ -106,9 +109,9 @@ export default function PollCard({ theme = "light" }: { theme?: "light" | "dark"
         })}
       </div>
 
-      <div style={{ display: "flex", marginTop: 11, fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+      <div style={{ display: "flex", marginTop: 11, fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
         <span>{total.toLocaleString()} votes</span>
-        <span style={{ marginLeft: "auto" }}>{voted === null ? "vote to see results" : "tap again to undo"}</span>
+        <span style={{ marginLeft: "auto" }}>{voted === null ? "Vote to see results" : "Tap your choice again to undo"}</span>
       </div>
     </div>
   );

@@ -150,9 +150,11 @@ export default function SearchSelect({ theme = "light" }: { theme?: "light" | "d
                 setPicked(null);
                 setOpen(true);
               }}
-              style={{ border: "none", background: t.panel, color: t.muted, width: 18, height: 18, borderRadius: 999, cursor: "pointer", fontSize: 11, lineHeight: 1, padding: 0 }}
+              style={{ border: "none", background: t.panel, color: t.muted, width: 18, height: 18, borderRadius: 4, cursor: "pointer", padding: 0, display: "grid", placeItems: "center" }}
             >
-              ×
+              <svg width="9" height="9" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 4 L12 12 M12 4 L4 12" />
+              </svg>
             </button>
           )}
           <span style={{ fontSize: 9.5, fontFamily: MONO, color: t.muted, border: `1px solid ${t.line}`, borderRadius: 4, padding: "1px 5px" }}>⌘K</span>

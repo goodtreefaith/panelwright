@@ -25,7 +25,7 @@ type Reader = { name: string; hue: number; at: string };
 type Msg = { id: number; mine: boolean; from: string; text: string; time: string; readers: Reader[] };
 
 const PEOPLE: Reader[] = [
-  { name: "Noor", hue: 328, at: "9:43 AM" },
+  { name: "Noor", hue: 340, at: "9:43 AM" },
   { name: "Felix", hue: 212, at: "9:44 AM" },
   { name: "Ayo", hue: 150, at: "9:47 AM" },
 ];
@@ -65,7 +65,7 @@ export default function ReadReceipts({ theme = "light" }: { theme?: "light" | "d
         <span style={{ width: 26, height: 26, borderRadius: 8, background: `${t.accent}1c`, color: t.accent, display: "grid", placeItems: "center", fontSize: 12 }}>#</span>
         <div>
           <div style={{ fontSize: 12, fontWeight: 600 }}>Friday dinner</div>
-          <div style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO }}>4 members</div>
+          <div style={{ fontSize: 10.5, color: t.muted }}>4 members</div>
         </div>
       </div>
 

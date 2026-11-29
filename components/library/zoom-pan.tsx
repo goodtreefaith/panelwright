@@ -154,7 +154,7 @@ export default function ZoomPan({ theme = "light" }: { theme?: "light" | "dark" 
             right: 8,
             bottom: 8,
             padding: "3px 8px",
-            borderRadius: 999,
+            borderRadius: 6,
             background: t.bg,
             border: `1px solid ${t.line}`,
             fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',

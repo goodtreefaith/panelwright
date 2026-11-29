@@ -38,7 +38,7 @@ export default function Ridgeline({ theme = "light" }: { theme?: "light" | "dark
   const peak = 44;
   const left = 62;
   const H = rowH * (RIDGES.length - 1) + peak + 22;
-  const iw = W - left - 4;
+  const iw = W - left - 12;
   const steps = 60;
 
   const density = (r: Ridge, xv: number) => r.amp * Math.exp(-0.5 * ((xv - r.mean) / (r.sd || 1)) ** 2);

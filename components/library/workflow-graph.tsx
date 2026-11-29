@@ -101,11 +101,9 @@ export default function WorkflowGraph({ theme = "light" }: { theme?: "light" | "
           position: "relative",
           marginTop: 12,
           height: 258,
-          background: t.panel,
+          background: `radial-gradient(${t.line} 1px, transparent 1px) 0 0 / 14px 14px, ${t.panel}`,
           border: `1px solid ${t.line}`,
           borderRadius: 10,
-          backgroundImage: `radial-gradient(${t.line} 1px, transparent 1px)`,
-          backgroundSize: "14px 14px",
         }}
       >
         <svg width="100%" height="100%" viewBox="0 0 308 258" style={{ position: "absolute", inset: 0 }}>
@@ -152,7 +150,6 @@ export default function WorkflowGraph({ theme = "light" }: { theme?: "light" | "
               cursor: "pointer",
               color: "inherit",
               fontFamily: SANS,
-              boxShadow: sel === n.id ? `0 0 0 3px ${t.accent}22` : "none",
               display: "flex",
               flexDirection: "column",
               justifyContent: "center",
@@ -171,7 +168,7 @@ export default function WorkflowGraph({ theme = "light" }: { theme?: "light" | "
       <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 8, fontFamily: MONO, fontSize: 10.5, color: t.muted }}>
         <span style={{ width: 6, height: 6, borderRadius: 999, background: dot(selected.status) }} />
         <span style={{ color: t.ink2 }}>{selected.sub}</span>
-        <span style={{ marginLeft: "auto", textTransform: "uppercase", letterSpacing: "0.08em", fontSize: 9.5, color: dot(selected.status) }}>
+        <span style={{ marginLeft: "auto", fontSize: 10, color: dot(selected.status) }}>
           {selected.status}
         </span>
       </div>

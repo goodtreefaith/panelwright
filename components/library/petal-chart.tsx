@@ -64,7 +64,6 @@ export default function PetalChart({ theme = "light" }: { theme?: "light" | "dar
           const a0 = i * step - Math.PI / 2 + gap;
           const a1 = (i + 1) * step - Math.PI / 2 - gap;
           const p = (rad: number, ang: number) => `${(cx + Math.cos(ang) * rad).toFixed(2)},${(cy + Math.sin(ang) * rad).toFixed(2)}`;
-          const d = `M ${p(inner, a0)} A ${inner} ${inner} 0 0 1 ${p(inner, a1)} L ${p(r, a1)} A ${r} ${r} 0 0 0 ${p(inner, a0)} Z`;
           // Use a rounded petal: arc out along outer radius then back.
           const petal = `M ${p(inner, a0)} L ${p(r, a0)} A ${r} ${r} 0 0 1 ${p(r, a1)} L ${p(inner, a1)} A ${inner} ${inner} 0 0 0 ${p(inner, a0)} Z`;
           return (

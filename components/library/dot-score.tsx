@@ -75,7 +75,7 @@ export default function DotScore({ theme = "light" }: { theme?: "light" | "dark"
             marginLeft: "auto",
             fontSize: 10.5,
             padding: "3px 9px",
-            borderRadius: 999,
+            borderRadius: 6,
             border: `1px solid ${t.line}`,
             background: t.panel,
             color: colorFor(avg),

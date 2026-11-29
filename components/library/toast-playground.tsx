@@ -25,10 +25,10 @@ type Kind = "success" | "info" | "warning" | "error";
 type Pos = "top" | "bottom";
 
 const COPY: Record<Kind, { title: string; body: string; icon: string }> = {
-  success: { title: "Invoice sent", body: "INV-2041 was emailed to billing@acme.co", icon: "✓" },
-  info: { title: "Sync scheduled", body: "Next import runs at 3:00 AM UTC", icon: "i" },
-  warning: { title: "Seat limit near", body: "9 of 10 seats are in use", icon: "!" },
-  error: { title: "Payment declined", body: "Card ending 4242 was rejected", icon: "×" },
+  success: { title: "Invoice sent", body: "INV-2041 was emailed to billing@acme.co", icon: "M5 12.5l4.5 4.5L19 7.5" },
+  info: { title: "Sync scheduled", body: "Next import runs at 3:00 AM UTC", icon: "M12 11v7M12 6.5h.01" },
+  warning: { title: "Seat limit near", body: "9 of 10 seats are in use", icon: "M12 6v8M12 18h.01" },
+  error: { title: "Payment declined", body: "Card ending 4242 was rejected", icon: "M6 6l12 12M18 6L6 18" },
 };
 
 export default function ToastPlayground({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -115,23 +115,26 @@ export default function ToastPlayground({ theme = "light" }: { theme?: "light" |
               gap: 9,
               alignItems: "flex-start",
               background: t.bg,
-              border: `1px solid ${t.line}`,
-              borderLeft: `3px solid ${lc}`,
+              border: `1px solid ${lc}55`,
               borderRadius: 9,
               padding: "9px 10px",
               boxShadow: "0 10px 24px -16px rgba(0,0,0,.45)",
               animation: `tp${pos} .3s cubic-bezier(.2,.9,.25,1)`,
             }}
           >
-            <span style={{ width: 19, height: 19, borderRadius: 6, background: `${lc}1c`, color: lc, display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
-              {live.icon}
+            <span style={{ width: 19, height: 19, borderRadius: 6, background: `${lc}1c`, color: lc, display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={live.icon} />
+              </svg>
             </span>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 11, fontWeight: 590 }}>{live.title}</div>
               <div style={{ fontSize: 10, color: t.muted, marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{live.body}</div>
             </div>
-            <button aria-label="Dismiss toast" onClick={() => setShown(null)} style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 13, lineHeight: 1 }}>
-              ×
+            <button aria-label="Dismiss toast" onClick={() => setShown(null)} style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 2, display: "grid", placeItems: "center" }}>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
           </div>
         )}

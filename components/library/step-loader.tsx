@@ -83,7 +83,7 @@ export default function StepLoader({ theme = "light" }: { theme?: "light" | "dar
                     flexShrink: 0,
                     background: state === "done" ? t.ok : "transparent",
                     border: state === "done" ? 0 : `1.5px solid ${state === "active" ? t.accent : t.line}`,
-                    color: "#fff",
+                    color: t.bg,
                     position: "relative",
                   }}
                 >
@@ -127,7 +127,7 @@ export default function StepLoader({ theme = "light" }: { theme?: "light" | "dar
 
       {done && (
         <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", borderRadius: 9, background: `${t.ok}12`, border: `1px solid ${t.ok}40` }}>
-          <span style={{ fontSize: 11, color: t.ok, fontWeight: 550 }}>1,166 imported · 38 merged</span>
+          <span style={{ fontSize: 11, color: t.ok, fontWeight: 550 }}>1,166 imported, 38 merged</span>
           <button onClick={restart} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontFamily: MONO, fontSize: 10, cursor: "pointer" }}>
             replay
           </button>

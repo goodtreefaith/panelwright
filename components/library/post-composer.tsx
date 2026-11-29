@@ -47,10 +47,15 @@ export default function PostComposer({ theme = "light" }: { theme?: "light" | "d
   if (posted) {
     return (
       <div style={{ width: 340, background: t.bg, border: `1px solid ${t.line}`, borderRadius: 14, padding: 18, color: t.ink, fontFamily: SANS, boxSizing: "border-box" }}>
-        <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.ok }}>✓ Posted just now</div>
+        <div style={{ fontSize: 11.5, fontWeight: 600, color: t.ok, display: "flex", alignItems: "center", gap: 5 }}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+          Posted just now
+        </div>
         <div style={{ fontSize: 12, color: t.ink2, marginTop: 8, lineHeight: 1.5 }}>{posted}</div>
-        <button onClick={() => { setPosted(null); setText(""); }} aria-label="Write another post" style={{ marginTop: 10, border: 0, background: "transparent", color: t.accent, fontSize: 10.5, fontFamily: MONO, cursor: "pointer", padding: 0 }}>
-          write another
+        <button onClick={() => { setPosted(null); setText(""); }} aria-label="Write another post" style={{ marginTop: 10, border: 0, background: "transparent", color: t.accent, fontSize: 11, fontFamily: "inherit", cursor: "pointer", padding: 0 }}>
+          Write another post
         </button>
       </div>
     );
@@ -70,7 +75,7 @@ export default function PostComposer({ theme = "light" }: { theme?: "light" | "d
       }}
     >
       <div style={{ display: "flex", gap: 10 }}>
-        <span style={{ width: 32, height: 32, borderRadius: 999, background: "hsl(190 52% 48%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>FJ</span>
+        <span style={{ width: 32, height: 32, borderRadius: 999, background: "hsl(190 52% 48%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>NK</span>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -82,9 +87,21 @@ export default function PostComposer({ theme = "light" }: { theme?: "light" | "d
       </div>
 
       {attached.includes("image") && (
-        <div style={{ marginLeft: 42, marginTop: 4, position: "relative", height: 62, borderRadius: 10, background: `linear-gradient(120deg, ${t.accent}, hsl(268 60% 62%), hsl(190 60% 55%))`, opacity: 0.9 }}>
-          <span style={{ position: "absolute", left: 9, bottom: 6, fontSize: 9.5, fontFamily: MONO, color: "#fff" }}>launch-day.png · 1.2 MB</span>
-          <button onClick={() => toggle("image")} aria-label="Remove image" style={{ position: "absolute", right: 6, top: 6, width: 18, height: 18, borderRadius: 999, border: 0, background: "rgba(0,0,0,.5)", color: "#fff", cursor: "pointer", fontSize: 12, lineHeight: 1, padding: 0 }}>×</button>
+        <div style={{ marginLeft: 42, marginTop: 4, display: "flex", alignItems: "center", gap: 9, height: 48, padding: "0 6px 0 6px", borderRadius: 8, background: t.panel, border: `1px solid ${t.line}`, boxSizing: "border-box" }}>
+          <span style={{ width: 36, height: 36, borderRadius: 6, background: `${t.accent}1a`, color: t.accent, display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={TOOLS[0].path} />
+            </svg>
+          </span>
+          <span style={{ minWidth: 0, flex: 1 }}>
+            <span style={{ display: "block", fontSize: 11, color: t.ink, fontFamily: MONO, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>launch-day.png</span>
+            <span style={{ display: "block", fontSize: 10, color: t.muted, fontFamily: MONO }}>1.2 MB</span>
+          </span>
+          <button onClick={() => toggle("image")} aria-label="Remove image" style={{ width: 24, height: 24, borderRadius: 6, border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 0, display: "grid", placeItems: "center" }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
         </div>
       )}
 
@@ -108,7 +125,7 @@ export default function PostComposer({ theme = "light" }: { theme?: "light" | "d
             onClick={() => setPosted(text.trim())}
             disabled={!canPost}
             aria-label="Post"
-            style={{ height: 30, padding: "0 15px", borderRadius: 999, border: 0, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 600, fontFamily: "inherit", cursor: canPost ? "pointer" : "not-allowed", opacity: canPost ? 1 : 0.35 }}
+            style={{ height: 30, padding: "0 15px", borderRadius: 8, border: 0, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 600, fontFamily: "inherit", cursor: canPost ? "pointer" : "not-allowed", opacity: canPost ? 1 : 0.35 }}
           >
             Post
           </button>

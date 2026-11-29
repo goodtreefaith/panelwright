@@ -74,7 +74,7 @@ export default function PullRequest({ theme = "light" }: { theme?: "light" | "da
             letterSpacing: "0.08em",
             color: merged ? t.accent : t.ok,
             background: `${merged ? t.accent : t.ok}18`,
-            borderRadius: 999,
+            borderRadius: 6,
             padding: "2px 8px",
           }}
         >
@@ -94,7 +94,7 @@ export default function PullRequest({ theme = "light" }: { theme?: "light" | "da
 
       <div style={{ marginTop: 10, fontSize: 14, fontWeight: 600, lineHeight: 1.35 }}>Add retry with backoff to webhook dispatcher</div>
       <div style={{ marginTop: 4, fontFamily: MONO, fontSize: 10.5, color: t.muted }}>
-        faith/webhook-retry → main · 9 files · 2 commits
+        mara/webhook-retry → main · 9 files · 2 commits
       </div>
 
       <div style={{ display: "flex", height: 4, borderRadius: 999, overflow: "hidden", gap: 1, marginTop: 10 }}>

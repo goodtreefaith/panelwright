@@ -154,7 +154,7 @@ export default function CronBuilder({ theme = "light" }: { theme?: "light" | "da
                 border: `1px solid ${on ? t.accent : t.line}`,
                 background: on ? `${t.accent}18` : "transparent",
                 color: on ? t.accent : t.ink2,
-                borderRadius: 999,
+                borderRadius: 6,
                 padding: "3px 9px",
                 fontSize: 10.5,
                 cursor: "pointer",

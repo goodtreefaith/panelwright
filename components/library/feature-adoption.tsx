@@ -31,6 +31,26 @@ const FEATURES: Feature[] = [
   { name: "Custom reports", adoption: 17, trend: -3.5, users: 7005, spark: [23, 22, 21, 20, 19, 18, 17] },
 ];
 
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
+
 export default function FeatureAdoption({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
   const [sel, setSel] = useState<string>("Saved views");
@@ -40,7 +60,7 @@ export default function FeatureAdoption({ theme = "light" }: { theme?: "light" |
   const current = FEATURES.find((f) => f.name === sel) ?? FEATURES[0];
   const rising = FEATURES.filter((f) => f.trend > 0).length;
 
-  const arrow = (d: number) => (d > 0.5 ? "↗" : d < -0.5 ? "↘" : "→");
+  const arrowDeg = (d: number) => (d > 0.5 ? 45 : d < -0.5 ? 135 : 90);
   const arrowColor = (d: number) => (d > 0.5 ? t.ok : d < -0.5 ? t.bad : t.muted);
 
   return (
@@ -92,7 +112,7 @@ export default function FeatureAdoption({ theme = "light" }: { theme?: "light" |
                 <span style={{ color: isSel ? t.ink : t.ink2, fontWeight: isSel ? 600 : 450 }}>{f.name}</span>
                 <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{f.adoption}%</span>
                 <span style={{ width: 52, textAlign: "right", fontFamily: MONO, fontSize: 10, color: arrowColor(f.trend), fontVariantNumeric: "tabular-nums" }}>
-                  {arrow(f.trend)} {f.trend >= 0 ? "+" : "−"}
+                  <Arrow deg={arrowDeg(f.trend)} /> {f.trend >= 0 ? "+" : "−"}
                   {Math.abs(f.trend).toFixed(1)}
                 </span>
               </div>

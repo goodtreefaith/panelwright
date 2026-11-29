@@ -24,7 +24,7 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 type Speaker = { name: string; first: string; hue: number; host: boolean };
 
 const SPEAKERS: Speaker[] = [
-  { name: "Priya Raman", first: "Priya", hue: 262, host: true },
+  { name: "Priya Raman", first: "Priya", hue: 14, host: true },
   { name: "Marcus Hale", first: "Marcus", hue: 18, host: false },
   { name: "Ines Duarte", first: "Ines", hue: 168, host: false },
 ];
@@ -49,8 +49,8 @@ export default function AudioRoom({ theme = "light" }: { theme?: "light" | "dark
 
   if (left) {
     return (
-      <div style={{ width: 340, padding: 22, border: `1px dashed ${t.line}`, borderRadius: 14, textAlign: "center", color: t.muted, fontSize: 11.5, fontFamily: MONO, boxSizing: "border-box" }}>
-        you left the room ·{" "}
+      <div style={{ width: 340, padding: 22, border: `1px dashed ${t.line}`, borderRadius: 14, textAlign: "center", color: t.muted, fontSize: 12, fontFamily: SANS, boxSizing: "border-box" }}>
+        You left the room.{" "}
         <button
           onClick={() => {
             setLeft(false);
@@ -58,7 +58,7 @@ export default function AudioRoom({ theme = "light" }: { theme?: "light" | "dark
           }}
           style={{ border: 0, background: "transparent", color: t.accent, cursor: "pointer", font: "inherit" }}
         >
-          rejoin
+          Rejoin
         </button>
       </div>
     );
@@ -117,8 +117,8 @@ export default function AudioRoom({ theme = "light" }: { theme?: "light" | "dark
                   {initials(s.name)}
                 </div>
                 {s.host && (
-                  <span style={{ position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)", fontSize: 8, fontFamily: MONO, letterSpacing: "0.08em", textTransform: "uppercase", background: t.ink, color: t.bg, borderRadius: 999, padding: "1px 6px" }}>
-                    host
+                  <span style={{ position: "absolute", left: "50%", bottom: -6, transform: "translateX(-50%)", fontSize: 9, fontWeight: 600, background: t.ink, color: t.bg, borderRadius: 4, padding: "1px 6px" }}>
+                    Host
                   </span>
                 )}
               </div>
@@ -160,7 +160,7 @@ export default function AudioRoom({ theme = "light" }: { theme?: "light" | "dark
           onClick={() => setLeft(true)}
           style={{ height: 34, padding: "0 14px", borderRadius: 9, border: `1px solid ${t.bad}55`, background: `${t.bad}10`, color: t.bad, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
         >
-          ✌ Leave quietly
+          Leave quietly
         </button>
       </div>
 

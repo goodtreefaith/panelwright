@@ -60,9 +60,6 @@ export default function EmptyInbox({ theme = "light" }: { theme?: "light" | "dar
           <path d="M14 46h22a8 8 0 0016 0h30v18a6 6 0 01-6 6H20a6 6 0 01-6-6z" fill={t.bg} stroke={t.muted} strokeWidth="1.6" strokeLinejoin="round" />
           <path d="M40 30l6 6 11-12" stroke={t.ok} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <span style={{ position: "absolute", left: -4, top: 6, width: 6, height: 6, borderRadius: 999, background: t.accent, opacity: 0.55 }} />
-        <span style={{ position: "absolute", right: 0, top: 0, width: 9, height: 9, borderRadius: 999, background: t.ok, opacity: 0.35 }} />
-        <span style={{ position: "absolute", right: -10, top: 36, width: 4, height: 4, borderRadius: 999, background: t.warn, opacity: 0.6 }} />
       </div>
 
       <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 14 }}>Inbox zero. Nice work.</div>

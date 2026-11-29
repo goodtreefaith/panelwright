@@ -129,7 +129,7 @@ export default function UpdateInstaller({ theme = "light" }: { theme?: "light" |
         }}
       >
         <span style={{ color: t.muted, textDecoration: phase === "done" ? "none" : "line-through" }}>v4.12.1</span>
-        <span style={{ color: t.muted }}>→</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={t.muted} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-label="to"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         <span style={{ color: phase === "done" ? t.ok : t.ink, fontWeight: 600 }}>v4.13.0</span>
       </div>
 

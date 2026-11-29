@@ -80,7 +80,7 @@ export default function PriceSensitivity({ theme = "light" }: { theme?: "light" 
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             Price sensitivity · Growth plan
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
@@ -89,7 +89,7 @@ export default function PriceSensitivity({ theme = "light" }: { theme?: "light" 
           </div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Revenue</div>
+          <div style={{ fontSize: 10.5, color: t.muted }}>Revenue</div>
           <div style={{ fontSize: 15, fontWeight: 600, marginTop: 3, color: price === best ? t.ok : t.ink, fontVariantNumeric: "tabular-nums" }}>
             ${(curRev / 1000).toFixed(1)}k
           </div>
@@ -116,7 +116,7 @@ export default function PriceSensitivity({ theme = "light" }: { theme?: "light" 
         <circle cx={X(price)} cy={YD(demand(price))} r={4} fill={t.accent} stroke={t.bg} strokeWidth={1.6} />
 
         {[10, 30, 50, 70, 90].map((p) => (
-          <text key={p} x={X(p)} y={H - 4} textAnchor="middle" fontSize={8.5} fontFamily={MONO} fill={t.muted}>
+          <text key={p} x={X(p)} y={H - 4} textAnchor={p === 10 ? "start" : p === 90 ? "end" : "middle"} fontSize={8.5} fontFamily={MONO} fill={t.muted}>
             ${p}
           </text>
         ))}
@@ -156,7 +156,7 @@ export default function PriceSensitivity({ theme = "light" }: { theme?: "light" 
 function Stat({ t, label, value, color }: { t: (typeof THEME)["light"]; label: string; value: string; color?: string }) {
   return (
     <div>
-      <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>{label}</div>
+      <div style={{ fontSize: 10.5, color: t.muted }}>{label}</div>
       <div style={{ fontSize: 15, fontWeight: 600, marginTop: 3, color: color ?? t.ink, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>
         {value}
       </div>

@@ -75,7 +75,7 @@ export default function DivergingBars({ theme = "light" }: { theme?: "light" | "
             fontSize: 10,
             fontFamily: MONO,
             padding: "3px 9px",
-            borderRadius: 999,
+            borderRadius: 6,
             cursor: "pointer",
             border: `1px solid ${sorted ? t.accent : t.line}`,
             background: sorted ? t.panel : "transparent",
@@ -111,7 +111,7 @@ export default function DivergingBars({ theme = "light" }: { theme?: "light" | "
                 <div style={{ width: "50%", display: "flex", justifyContent: "flex-end" }}>
                   {!pos && <div style={{ width: `${pct}%`, background: t.bad, borderRadius: "4px 0 0 4px", transition: "width 0.4s ease" }} />}
                 </div>
-                <div style={{ width: "50%" }}>
+                <div style={{ width: "50%", display: "flex" }}>
                   {pos && <div style={{ width: `${pct}%`, background: t.ok, borderRadius: "0 4px 4px 0", transition: "width 0.4s ease" }} />}
                 </div>
               </div>

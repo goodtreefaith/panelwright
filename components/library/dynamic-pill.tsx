@@ -82,7 +82,7 @@ export default function DynamicPill({ theme = "light" }: { theme?: "light" | "da
             background: `${c}16`,
             border: `1px solid ${c}44`,
             color: c,
-            borderRadius: 999,
+            borderRadius: 6,
             padding: "4px 11px 4px 9px",
             fontSize: 11.5,
             fontWeight: 600,
@@ -96,9 +96,9 @@ export default function DynamicPill({ theme = "light" }: { theme?: "light" | "da
               <path d="M21 12a9 9 0 11-3-6.7M21 4v5h-5" />
             </svg>
           ) : stage === "live" ? (
-            <span style={{ width: 7, height: 7, borderRadius: 999, background: c, boxShadow: `0 0 0 3px ${c}28` }} />
+            <span style={{ width: 7, height: 7, borderRadius: 999, background: c }} />
           ) : stage === "failed" ? (
-            <span style={{ fontWeight: 700 }}>×</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           ) : (
             <span style={{ width: 7, height: 7, borderRadius: 999, border: `1.5px solid ${c}` }} />
           )}
@@ -110,7 +110,7 @@ export default function DynamicPill({ theme = "light" }: { theme?: "light" | "da
         {STAGES.map((s, i) => (
           <div key={s} style={{ flex: 1 }}>
             <div style={{ height: 3, borderRadius: 999, background: i <= step ? color(stage === "failed" ? "failed" : s) : t.line, transition: "background 0.3s" }} />
-            <div style={{ fontSize: 9, fontFamily: MONO, color: i <= step ? t.ink2 : t.muted, marginTop: 5, textTransform: "uppercase", letterSpacing: "0.08em" }}>{s}</div>
+            <div style={{ fontSize: 9, fontFamily: MONO, color: i <= step ? t.ink2 : t.muted, marginTop: 5 }}>{s}</div>
           </div>
         ))}
       </div>

@@ -26,11 +26,11 @@ const DATES: string[] = ["2", "3", "4", "5", "6"];
 
 // 1 = free, 0 = busy
 const PEOPLE: { name: string; hue: number; free: number[] }[] = [
-  { name: "Ava", hue: 328, free: [1, 0, 1, 1, 0] },
+  { name: "Ava", hue: 340, free: [1, 0, 1, 1, 0] },
   { name: "Ben", hue: 212, free: [1, 1, 1, 0, 0] },
   { name: "Chloe", hue: 150, free: [0, 1, 1, 1, 1] },
   { name: "Dmitri", hue: 36, free: [1, 1, 1, 0, 1] },
-  { name: "Esi", hue: 268, free: [1, 0, 1, 1, 1] },
+  { name: "Esi", hue: 14, free: [1, 0, 1, 1, 1] },
 ];
 
 export default function GroupAvailability({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -100,16 +100,22 @@ export default function GroupAvailability({ theme = "light" }: { theme?: "light"
                     padding: 0,
                     outline: picked === di ? `1.5px solid ${t.accent}55` : "none",
                     transition: "background .12s ease",
+                    display: "grid",
+                    placeItems: "center",
                   }}
                 >
-                  {free ? "✓" : ""}
+                  {free && (
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  )}
                 </button>
               );
             })}
           </div>
         ))}
 
-        <span style={{ fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted, paddingTop: 4 }}>free</span>
+        <span style={{ fontSize: 10.5, color: t.muted, paddingTop: 4 }}>Free</span>
         {counts.map((c, i) => {
           const top = c === best;
           return (
@@ -141,7 +147,7 @@ export default function GroupAvailability({ theme = "light" }: { theme?: "light"
       <div style={{ marginTop: 13, paddingTop: 11, borderTop: `1px solid ${t.line}`, fontSize: 11, color: t.ink2, lineHeight: 1.5 }}>
         {picked !== null ? (
           <>
-            <b style={{ color: t.ink }}>{DAYS[picked]} Dec {DATES[picked]}</b> selected · {counts[picked]} of {PEOPLE.length} can make it.
+            <b style={{ color: t.ink }}>{DAYS[picked]} Dec {DATES[picked]}</b> selected: {counts[picked]} of {PEOPLE.length} can make it.
           </>
         ) : (
           <>

@@ -210,12 +210,12 @@ export default function TimeWheel({ theme = "light" }: { theme?: "light" | "dark
               style={{
                 fontSize: 10.5,
                 padding: "4px 10px",
-                borderRadius: 999,
+                borderRadius: 6,
                 cursor: "pointer",
                 fontFamily: "inherit",
                 border: `1px solid ${on ? t.accent : t.line}`,
                 background: on ? t.accent : "transparent",
-                color: on ? "#fff" : t.ink2,
+                color: on ? t.bg : t.ink2,
               }}
             >
               {x.label}

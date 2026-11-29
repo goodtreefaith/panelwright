@@ -24,6 +24,26 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 const SERIES: number[] = [24.1, 24.8, 25.2, 24.9, 25.9, 26.4, 26.1, 27.0, 27.6, 27.3, 28.4, 28.9, 29.5, 29.1, 30.2, 31.2];
 const BENCHMARK = 25; // B2B SaaS median
 
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
+
 export default function Stickiness({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
   const [range, setRange] = useState<8 | 16>(16);
@@ -63,7 +83,7 @@ export default function Stickiness({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             Stickiness · DAU / MAU
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
@@ -81,7 +101,7 @@ export default function Stickiness({ theme = "light" }: { theme?: "light" | "dar
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(1)} pts
+              <Arrow deg={delta >= 0 ? 0 : 180} /> {Math.abs(delta).toFixed(1)} pts
             </span>
           </div>
         </div>
@@ -113,17 +133,11 @@ export default function Stickiness({ theme = "light" }: { theme?: "light" | "dar
       </div>
 
       <svg width="100%" viewBox={`0 0 ${w} ${h}`} style={{ display: "block", marginTop: 12 }}>
-        <defs>
-          <linearGradient id="stkfill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={t.accent} stopOpacity="0.24" />
-            <stop offset="100%" stopColor={t.accent} stopOpacity="0" />
-          </linearGradient>
-        </defs>
         <line x1={0} x2={w} y1={Y(BENCHMARK)} y2={Y(BENCHMARK)} stroke={t.muted} strokeDasharray="4 3" strokeWidth={1} />
         <text x={w} y={Y(BENCHMARK) + 11} textAnchor="end" fontSize={8.5} fontFamily={MONO} fill={t.muted}>
           benchmark {BENCHMARK}%
         </text>
-        <polygon points={area} fill="url(#stkfill)" />
+        <polygon points={area} fill={t.accent} fillOpacity={0.1} />
         <polyline points={pts} fill="none" stroke={t.accent} strokeWidth={1.9} strokeLinejoin="round" strokeLinecap="round" />
         {data.map((v, i) => (
           <g key={i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>

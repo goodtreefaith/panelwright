@@ -74,22 +74,24 @@ export default function YearInReview({ theme = "light" }: { theme?: "light" | "d
         boxSizing: "border-box",
       }}
     >
-      <div style={{ position: "relative", padding: "18px 16px 16px", background: `linear-gradient(140deg, hsl(236 62% 52%), hsl(268 58% 52%) 60%, hsl(330 60% 54%))`, color: "#fff" }}>
-        <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,255,255,.25) 1px, transparent 0)", backgroundSize: "11px 11px", opacity: 0.5 }} />
-        <div style={{ position: "relative" }}>
+      <div style={{ padding: "18px 16px 16px", background: t.panel, borderBottom: `1px solid ${t.line}`, color: t.ink }}>
+        <div>
           <div style={{ display: "flex", alignItems: "center" }}>
-            <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, opacity: 0.85 }}>Your 2025 in review</span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: t.ink2 }}>Your 2025 in review</span>
             <button
               aria-label="Replay animation"
               onClick={() => setRun((r) => r + 1)}
-              style={{ marginLeft: "auto", border: 0, background: "rgba(255,255,255,.2)", color: "#fff", borderRadius: 6, padding: "2px 7px", fontSize: 10, fontFamily: MONO, cursor: "pointer" }}
+              style={{ marginLeft: "auto", border: `1px solid ${t.line}`, background: t.bg, color: t.ink2, borderRadius: 6, padding: "3px 8px", fontSize: 10.5, fontFamily: "inherit", cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
             >
-              ↻ replay
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4" />
+              </svg>
+              Replay
             </button>
           </div>
           <div style={{ fontSize: 56, fontWeight: 700, letterSpacing: "-0.05em", lineHeight: 1, marginTop: 14, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{n.toLocaleString()}</div>
-          <div style={{ fontSize: 13, fontWeight: 500, marginTop: 4, opacity: 0.95 }}>kilometers moved this year</div>
-          <div style={{ fontSize: 10.5, marginTop: 3, opacity: 0.8 }}>That&apos;s Lisbon to Kyiv, almost exactly.</div>
+          <div style={{ fontSize: 13, fontWeight: 500, marginTop: 4, color: t.ink2 }}>kilometers moved this year</div>
+          <div style={{ fontSize: 10.5, marginTop: 3, color: t.muted }}>That&apos;s Lisbon to Kyiv, almost exactly.</div>
         </div>
       </div>
 
@@ -97,7 +99,7 @@ export default function YearInReview({ theme = "light" }: { theme?: "light" | "d
         <div style={{ display: "grid", gap: 0 }}>
           {HIGHLIGHTS.map((h, i) => (
             <div key={h.label} style={{ display: "flex", alignItems: "center", padding: "9px 0", borderTop: i ? `1px solid ${t.line}` : 0 }}>
-              <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted, width: 108 }}>{h.label}</span>
+              <span style={{ fontSize: 11, color: t.muted, width: 112, flexShrink: 0 }}>{h.label}</span>
               <span style={{ fontSize: 12.5, fontWeight: 600 }}>{h.value}</span>
               <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{h.note}</span>
             </div>
@@ -107,9 +109,14 @@ export default function YearInReview({ theme = "light" }: { theme?: "light" | "d
         <button
           onClick={share}
           aria-label="Share your year in review"
-          style={{ marginTop: 10, width: "100%", height: 34, borderRadius: 8, border: 0, background: shared ? t.ok : t.ink, color: shared ? "#fff" : t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer", transition: "background .15s" }}
+          style={{ marginTop: 10, width: "100%", height: 34, borderRadius: 8, border: 0, background: shared ? t.ok : t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer", transition: "background .15s", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
         >
-          {shared ? "✓ Link copied" : "Share my year"}
+          {shared && (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          )}
+          {shared ? "Link copied" : "Share my year"}
         </button>
       </div>
     </div>

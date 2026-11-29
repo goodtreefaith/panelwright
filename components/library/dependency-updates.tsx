@@ -146,7 +146,16 @@ export default function DependencyUpdates({ theme = "light" }: { theme?: "light"
                 fontFamily: SANS,
               }}
             >
-              {ok ? "✓ Done" : "Update"}
+              {ok ? (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="m20 6-11 11-5-5" />
+                  </svg>
+                  Done
+                </span>
+              ) : (
+                "Update"
+              )}
             </button>
           </div>
         );

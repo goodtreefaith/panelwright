@@ -28,7 +28,26 @@ const ANNOTATIONS = [
   { at: 17, label: "Launch", kind: "good" as const },
 ];
 
-const COLORS_HINT = 3;
+
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
 
 export default function AnnotatedTimeline({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
@@ -74,18 +93,12 @@ export default function AnnotatedTimeline({ theme = "light" }: { theme?: "light"
         <span style={{ fontSize: 22, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>
           {SERIES[SERIES.length - 1].toLocaleString()}k
         </span>
-        <span style={{ fontSize: 10.5, color: t.ok, fontWeight: 550 }}>▲ 131% since W1</span>
+        <span style={{ fontSize: 10.5, color: t.ok, fontWeight: 550 }}><Arrow /> 131% since W1</span>
       </div>
 
       <div style={{ position: "relative", marginTop: 10 }} onMouseLeave={() => setHover(null)}>
         <svg width="100%" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ display: "block", height: 96 }}>
-          <defs>
-            <linearGradient id="atfill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={t.accent} stopOpacity="0.22" />
-              <stop offset="100%" stopColor={t.accent} stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          <polygon points={area} fill="url(#atfill)" />
+          <polygon points={area} fill={t.accent} fillOpacity={0.1} />
           <polyline points={line} fill="none" stroke={t.accent} strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" />
 
           {ANNOTATIONS.map((a) => (

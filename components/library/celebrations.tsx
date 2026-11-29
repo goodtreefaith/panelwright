@@ -21,17 +21,24 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
-type Moment = { emoji: string; title: string; body: string; stat: string };
+// 24x24 stroke icons, drawn with currentColor.
+const ICONS = {
+  party: "M4 20l4-11 7 7-11 4zM8 9l7 7M14 4v2M19 9h2M17 6l2-2M16 11l2-1",
+  trophy: "M8 4h8v5a4 4 0 01-8 0V4zM8 6H5v1a3 3 0 003 3M16 6h3v1a3 3 0 01-3 3M12 13v4M8 20h8M10 17h4",
+  cake: "M4 20h16M5 20v-7h14v7M5 16c2 1.5 4.5 1.5 7 0s5-1.5 7 0M8 13v-3M12 13v-3M16 13v-3M8 7v.01M12 7v.01M16 7v.01",
+};
+
+type Moment = { icon: keyof typeof ICONS; title: string; body: string; stat: string };
 const MOMENTS: Moment[] = [
-  { emoji: "🎉", title: "10,000 customers!", body: "You crossed a big milestone today. Every one of them started with a first sign-up.", stat: "10,000" },
-  { emoji: "🏆", title: "Best quarter ever", body: "Q4 revenue beat the plan by 18%. The whole team made this happen.", stat: "+18%" },
-  { emoji: "🎂", title: "Happy 3rd birthday, Acme", body: "Three years of shipping, learning and laughing together.", stat: "3 yrs" },
+  { icon: "party", title: "10,000 customers!", body: "You crossed a big milestone today. Every one of them started with a first sign-up.", stat: "10,000" },
+  { icon: "trophy", title: "Best quarter ever", body: "Q4 revenue beat the plan by 18%. The whole team made this happen.", stat: "+18%" },
+  { icon: "cake", title: "Happy 3rd birthday, Acme", body: "Three years of shipping, learning and laughing together.", stat: "3 yrs" },
 ];
 
 const CONFETTI: { l: number; d: number; h: number; s: number; r: number }[] = Array.from({ length: 22 }).map((_, i) => ({
-  l: (i * 47) % 100,
+  l: 4 + ((i * 47) % 86),
   d: (i % 7) * 0.12,
-  h: (i * 53) % 360,
+  h: i % 6,
   s: 5 + (i % 4) * 2,
   r: (i * 37) % 180,
 }));
@@ -74,7 +81,7 @@ export default function Celebrations({ theme = "light" }: { theme?: "light" | "d
               width: c.s,
               height: c.s * (idx % 2 ? 1 : 1.8),
               borderRadius: idx % 3 === 0 ? 999 : 1.5,
-              background: `hsl(${c.h} 75% 58%)`,
+              background: [t.accent, t.ok, t.warn, "#c2611f", "#c24d6e", "#7c8f2a"][c.h],
               transform: `rotate(${c.r}deg)`,
               animation: `cefall 2.4s ${c.d}s cubic-bezier(.3,.5,.5,1) both`,
             }}
@@ -83,8 +90,12 @@ export default function Celebrations({ theme = "light" }: { theme?: "light" | "d
       </div>
 
       <div style={{ position: "relative" }}>
-        <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Milestone unlocked</div>
-        <div key={`e${i}-${burst}`} style={{ fontSize: 54, lineHeight: 1, marginTop: 14, animation: "cebounce 0.7s cubic-bezier(.2,1.5,.4,1)" }}>{m.emoji}</div>
+        <div style={{ fontSize: 11, color: t.muted }}>Milestone unlocked</div>
+        <div key={`e${i}-${burst}`} style={{ width: 64, height: 64, margin: "14px auto 0", borderRadius: 16, display: "grid", placeItems: "center", color: t.accent, background: `${t.accent}14`, border: `1px solid ${t.accent}33`, animation: "cebounce 0.7s cubic-bezier(.2,1.5,.4,1)" }}>
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={ICONS[m.icon]} />
+          </svg>
+        </div>
         <div style={{ fontSize: 17, fontWeight: 650, letterSpacing: "-0.025em", marginTop: 12 }}>{m.title}</div>
         <div style={{ fontSize: 11.5, color: t.ink2, marginTop: 5, lineHeight: 1.55, padding: "0 10px" }}>{m.body}</div>
 
@@ -98,14 +109,14 @@ export default function Celebrations({ theme = "light" }: { theme?: "light" | "d
             aria-label="Celebrate again"
             style={{ height: 32, padding: "0 15px", borderRadius: 8, border: 0, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
           >
-            🎊 Celebrate
+            Celebrate
           </button>
           <button
             onClick={next}
             aria-label="Next milestone"
             style={{ height: 32, padding: "0 13px", borderRadius: 8, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, fontSize: 11.5, fontFamily: "inherit", cursor: "pointer" }}
           >
-            Next →
+            Next milestone
           </button>
         </div>
       </div>

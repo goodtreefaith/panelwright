@@ -73,7 +73,7 @@ export default function WeeklyRings({ theme = "light" }: { theme?: "light" | "da
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
           <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Streak</div>
-          <div style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: t.warn }}>{streak} day</div>
+          <div style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums", color: t.ink }}>{streak} day</div>
         </div>
       </div>
 

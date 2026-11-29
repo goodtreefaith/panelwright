@@ -61,7 +61,6 @@ export default function AnomalyWatch({ theme = "light" }: { theme?: "light" | "d
             height: 7,
             borderRadius: 999,
             background: highCount ? t.bad : t.ok,
-            boxShadow: `0 0 0 3px ${(highCount ? t.bad : t.ok)}22`,
             animation: "awpulse 2s ease-in-out infinite",
           }}
         />
@@ -122,7 +121,7 @@ export default function AnomalyWatch({ theme = "light" }: { theme?: "light" | "d
                   cursor: "pointer",
                 }}
               >
-                <span style={{ width: 3, alignSelf: "stretch", borderRadius: 2, background: c }} />
+                <span style={{ width: 7, height: 7, borderRadius: 999, background: c, flexShrink: 0 }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: MONO, fontSize: 11, color: t.ink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {a.metric}
@@ -152,7 +151,7 @@ export default function AnomalyWatch({ theme = "light" }: { theme?: "light" | "d
                 </span>
               </button>
               {isOpen && (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 0 10px 12px", fontSize: 10.5, color: t.ink2 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 0 10px 16px", fontSize: 10.5, color: t.ink2 }}>
                   <span style={{ flex: 1 }}>{a.note}</span>
                   <button
                     aria-label={`Dismiss ${a.metric}`}

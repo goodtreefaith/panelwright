@@ -36,6 +36,26 @@ function arc(cx: number, cy: number, r: number, from: number, to: number): strin
   return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
 }
 
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
+
 export default function NpsGauge({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
   const [period, setPeriod] = useState<"q3" | "q4">("q4");
@@ -76,7 +96,7 @@ export default function NpsGauge({ theme = "light" }: { theme?: "light" | "dark"
       }}
     >
       <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
           Net promoter score
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 2, background: t.panel, padding: 2, borderRadius: 7 }}>
@@ -151,7 +171,7 @@ export default function NpsGauge({ theme = "light" }: { theme?: "light" | "dark"
             fontVariantNumeric: "tabular-nums",
           }}
         >
-          {delta >= 0 ? "▲" : "▼"} {Math.abs(delta)} pts
+          <Arrow deg={delta >= 0 ? 0 : 180} /> {Math.abs(delta)} pts
         </span>
         <span style={{ fontSize: 10.5, color: t.muted }}>vs previous period · {n.toLocaleString()} responses</span>
       </div>

@@ -25,11 +25,11 @@ type Status = "online" | "away" | "offline";
 type Member = { name: string; role: string; hue: number; status: Status };
 
 const MEMBERS: Member[] = [
-  { name: "Grace Okonkwo", role: "Owner", hue: 328, status: "online" },
+  { name: "Grace Okonkwo", role: "Owner", hue: 340, status: "online" },
   { name: "Liam Fischer", role: "Admin", hue: 212, status: "online" },
   { name: "Yuki Tanaka", role: "Designer", hue: 150, status: "away" },
   { name: "Carlos Mendes", role: "Engineer", hue: 28, status: "online" },
-  { name: "Sofia Lindqvist", role: "Engineer", hue: 268, status: "offline" },
+  { name: "Sofia Lindqvist", role: "Engineer", hue: 14, status: "offline" },
   { name: "Raj Malhotra", role: "Support", hue: 190, status: "offline" },
 ];
 
@@ -58,7 +58,7 @@ export default function MemberDirectory({ theme = "light" }: { theme?: "light" |
     >
       <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
         <div style={{ fontSize: 12.5, fontWeight: 600 }}>Members</div>
-        <span style={{ fontSize: 9, fontFamily: MONO, background: t.panel, border: `1px solid ${t.line}`, color: t.ink2, borderRadius: 999, padding: "1px 6px", fontVariantNumeric: "tabular-nums" }}>{MEMBERS.length}</span>
+        <span style={{ fontSize: 9, fontFamily: MONO, background: t.panel, border: `1px solid ${t.line}`, color: t.ink2, borderRadius: 5, padding: "1px 6px", fontVariantNumeric: "tabular-nums" }}>{MEMBERS.length}</span>
         <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 5, fontSize: 9.5, fontFamily: MONO, color: t.muted }}>
           <span style={{ width: 6, height: 6, borderRadius: 999, background: t.ok }} />
           {online} online
@@ -95,7 +95,7 @@ export default function MemberDirectory({ theme = "light" }: { theme?: "light" |
             </div>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 11.5, fontWeight: 550, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.name}</div>
-              <div style={{ fontSize: 9.5, fontFamily: MONO, color: t.muted }}>{m.status}</div>
+              <div style={{ fontSize: 10.5, color: t.muted }}>{m.status[0].toUpperCase() + m.status.slice(1)}</div>
             </div>
             <span
               style={{

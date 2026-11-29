@@ -51,7 +51,13 @@ const DURATIONS: Record<string, string> = {
   "windows-22": "4m 05s",
 };
 
-const glyph: Record<Cell, string> = { pass: "✓", fail: "✕", run: "◐", skip: "—" };
+function CellIcon({ c, size = 12 }: { c: Cell; size?: number }) {
+  const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  if (c === "pass") return <svg {...common} aria-hidden="true"><path d="m20 6-11 11-5-5" /></svg>;
+  if (c === "fail") return <svg {...common} aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>;
+  if (c === "run") return <svg {...common} aria-hidden="true"><circle cx="12" cy="12" r="8" opacity="0.3" /><path d="M12 4a8 8 0 0 1 8 8" /></svg>;
+  return <svg {...common} aria-hidden="true"><path d="M6 12h12" /></svg>;
+}
 
 export default function CiMatrix({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
@@ -164,7 +170,7 @@ export default function CiMatrix({ theme = "light" }: { theme?: "light" | "dark"
                     position: "relative",
                   }}
                 >
-                  <span>{glyph[c]}</span>
+                  <span style={{ display: "grid", placeItems: "center" }} aria-label={c}><CellIcon c={c} /></span>
                   {active && DURATIONS[id] && (
                     <span style={{ fontSize: 7.5, opacity: 0.75, fontWeight: 400 }}>
                       {DURATIONS[id]}
@@ -200,9 +206,9 @@ export default function CiMatrix({ theme = "light" }: { theme?: "light" | "dark"
           color: t.muted,
         }}
       >
-        <span style={{ color: t.ok }}>✓ {passed} passed</span>
-        <span style={{ color: t.bad }}>✕ {failed} failed</span>
-        <span style={{ color: t.muted }}>— 3 skipped</span>
+        <span style={{ color: t.ok, display: "flex", alignItems: "center", gap: 4 }}><CellIcon c="pass" size={10} />{passed} passed</span>
+        <span style={{ color: t.bad, display: "flex", alignItems: "center", gap: 4 }}><CellIcon c="fail" size={10} />{failed} failed</span>
+        <span style={{ color: t.muted, display: "flex", alignItems: "center", gap: 4 }}><CellIcon c="skip" size={10} />3 skipped</span>
         <span style={{ marginLeft: "auto" }}>{total} jobs</span>
       </div>
 

@@ -117,8 +117,11 @@ export default function SegmentedTabs({ theme = "light" }: { theme?: "light" | "
         </div>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 2 }}>
           <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>{tab.stat}</span>
-          <span style={{ fontFamily: MONO, fontSize: 12, color: tab.up ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
-            {tab.up ? "▲" : "▼"} {tab.delta}
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontFamily: MONO, fontSize: 12, color: tab.up ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
+            <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={tab.up ? "M6 10 V2 M2.5 5.5 L6 2 L9.5 5.5" : "M6 2 V10 M2.5 6.5 L6 10 L9.5 6.5"} />
+            </svg>
+            {tab.delta}
           </span>
         </div>
 

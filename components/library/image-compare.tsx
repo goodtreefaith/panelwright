@@ -26,9 +26,9 @@ const H = 190;
 function Scene({ graded }: { graded: boolean }) {
   const sky = graded ? ["#ffb27a", "#f4d6a8"] : ["#9aa7b4", "#c9d0d6"];
   const sun = graded ? "#fff1c9" : "#e5e8ea";
-  const far = graded ? "#7a5a8c" : "#8c9399";
-  const mid = graded ? "#3d3a6b" : "#6c7378";
-  const near = graded ? "#1d1d3b" : "#4b5156";
+  const far = graded ? "#a0604a" : "#8c9399";
+  const mid = graded ? "#2f5560" : "#6c7378";
+  const near = graded ? "#173038" : "#4b5156";
   const id = graded ? "g" : "r";
   return (
     <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ display: "block" }}>
@@ -44,7 +44,7 @@ function Scene({ graded }: { graded: boolean }) {
       <path d={`M0 140 L62 112 L120 134 L190 104 L250 136 L${W} 120 V${H} H0 Z`} fill={mid} />
       <path d={`M0 168 L70 150 L140 164 L220 146 L${W} 162 V${H} H0 Z`} fill={near} />
       {[40, 76, 112, 270].map((x, i) => (
-        <path key={x} d={`M${x} ${172 - (i % 2) * 6} l-7 18 h14 Z M${x} ${160 - (i % 2) * 6} l-6 16 h12 Z`} fill={graded ? "#0e0e22" : "#3a3f43"} />
+        <path key={x} d={`M${x} ${172 - (i % 2) * 6} l-7 18 h14 Z M${x} ${160 - (i % 2) * 6} l-6 16 h12 Z`} fill={graded ? "#0b1a1f" : "#3a3f43"} />
       ))}
     </svg>
   );
@@ -81,8 +81,8 @@ export default function ImageCompare({ theme = "light" }: { theme?: "light" | "d
         top: 8,
         [side === "l" ? "left" : "right"]: 8,
         padding: "2px 7px",
-        borderRadius: 999,
-        background: "rgba(10,10,14,.55)",
+        borderRadius: 4,
+        background: "rgba(6,12,14,.6)",
         color: "#ffffff",
         fontSize: 9,
         letterSpacing: "0.12em",

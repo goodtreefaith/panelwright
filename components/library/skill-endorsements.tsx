@@ -24,10 +24,10 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 type Skill = { name: string; count: number; by: number[] };
 
 const INITIAL: Skill[] = [
-  { name: "Product strategy", count: 48, by: [226, 328, 150] },
-  { name: "User research", count: 31, by: [36, 268] },
-  { name: "SQL & analytics", count: 22, by: [190, 14] },
-  { name: "Roadmapping", count: 17, by: [328] },
+  { name: "Product strategy", count: 48, by: [226, 340, 150] },
+  { name: "User research", count: 31, by: [36, 14] },
+  { name: "SQL & analytics", count: 22, by: [190, 28] },
+  { name: "Roadmapping", count: 17, by: [340] },
   { name: "Stakeholder mgmt", count: 9, by: [] },
 ];
 
@@ -91,7 +91,7 @@ export default function SkillEndorsements({ theme = "light" }: { theme?: "light"
                   style={{
                     height: 26,
                     padding: "0 10px",
-                    borderRadius: 999,
+                    borderRadius: 6,
                     border: `1px solid ${on ? t.accent : t.line}`,
                     background: on ? `${t.accent}14` : "transparent",
                     color: on ? t.accent : t.ink2,
@@ -100,9 +100,17 @@ export default function SkillEndorsements({ theme = "light" }: { theme?: "light"
                     fontFamily: MONO,
                     cursor: "pointer",
                     transition: "all .14s ease",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 4,
                   }}
                 >
-                  {on ? "✓ +1" : "+1"}
+                  {on && (
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  )}
+                  +1
                 </button>
               </div>
               <div style={{ height: 3, borderRadius: 999, background: t.panel, marginTop: 7, overflow: "hidden" }}>

@@ -59,7 +59,7 @@ export default function FollowerGrowth({ theme = "light" }: { theme?: "light" | 
       }}
     >
       <div style={{ display: "flex", alignItems: "center" }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Followers</span>
+        <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Followers</span>
         <div style={{ marginLeft: "auto", display: "flex", gap: 3 }}>
           {(["7d", "30d"] as Range[]).map((r) => (
             <button
@@ -76,7 +76,12 @@ export default function FollowerGrowth({ theme = "light" }: { theme?: "light" | 
 
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 6 }}>
         <span style={{ fontSize: 32, fontWeight: 700, letterSpacing: "-0.04em", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{d.pts[idx].toLocaleString()}</span>
-        <span style={{ fontSize: 11.5, fontWeight: 600, color: t.ok, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>▲ {pct.toFixed(1)}%</span>
+        <span style={{ fontSize: 11.5, fontWeight: 600, color: t.ok, fontFamily: MONO, fontVariantNumeric: "tabular-nums", display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <svg width="8" height="8" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+            <path d="M5 1l4 7H1z" />
+          </svg>
+          {pct.toFixed(1)}%
+        </span>
       </div>
 
       <svg
@@ -92,14 +97,14 @@ export default function FollowerGrowth({ theme = "light" }: { theme?: "light" | 
       >
         <defs>
           <linearGradient id="fgfill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#0a6c86" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#0a6c86" stopOpacity="0" />
+            <stop offset="0%" stopColor={t.accent} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={t.accent} stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={area} fill="url(#fgfill)" />
-        <path d={line} fill="none" stroke="#0a6c86" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={line} fill="none" stroke={t.accent} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
         <line x1={xs[idx]} x2={xs[idx]} y1="0" y2={H} stroke={t.line} strokeDasharray="3 3" />
-        <circle cx={xs[idx]} cy={ys[idx]} r="4" fill={t.bg} stroke="#0a6c86" strokeWidth="2" />
+        <circle cx={xs[idx]} cy={ys[idx]} r="4" fill={t.bg} stroke={t.accent} strokeWidth="2" />
       </svg>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginTop: 14 }}>

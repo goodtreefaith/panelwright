@@ -88,7 +88,7 @@ function Month({
                 background: inside || (edge && lo !== hi) ? t.panel : "transparent",
                 borderRadius:
                   edge && lo !== hi ? (isStart ? "11px 0 0 11px" : "0 11px 11px 0") : inside ? (col === 0 ? "11px 0 0 11px" : col === 6 ? "0 11px 11px 0" : 0) : 11,
-                color: edge ? "#fff" : isToday ? t.accent : t.ink2,
+                color: edge ? t.bg : isToday ? t.accent : t.ink2,
                 fontWeight: isToday || edge ? 600 : 400,
               }}
             >
@@ -168,12 +168,12 @@ export default function DateRangePicker({ theme = "light" }: { theme?: "light" |
             style={{
               fontSize: 10.5,
               padding: "4px 10px",
-              borderRadius: 999,
+              borderRadius: 6,
               cursor: "pointer",
               fontFamily: "inherit",
               border: `1px solid ${activePreset === i ? t.accent : t.line}`,
               background: activePreset === i ? t.accent : "transparent",
-              color: activePreset === i ? "#fff" : t.ink2,
+              color: activePreset === i ? t.bg : t.ink2,
             }}
           >
             {p.label}

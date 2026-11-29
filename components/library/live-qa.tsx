@@ -31,7 +31,7 @@ const INITIAL: Question[] = [
     text: "How do you decide when to rewrite vs. refactor a legacy service?",
     votes: 86,
     answers: [
-      { by: "Ruth Alvarez", hue: 262, host: true, text: "I rewrite only when the data model is wrong. If it's just ugly code, strangle it piece by piece behind a stable interface." },
+      { by: "Ruth Alvarez", hue: 14, host: true, text: "I rewrite only when the data model is wrong. If it's just ugly code, strangle it piece by piece behind a stable interface." },
       { by: "Chen Wei", hue: 168, host: false, text: "Seconding this. A rewrite also resets your bug count to zero, but not your users' expectations." },
     ],
   },
@@ -101,7 +101,7 @@ export default function LiveQA({ theme = "light" }: { theme?: "light" | "dark" }
                     <div>
                       <div style={{ fontSize: 10.5, fontWeight: 600 }}>
                         {a.by}
-                        {a.host && <span style={{ marginLeft: 5, fontSize: 8, fontFamily: MONO, letterSpacing: "0.08em", textTransform: "uppercase", background: t.ink, color: t.bg, borderRadius: 3, padding: "1px 4px", verticalAlign: 1 }}>host</span>}
+                        {a.host && <span style={{ marginLeft: 5, fontSize: 9, fontWeight: 600, background: t.ink, color: t.bg, borderRadius: 3, padding: "1px 4px", verticalAlign: 1 }}>Host</span>}
                       </div>
                       <div style={{ fontSize: 10.5, color: t.ink2, marginTop: 2, lineHeight: 1.5 }}>{a.text}</div>
                     </div>

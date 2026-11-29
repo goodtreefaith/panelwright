@@ -42,7 +42,7 @@ export default function DeployPipeline({ theme = "light" }: { theme?: "light" | 
   return (
     <div
       style={{
-        width: 382,
+        width: 380,
         background: t.bg,
         border: `1px solid ${t.line}`,
         borderRadius: 14,
@@ -164,8 +164,10 @@ export default function DeployPipeline({ theme = "light" }: { theme?: "light" | 
               fontSize: 10.5,
             }}
           >
-            <span style={{ color: colorFor(s.state), width: 8 }}>
-              {s.state === "done" ? "✔" : s.state === "running" ? "▸" : "○"}
+            <span style={{ color: colorFor(s.state), width: 10, display: "grid", placeItems: "center" }} aria-label={s.state}>
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {s.state === "done" ? <path d="m20 6-11 11-5-5" /> : s.state === "running" ? <path d="m9 6 6 6-6 6" /> : <circle cx="12" cy="12" r="7" />}
+              </svg>
             </span>
             <span style={{ color: t.ink2 }}>{s.name.toLowerCase()}</span>
             <span style={{ color: t.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -179,7 +181,7 @@ export default function DeployPipeline({ theme = "light" }: { theme?: "light" | 
       </div>
 
       <div style={{ marginTop: 12, fontSize: 11, color: t.muted }}>
-        {done} of {STAGES.length} stages complete · triggered by @faith on{" "}
+        {done} of {STAGES.length} stages complete · triggered by @mara on{" "}
         <span style={{ color: t.ink2 }}>push to main</span>
       </div>
 

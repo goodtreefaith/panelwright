@@ -30,6 +30,7 @@ export default function ShrinkTimer({
   const t = THEME[theme];
   const [left, setLeft] = useState(seconds);
   const running = useRef(true);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -77,7 +78,11 @@ export default function ShrinkTimer({
         </span>
         <div style={{ fontSize: 12, fontWeight: 600 }}>{title}</div>
         <button
-          onClick={() => (running.current = !running.current)}
+          aria-pressed={paused}
+          onClick={() => {
+            running.current = !running.current;
+            setPaused(!running.current);
+          }}
           style={{
             marginLeft: "auto",
             border: `1px solid ${t.line}`,
@@ -90,7 +95,7 @@ export default function ShrinkTimer({
             cursor: "pointer",
           }}
         >
-          pause
+          {paused ? "resume" : "pause"}
         </button>
       </div>
 

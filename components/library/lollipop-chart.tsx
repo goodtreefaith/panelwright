@@ -75,7 +75,7 @@ export default function LollipopChart({ theme = "light" }: { theme?: "light" | "
             fontSize: 10,
             fontFamily: MONO,
             padding: "3px 9px",
-            borderRadius: 999,
+            borderRadius: 6,
             cursor: "pointer",
             border: `1px solid ${t.line}`,
             background: t.panel,

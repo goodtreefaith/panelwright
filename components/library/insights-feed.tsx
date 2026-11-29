@@ -60,7 +60,11 @@ export default function InsightsFeed({ theme = "light" }: { theme?: "light" | "d
 
   const shown = INSIGHTS.filter((i) => !dismissed.includes(i.id));
   const tone = (k: Insight["kind"]) => (k === "risk" ? t.bad : k === "win" ? t.ok : t.accent);
-  const icon = (k: Insight["kind"]) => (k === "risk" ? "!" : k === "win" ? "↑" : "i");
+  const icon = (k: Insight["kind"]) => (
+    <svg width={9} height={9} viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {k === "risk" ? <path d="M5 1.8v3.8M5 8.2v.1" /> : k === "win" ? <path d="M5 8.4V1.8M2.2 4.6L5 1.8l2.8 2.8" /> : <path d="M5 4.6v3.6M5 1.8v.1" />}
+    </svg>
+  );
 
   return (
     <div
@@ -102,8 +106,6 @@ export default function InsightsFeed({ theme = "light" }: { theme?: "light" | "d
             <div
               key={i.id}
               style={{
-                border: `1px solid ${t.line}`,
-                borderLeft: `2.5px solid ${c}`,
                 borderRadius: 8,
                 padding: "10px 11px",
                 background: t.panel,
@@ -118,8 +120,6 @@ export default function InsightsFeed({ theme = "light" }: { theme?: "light" | "d
                     borderRadius: 4,
                     background: `${c}20`,
                     color: c,
-                    fontSize: 9,
-                    fontWeight: 700,
                     display: "grid",
                     placeItems: "center",
                     flexShrink: 0,
@@ -136,21 +136,29 @@ export default function InsightsFeed({ theme = "light" }: { theme?: "light" | "d
                     border: 0,
                     background: "transparent",
                     color: t.muted,
-                    fontSize: 12,
                     cursor: "pointer",
-                    lineHeight: 1,
+                    padding: 2,
+                    display: "grid",
+                    placeItems: "center",
                     alignSelf: "flex-start",
                   }}
                 >
-                  ×
+                  <svg width={10} height={10} viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
+                    <path d="M2.5 2.5l5 5M7.5 2.5l-5 5" />
+                  </svg>
                 </button>
               </div>
               <div style={{ fontSize: 10.3, color: t.ink2, marginTop: 5, lineHeight: 1.5 }}>{i.body}</div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
                 <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 8.5, color: t.muted }}>{i.meta}</span>
-                <span
+                <button
+                  aria-label={i.action}
                   style={{
                     marginLeft: "auto",
+                    border: 0,
+                    background: "transparent",
+                    padding: 0,
+                    fontFamily: "inherit",
                     fontSize: 9.5,
                     color: c,
                     fontWeight: 550,
@@ -158,8 +166,8 @@ export default function InsightsFeed({ theme = "light" }: { theme?: "light" | "d
                     whiteSpace: "nowrap",
                   }}
                 >
-                  {i.action} →
-                </span>
+                  {i.action}
+                </button>
               </div>
             </div>
           );

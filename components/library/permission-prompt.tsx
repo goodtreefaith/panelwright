@@ -21,6 +21,14 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
+const Ico = ({ d, s = 12, w = 2 }: { d: string; s?: number; w?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
+    <path d={d} />
+  </svg>
+);
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+const XMARK = "M6 6l12 12M18 6L6 18";
+
 type Perm = "notifications" | "camera" | "location";
 type Decision = "pending" | "allowed" | "denied";
 
@@ -51,7 +59,6 @@ export default function PermissionPrompt({ theme = "light" }: { theme?: "light" 
           borderRadius: 14,
           padding: 16,
           color: t.ink,
-          boxShadow: "0 16px 36px -24px rgba(0,0,0,.45)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 10.5, color: t.muted, fontFamily: MONO }}>
@@ -120,8 +127,9 @@ export default function PermissionPrompt({ theme = "light" }: { theme?: "light" 
               fontWeight: 560,
             }}
           >
-            {decision === "allowed" ? "✓ Allowed" : "× Blocked"}
-            {remember ? <span style={{ color: t.muted, fontWeight: 400 }}>· saved for app.acme.co</span> : null}
+            <Ico d={decision === "allowed" ? CHECK : XMARK} />
+            {decision === "allowed" ? "Allowed" : "Blocked"}
+            {remember ? <span style={{ color: t.muted, fontWeight: 400 }}>Saved for app.acme.co</span> : null}
             <button
               onClick={() => setDecision("pending")}
               aria-label="Undo choice"

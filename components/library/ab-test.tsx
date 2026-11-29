@@ -90,7 +90,7 @@ export default function ABTest({ theme = "light" }: { theme?: "light" | "dark" }
             color: sigColor,
             background: `${sigColor}18`,
             padding: "2px 8px",
-            borderRadius: 999,
+            borderRadius: 6,
             display: "inline-flex",
             alignItems: "center",
             gap: 5,
@@ -132,7 +132,7 @@ export default function ABTest({ theme = "light" }: { theme?: "light" | "dark" }
                   fontSize: 10,
                   fontWeight: 600,
                   background: v.key === "B" ? t.accent : t.line,
-                  color: v.key === "B" ? "#fff" : t.ink2,
+                  color: v.key === "B" ? t.bg : t.ink2,
                 }}
               >
                 {v.key}

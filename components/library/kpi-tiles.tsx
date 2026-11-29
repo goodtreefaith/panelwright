@@ -29,6 +29,26 @@ const TILES: Tile[] = [
   { key: "nrr", label: "Net revenue retention", value: "112%", delta: -1.8, series: [118, 117, 116, 116, 115, 114, 114, 113, 112, 112], sub: "trailing 12 mo" },
 ];
 
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
+
 export default function KpiTiles({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
   const [sel, setSel] = useState<string>("mrr");
@@ -62,7 +82,6 @@ export default function KpiTiles({ theme = "light" }: { theme?: "light" | "dark"
           const h = 30;
           const pts = tile.series.map((v, i) => [(i / (tile.series.length - 1)) * w, h - ((v - min) / (max - min || 1)) * (h - 6) - 3] as const);
           const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-          const gid = `kpi-${tile.key}`;
           return (
             <button
               key={tile.key}
@@ -74,14 +93,14 @@ export default function KpiTiles({ theme = "light" }: { theme?: "light" | "dark"
                 boxSizing: "border-box",
                 cursor: "pointer",
                 padding: 11,
-                borderRadius: 11,
+                borderRadius: 8,
                 background: isSel ? t.panel : t.bg,
                 border: `1px solid ${isSel ? t.ink2 : t.line}`,
                 transition: "background .15s ease, border-color .15s ease",
                 display: "block",
               }}
             >
-              <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              <div style={{ fontSize: 10.5, color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {tile.label}
               </div>
               <div style={{ fontSize: 21, fontWeight: 600, letterSpacing: "-0.03em", marginTop: 4, fontVariantNumeric: "tabular-nums" }}>{tile.value}</div>
@@ -97,18 +116,12 @@ export default function KpiTiles({ theme = "light" }: { theme?: "light" | "dark"
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >
-                  {tile.delta >= 0 ? "▲" : "▼"} {Math.abs(tile.delta).toFixed(1)}%
+                  <Arrow deg={tile.delta >= 0 ? 0 : 180} /> {Math.abs(tile.delta).toFixed(1)}%
                 </span>
                 <span style={{ fontSize: 9.5, color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tile.sub}</span>
               </div>
               <svg width="100%" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ display: "block", marginTop: 8, height: 30 }}>
-                <defs>
-                  <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={color} stopOpacity="0.22" />
-                    <stop offset="100%" stopColor={color} stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <polygon points={`0,${h} ${line} ${w},${h}`} fill={`url(#${gid})`} />
+                <polygon points={`0,${h} ${line} ${w},${h}`} fill={color} fillOpacity={0.1} />
                 <polyline points={line} fill="none" stroke={color} strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
               </svg>
             </button>

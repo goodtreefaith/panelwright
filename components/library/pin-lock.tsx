@@ -134,7 +134,13 @@ export default function PinLock({ theme = "light" }: { theme?: "light" | "dark" 
                 transition: "transform 0.08s",
               }}
             >
-              {k === "del" ? "⌫" : k}
+              {k === "del" ? (
+                <svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block", margin: "0 auto" }}>
+                  <path d="M7 2.5 H17 A1.5 1.5 0 0 1 18.5 4 V12 A1.5 1.5 0 0 1 17 13.5 H7 L1.5 8 Z M10 5.5 L14 10.5 M14 5.5 L10 10.5" />
+                </svg>
+              ) : (
+                k
+              )}
             </button>
           ),
         )}

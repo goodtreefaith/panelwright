@@ -24,18 +24,18 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 type Msg = { id: number; user: string; hue: number; text: string; badge?: "mod" | "sub" };
 
 const SEED: Msg[] = [
-  { id: 1, user: "pixelpanda", hue: 330, text: "that clutch was insane", badge: "sub" },
+  { id: 1, user: "pixelpanda", hue: 345, text: "that clutch was insane", badge: "sub" },
   { id: 2, user: "kestrel_9", hue: 200, text: "chat is this real??" },
   { id: 3, user: "MODerator_jo", hue: 140, text: "reminder: be kind, no spoilers 🙏", badge: "mod" },
-  { id: 4, user: "lunar.fox", hue: 270, text: "GG GG GG", badge: "sub" },
+  { id: 4, user: "lunar.fox", hue: 14, text: "GG GG GG", badge: "sub" },
   { id: 5, user: "tomato_tim", hue: 20, text: "who else is watching from Manila 🇵🇭" },
 ];
 
 const INCOMING: Omit<Msg, "id">[] = [
   { user: "bytewizard", hue: 180, text: "new PB incoming" },
-  { user: "pixelpanda", hue: 330, text: "W stream", badge: "sub" },
+  { user: "pixelpanda", hue: 345, text: "W stream", badge: "sub" },
   { user: "kestrel_9", hue: 200, text: "he's cooking again 🔥" },
-  { user: "lunar.fox", hue: 270, text: "clip it!!", badge: "sub" },
+  { user: "lunar.fox", hue: 14, text: "clip it!!", badge: "sub" },
 ];
 
 export default function StreamChat({ theme = "light" }: { theme?: "light" | "dark" }) {

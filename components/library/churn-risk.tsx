@@ -54,7 +54,7 @@ export default function ChurnRisk({ theme = "light" }: { theme?: "light" | "dark
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>MRR at risk</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>MRR at risk</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
             <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", color: t.bad }}>
               ${(atRisk / 1000).toFixed(1)}k
@@ -63,7 +63,7 @@ export default function ChurnRisk({ theme = "light" }: { theme?: "light" | "dark
           </div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Flagged</div>
+          <div style={{ fontSize: 10.5, color: t.muted }}>Flagged</div>
           <div style={{ fontSize: 15, fontWeight: 600, marginTop: 3, fontVariantNumeric: "tabular-nums" }}>{flagged.length}</div>
         </div>
       </div>
@@ -100,7 +100,11 @@ export default function ChurnRisk({ theme = "light" }: { theme?: "light" | "dark
             >
               <div style={{ display: "flex", alignItems: "baseline" }}>
                 <span style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: t.ink, fontWeight: 550, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {isFlagged ? "⚑ " : ""}
+                  {isFlagged && (
+                    <svg width={10} height={10} viewBox="0 0 10 10" fill="none" stroke={t.bad} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-label="Flagged" style={{ marginRight: 5, verticalAlign: "-1px" }}>
+                      <path d="M2.2 9.2V1.2M2.2 1.6h5.6L6.5 3.6l1.3 2H2.2" />
+                    </svg>
+                  )}
                   {a.name}
                 </span>
                 <span style={{ width: 52, textAlign: "right", fontFamily: MONO, fontSize: 10.5, color: t.ink2, fontVariantNumeric: "tabular-nums" }}>

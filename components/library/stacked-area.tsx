@@ -79,8 +79,11 @@ export default function StackedArea({ theme = "light" }: { theme?: "light" | "da
             {total.toFixed(1)}<span style={{ fontSize: 14, color: t.muted }}>k</span>
           </div>
         </div>
-        <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 11, color: growth >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
-          {growth >= 0 ? "▲" : "▼"} {Math.abs(growth).toFixed(1)}% MoM
+        <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", fontFamily: MONO, fontSize: 11, color: growth >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
+          <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true" style={{ marginRight: 4 }}>
+            <path d={growth >= 0 ? "M4 1 L7.5 7 H0.5 Z" : "M4 7 L7.5 1 H0.5 Z"} fill="currentColor" />
+          </svg>
+          {Math.abs(growth).toFixed(1)}% MoM
         </span>
       </div>
 

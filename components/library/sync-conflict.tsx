@@ -21,6 +21,13 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
+const Ico = ({ d, s = 12, w = 2 }: { d: string; s?: number; w?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
+    <path d={d} />
+  </svg>
+);
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+
 type Side = "local" | "remote";
 type Version = { key: Side; label: string; who: string; when: string; lines: { text: string; changed: boolean }[] };
 
@@ -69,9 +76,9 @@ export default function SyncConflict({ theme = "light" }: { theme?: "light" | "d
           boxSizing: "border-box",
         }}
       >
-        <div style={{ width: 34, height: 34, borderRadius: 999, background: `${t.ok}1a`, color: t.ok, display: "grid", placeItems: "center", margin: "0 auto", fontWeight: 700 }}>✓</div>
+        <div style={{ width: 34, height: 34, borderRadius: 999, background: `${t.ok}1a`, color: t.ok, display: "grid", placeItems: "center", margin: "0 auto" }}><Ico d={CHECK} s={16} /></div>
         <div style={{ fontSize: 13.5, fontWeight: 600, marginTop: 10 }}>Conflict resolved</div>
-        <div style={{ fontSize: 11, color: t.ink2, marginTop: 3 }}>Kept the {picked === "local" ? "your" : "server"} version of “Launch plan”.</div>
+        <div style={{ fontSize: 11, color: t.ink2, marginTop: 3 }}>Kept {picked === "local" ? "your" : "the server"} version of “Launch plan”.</div>
         <button
           onClick={() => {
             setResolved(false);
@@ -100,7 +107,7 @@ export default function SyncConflict({ theme = "light" }: { theme?: "light" | "d
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-        <span style={{ width: 22, height: 22, borderRadius: 6, background: `${t.warn}1c`, color: t.warn, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700 }}>!</span>
+        <span style={{ width: 22, height: 22, borderRadius: 6, background: `${t.warn}1c`, color: t.warn, display: "grid", placeItems: "center" }}><Ico d="M12 6v8M12 18h.01" s={12} /></span>
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Sync conflict</div>
           <div style={{ fontSize: 10.5, color: t.muted }}>“Launch plan” changed in two places</div>

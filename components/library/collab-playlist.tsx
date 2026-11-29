@@ -24,10 +24,10 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 type Track = { title: string; artist: string; len: string; by: string; hue: number };
 
 const TRACKS: Track[] = [
-  { title: "Midnight City", artist: "M83", len: "4:03", by: "Lena", hue: 262 },
+  { title: "Midnight City", artist: "M83", len: "4:03", by: "Lena", hue: 200 },
   { title: "Dreams", artist: "Fleetwood Mac", len: "4:17", by: "Omar", hue: 28 },
   { title: "Get Lucky", artist: "Daft Punk", len: "6:09", by: "Jo", hue: 168 },
-  { title: "Electric Feel", artist: "MGMT", len: "3:49", by: "Lena", hue: 262 },
+  { title: "Electric Feel", artist: "MGMT", len: "3:49", by: "Lena", hue: 200 },
   { title: "Redbone", artist: "Childish Gambino", len: "5:27", by: "Omar", hue: 28 },
 ];
 
@@ -58,12 +58,14 @@ export default function CollabPlaylist({ theme = "light" }: { theme?: "light" | 
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
-        <div style={{ width: 44, height: 44, borderRadius: 10, background: `linear-gradient(135deg, ${t.accent}, hsl(320 60% 60%))`, display: "grid", placeItems: "center", color: "#fff", fontSize: 18, flexShrink: 0 }}>
-          ♫
+        <div style={{ width: 44, height: 44, borderRadius: 10, background: `${t.accent}16`, border: `1px solid ${t.accent}33`, display: "grid", placeItems: "center", color: t.accent, flexShrink: 0, boxSizing: "border-box" }}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
         </div>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Roadtrip Friday</div>
-          <div style={{ fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{TRACKS.length} tracks · 24 min · 3 collaborators</div>
+          <div style={{ fontSize: 11, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{TRACKS.length} tracks, 24 min, 3 collaborators</div>
         </div>
       </div>
 

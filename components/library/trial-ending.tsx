@@ -21,6 +21,13 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
+const Ico = ({ d, s = 12, w = 2 }: { d: string; s?: number; w?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
+    <path d={d} />
+  </svg>
+);
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+
 const TOTAL = 14;
 const PLANS: { id: string; name: string; price: number; seats: string }[] = [
   { id: "team", name: "Team", price: 24, seats: "up to 10 seats" },
@@ -57,10 +64,10 @@ export default function TrialEnding({ theme = "light" }: { theme?: "light" | "da
           boxSizing: "border-box",
         }}
       >
-        <div style={{ width: 34, height: 34, borderRadius: 999, background: `${t.ok}1c`, color: t.ok, display: "grid", placeItems: "center", margin: "0 auto", fontSize: 16, fontWeight: 700 }}>✓</div>
+        <div style={{ width: 34, height: 34, borderRadius: 999, background: `${t.ok}1c`, color: t.ok, display: "grid", placeItems: "center", margin: "0 auto" }}><Ico d={CHECK} s={16} /></div>
         <div style={{ fontSize: 14, fontWeight: 600, marginTop: 10 }}>Welcome to {sel.name}</div>
         <div style={{ fontSize: 11, color: t.muted, marginTop: 3 }}>
-          ${price}/seat · billed {yearly ? "yearly" : "monthly"}
+          ${price}/seat, billed {yearly ? "yearly" : "monthly"}
         </div>
         <button onClick={() => setDone(false)} style={{ marginTop: 12, border: 0, background: "transparent", color: t.accent, fontFamily: MONO, fontSize: 10.5, cursor: "pointer" }}>
           reset demo
@@ -173,7 +180,7 @@ export default function TrialEnding({ theme = "light" }: { theme?: "light" | "da
           onClick={() => setLeft((l) => (l === 0 ? 3 : l - 1))}
           style={{ border: 0, background: "transparent", color: t.muted, fontFamily: "inherit", fontSize: "inherit", cursor: "pointer", padding: 0 }}
         >
-          skip a day ›
+          skip a day
         </button>
       </div>
     </div>

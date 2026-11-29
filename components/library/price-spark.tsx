@@ -107,8 +107,11 @@ export default function PriceSpark({ theme = "light" }: { theme?: "light" | "dar
         <span style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.04em", fontVariantNumeric: "tabular-nums" }}>
           ${shown.toFixed(2)}
         </span>
-        <span style={{ fontSize: 12, color, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
-          {up ? "▲" : "▼"} {Math.abs(delta).toFixed(2)} ({up ? "+" : "−"}
+        <span style={{ fontSize: 12, color, fontFamily: MONO, fontVariantNumeric: "tabular-nums", display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true">
+            <path d={up ? "M4 1 L7.5 7 H0.5 Z" : "M4 7 L7.5 1 H0.5 Z"} fill="currentColor" />
+          </svg>
+          {Math.abs(delta).toFixed(2)} ({up ? "+" : "−"}
           {Math.abs(pct).toFixed(2)}%)
         </span>
       </div>
@@ -124,14 +127,8 @@ export default function PriceSpark({ theme = "light" }: { theme?: "light" | "dar
         }}
         onMouseLeave={() => setHover(null)}
       >
-        <defs>
-          <linearGradient id="ps-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={color} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={color} stopOpacity="0" />
-          </linearGradient>
-        </defs>
         <line x1="0" y1={y(first)} x2={w} y2={y(first)} stroke={t.line} strokeDasharray="2 3" />
-        <path d={area} fill="url(#ps-fill)" />
+        <path d={area} fill={color} opacity="0.1" />
         <path d={line} fill="none" stroke={color} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
         {hover !== null && (
           <g>
@@ -143,14 +140,13 @@ export default function PriceSpark({ theme = "light" }: { theme?: "light" | "dar
       </svg>
 
       <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${t.line}` }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, fontFamily: MONO, color: t.muted, letterSpacing: "0.12em", textTransform: "uppercase" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: t.muted }}>
           <span>52-week range</span>
-          <span style={{ fontVariantNumeric: "tabular-nums", letterSpacing: 0, textTransform: "none" }}>
+          <span style={{ fontVariantNumeric: "tabular-nums", fontFamily: MONO, fontSize: 10 }}>
             {Math.round(yrPos)}% of range
           </span>
         </div>
-        <div style={{ position: "relative", height: 6, borderRadius: 999, background: t.panel, marginTop: 8 }}>
-          <div style={{ position: "absolute", inset: 0, borderRadius: 999, background: `linear-gradient(90deg, ${t.bad}, ${t.warn}, ${t.ok})`, opacity: 0.35 }} />
+        <div style={{ position: "relative", height: 6, borderRadius: 999, background: t.line, marginTop: 8 }}>
           <div
             style={{
               position: "absolute",

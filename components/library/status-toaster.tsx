@@ -21,9 +21,9 @@ const THEME = {
 type Flavor = "success" | "warning" | "error";
 
 const FLAVORS: Record<Flavor, { title: string; body: string; icon: string }> = {
-  success: { title: "Changes published", body: "Your site is live at acme.com", icon: "✓" },
-  warning: { title: "Storage almost full", body: "184 GB of 200 GB used — upgrade soon", icon: "!" },
-  error: { title: "Upload failed", body: "brand-kit.zip exceeded the 100 MB limit", icon: "×" },
+  success: { title: "Changes published", body: "Your site is live at acme.com", icon: "M5 12.5l4.5 4.5L19 7.5" },
+  warning: { title: "Storage almost full", body: "184 GB of 200 GB used — upgrade soon", icon: "M12 6v8M12 18h.01" },
+  error: { title: "Upload failed", body: "brand-kit.zip exceeded the 100 MB limit", icon: "M6 6l12 12M18 6L6 18" },
 };
 
 export default function StatusToaster({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -53,11 +53,9 @@ export default function StatusToaster({ theme = "light" }: { theme?: "light" | "
           display: "flex",
           gap: 10,
           background: t.bg,
-          border: `1px solid ${t.line}`,
-          borderLeft: `3px solid ${c}`,
+          border: `1px solid ${c}40`,
           borderRadius: 10,
           padding: "11px 12px",
-          boxShadow: "0 10px 28px -18px rgba(0,0,0,.4)",
           animation: "stin 0.34s cubic-bezier(.2,.9,.25,1)",
           alignItems: "flex-start",
         }}
@@ -71,19 +69,19 @@ export default function StatusToaster({ theme = "light" }: { theme?: "light" | "
             color: c,
             display: "grid",
             placeItems: "center",
-            fontSize: 12,
-            fontWeight: 700,
             flexShrink: 0,
           }}
         >
-          {f.icon}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={f.icon} />
+          </svg>
         </span>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 11.5, fontWeight: 590, color: t.ink }}>{f.title}</div>
           <div style={{ fontSize: 10.5, color: t.muted, marginTop: 1, lineHeight: 1.45 }}>{f.body}</div>
           {flavor === "success" && (
             <div style={{ marginTop: 7, display: "flex", gap: 6 }}>
-              <span style={{ fontSize: 10, color: c, fontWeight: 550, cursor: "pointer" }}>View site →</span>
+              <span style={{ fontSize: 10, color: c, fontWeight: 550, cursor: "pointer" }}>View site</span>
               <span style={{ fontSize: 10, color: t.muted, cursor: "pointer" }}>Undo</span>
             </div>
           )}
@@ -111,9 +109,11 @@ export default function StatusToaster({ theme = "light" }: { theme?: "light" | "
         </div>
         <button
           aria-label="Dismiss"
-          style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 13, lineHeight: 1 }}
+          style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 2, display: "grid", placeItems: "center" }}
         >
-          ×
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
         </button>
       </div>
 

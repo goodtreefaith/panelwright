@@ -75,9 +75,6 @@ export default function SwipeConfirm({ theme = "light" }: { theme?: "light" | "d
         boxSizing: "border-box",
       }}
     >
-      <style>{`
-        @keyframes sc-shimmer { 0% { background-position: -120px 0; } 100% { background-position: 220px 0; } }
-      `}</style>
 
       <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
         Transfer
@@ -127,13 +124,7 @@ export default function SwipeConfirm({ theme = "light" }: { theme?: "light" | "d
             paddingLeft: done ? 0 : KNOB / 2,
             fontSize: 12.5,
             fontWeight: 500,
-            color: done ? "#fff" : "transparent",
-            backgroundImage: done ? "none" : `linear-gradient(90deg, ${t.muted} 0%, ${t.ink} 50%, ${t.muted} 100%)`,
-            backgroundSize: "120px 100%",
-            backgroundRepeat: "no-repeat",
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-            animation: done ? "none" : "sc-shimmer 2.2s linear infinite",
+            color: done ? t.bg : t.ink2,
             opacity: done ? 1 : Math.max(0, 1 - frac * 1.6),
             pointerEvents: "none",
           }}

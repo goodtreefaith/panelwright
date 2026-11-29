@@ -53,7 +53,6 @@ export default function ProgressToast({ theme = "light" }: { theme?: "light" | "
           border: `1px solid ${t.line}`,
           borderRadius: 12,
           padding: "12px 13px",
-          boxShadow: "0 14px 30px -20px rgba(0,0,0,.45)",
           color: t.ink,
         }}
       >
@@ -76,19 +75,6 @@ export default function ProgressToast({ theme = "light" }: { theme?: "light" | "
 
         <div style={{ height: 4, borderRadius: 999, background: t.panel, border: `1px solid ${t.line}`, marginTop: 11, overflow: "hidden", position: "relative" }}>
           <div style={{ width: `${pct}%`, height: "100%", background: c, transition: "width 0.12s linear, background 0.2s" }} />
-          {!paused && !done && !cancelled && (
-            <div
-              style={{
-                position: "absolute",
-                top: 0,
-                bottom: 0,
-                width: 40,
-                left: `calc(${pct}% - 40px)`,
-                background: "linear-gradient(90deg, transparent, rgba(255,255,255,.45), transparent)",
-                animation: "ptsheen 1.1s ease-in-out infinite",
-              }}
-            />
-          )}
         </div>
 
         <div style={{ display: "flex", gap: 12, marginTop: 10, alignItems: "center" }}>
@@ -123,7 +109,6 @@ export default function ProgressToast({ theme = "light" }: { theme?: "light" | "
           </span>
         </div>
       </div>
-      <style>{`@keyframes ptsheen{0%{opacity:0}50%{opacity:1}100%{opacity:0}}`}</style>
     </div>
   );
 }

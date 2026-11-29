@@ -75,7 +75,6 @@ export default function DeleteConfirm({ theme = "light" }: { theme?: "light" | "
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
-        boxShadow: "0 18px 40px -26px rgba(0,0,0,.45)",
       }}
     >
       <div style={{ display: "flex", gap: 11, alignItems: "flex-start" }}>
@@ -178,7 +177,7 @@ export default function DeleteConfirm({ theme = "light" }: { theme?: "light" | "
             borderRadius: 8,
             border: 0,
             background: t.bad,
-            color: "#fff",
+            color: t.bg,
             fontSize: 11.5,
             fontWeight: 550,
             fontFamily: "inherit",

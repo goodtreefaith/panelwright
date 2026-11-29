@@ -94,7 +94,7 @@ export default function ProfileStrength({ theme = "light" }: { theme?: "light" |
             onClick={() => toggle(i.id)}
             style={{ display: "flex", alignItems: "center", gap: 9, width: "100%", textAlign: "left", padding: "6px 6px", border: 0, borderRadius: 7, background: "transparent", cursor: "pointer", fontFamily: "inherit", color: t.ink }}
           >
-            <span style={{ width: 16, height: 16, borderRadius: 999, flexShrink: 0, display: "grid", placeItems: "center", background: i.done ? t.ok : "transparent", border: i.done ? 0 : `1.5px solid ${t.line}`, color: "#fff", transition: "all .15s" }}>
+            <span style={{ width: 16, height: 16, borderRadius: 999, flexShrink: 0, display: "grid", placeItems: "center", background: i.done ? t.ok : "transparent", border: i.done ? 0 : `1.5px solid ${t.line}`, color: t.bg, transition: "all .15s" }}>
               {i.done && (
                 <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M5 12.5l4.5 4.5L19 7.5" />

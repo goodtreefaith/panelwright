@@ -60,7 +60,6 @@ export default function SessionTimeout({ theme = "light" }: { theme?: "light" | 
         fontFamily: SANS,
         boxSizing: "border-box",
         textAlign: "center",
-        boxShadow: "0 18px 40px -26px rgba(0,0,0,.45)",
       }}
     >
       <div style={{ position: "relative", width: 76, height: 76, margin: "4px auto 0" }}>

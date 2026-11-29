@@ -104,7 +104,7 @@ export default function PodList({ theme = "light" }: { theme?: "light" | "dark" 
             <div style={{ display: "grid", gridTemplateColumns: "104px 32px 40px 1fr 1fr", gap: 8, alignItems: "center", marginTop: 6, paddingLeft: 14 }}>
               <span style={{ fontFamily: MONO, fontSize: 9.5, color: c }}>{p.status}</span>
               <span style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{p.ready}</span>
-              <span style={{ fontFamily: MONO, fontSize: 9.5, color: p.restarts > 5 ? t.bad : t.muted, fontVariantNumeric: "tabular-nums" }}>↻ {p.restarts}</span>
+              <span style={{ fontFamily: MONO, fontSize: 9.5, color: p.restarts > 5 ? t.bad : t.muted, fontVariantNumeric: "tabular-nums", display: "flex", alignItems: "center", gap: 3 }} title="restarts"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>{p.restarts}</span>
               {meter(p.cpu, t.accent)}
               {meter(p.mem, p.mem > 85 ? t.bad : t.ink2)}
             </div>

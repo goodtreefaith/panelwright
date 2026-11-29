@@ -29,7 +29,7 @@ const ICONS: Record<string, string> = {
   card: "M3 8h18v10H3zM3 11.5h18",
   mail: "M4 6h16v12H4zM4 7l8 6 8-6",
   cal: "M5 6h14v13H5zM5 10h14M9 4v4M15 4v4",
-  pill: "M8 16l8-8a3.2 3.2 0 014.5 4.5l-8 8A3.2 3.2 0 018 16zM12 12l4 4",
+  globe: "M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18",
 };
 
 const INITIAL: Reminder[] = [
@@ -37,7 +37,7 @@ const INITIAL: Reminder[] = [
   { id: 2, label: "Invoice #1042 due", when: "today", tone: "bad", icon: "card" },
   { id: 3, label: "Reply to Mara", when: "in 2h", tone: "warn", icon: "mail" },
   { id: 4, label: "Design review", when: "Fri 3:00 PM", tone: "ok", icon: "cal" },
-  { id: 5, label: "Renew domain", when: "in 5d", tone: "warn", icon: "pill" },
+  { id: 5, label: "Renew domain", when: "in 5d", tone: "warn", icon: "globe" },
 ];
 
 export default function ReminderPills({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -83,7 +83,7 @@ export default function ReminderPills({ theme = "light" }: { theme?: "light" | "
                 gap: 6,
                 background: `${c}12`,
                 border: `1px solid ${c}38`,
-                borderRadius: 999,
+                borderRadius: 6,
                 padding: "4px 5px 4px 9px",
                 animation: "rpin 0.25s ease",
               }}
@@ -99,19 +99,19 @@ export default function ReminderPills({ theme = "light" }: { theme?: "light" | "
                 style={{
                   width: 16,
                   height: 16,
-                  borderRadius: 999,
+                  borderRadius: 4,
                   border: 0,
                   background: `${c}1f`,
                   color: c,
                   cursor: "pointer",
-                  fontSize: 11,
-                  lineHeight: 1,
                   display: "grid",
                   placeItems: "center",
                   padding: 0,
                 }}
               >
-                ×
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
               </button>
             </span>
           );

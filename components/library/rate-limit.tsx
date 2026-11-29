@@ -70,7 +70,7 @@ export default function RateLimit({ theme = "light" }: { theme?: "light" | "dark
                 <span style={{ color: t.ink2 }}>{b.label}</span>
                 <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.muted, fontVariantNumeric: "tabular-nums" }}>
                   <b style={{ color: c, fontWeight: 580 }}>{b.used}</b> / {b.limit}
-                  <span style={{ color: t.line === "#e4e0d8" ? "#bdb8ae" : "#6f6a62" }}>{b.unit}</span>
+                  <span style={{ color: t.muted }}>{b.unit}</span>
                 </span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
@@ -110,17 +110,23 @@ export default function RateLimit({ theme = "light" }: { theme?: "light" | "dark
         <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10.5, color: t.ink2, fontWeight: 550 }}>
           00:38
         </span>
-        <span
+        <button
+          aria-label="Raise rate limits"
           style={{
             marginLeft: "auto",
-            fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
-            fontSize: 9,
+            border: `1px solid ${t.line}`,
+            background: "transparent",
+            borderRadius: 6,
+            padding: "3px 8px",
+            fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif',
+            fontSize: 10.5,
+            fontWeight: 500,
             color: t.accent,
             cursor: "pointer",
           }}
         >
-          raise limits →
-        </span>
+          Raise limits
+        </button>
       </div>
     </div>
   );

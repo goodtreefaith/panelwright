@@ -72,7 +72,6 @@ export default function ApiHealth({ theme = "light" }: { theme?: "light" | "dark
             height: 7,
             borderRadius: 999,
             background: overall ? t.ok : t.warn,
-            boxShadow: `0 0 0 3px ${overall ? t.ok : t.warn}22`,
           }}
         />
         <span style={{ fontWeight: 600, fontSize: 13 }}>API health</span>

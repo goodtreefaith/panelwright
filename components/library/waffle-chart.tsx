@@ -98,8 +98,8 @@ export default function WaffleChart({ theme = "light" }: { theme?: "light" | "da
           </span>
           <span style={{ fontSize: 14, color: t.muted }}>%</span>
         </div>
-        <div style={{ fontSize: 11, color: t.muted, height: 15 }}>
-          {hover === null ? "of 100 tasks completed" : hover >= 0 ? `${CATS[hover].label} · ${CATS[hover].pct} tasks` : `Not started · ${remaining} tasks`}
+        <div style={{ fontSize: 11, color: t.muted, height: 15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {hover === null ? "of 100 tasks done" : hover >= 0 ? CATS[hover].label : "Not started"}
         </div>
 
         <div style={{ display: "grid", gap: 6, marginTop: 14 }}>

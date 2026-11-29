@@ -21,14 +21,14 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
-type Level = { emoji: string; label: string; score: number };
+type Level = { mouth: string; label: string; score: number };
 
 const LEVELS: Level[] = [
-  { emoji: "😄", label: "Great", score: 5 },
-  { emoji: "🙂", label: "Good", score: 4 },
-  { emoji: "😐", label: "Okay", score: 3 },
-  { emoji: "😕", label: "Meh", score: 2 },
-  { emoji: "😣", label: "Rough", score: 1 },
+  { mouth: "M8 13.5c1 2 2.4 3 4 3s3-1 4-3", label: "Great", score: 5 },
+  { mouth: "M8.5 14c1 1.2 2.2 1.8 3.5 1.8s2.5-.6 3.5-1.8", label: "Good", score: 4 },
+  { mouth: "M8.5 15h7", label: "Okay", score: 3 },
+  { mouth: "M8.5 15.8c1-.8 2.2-1.2 3.5-1.2s2.5.4 3.5 1.2", label: "Meh", score: 2 },
+  { mouth: "M8 16.5c1-2 2.4-3 4-3s3 1 4 3", label: "Rough", score: 1 },
 ];
 
 // Votes per level (Great → Rough) for the last 6 weeks, oldest first.
@@ -78,12 +78,17 @@ export default function TeamPulse({ theme = "light" }: { theme?: "light" | "dark
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Team pulse · Week 48</div>
+          <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>
+            Team pulse <span style={{ fontWeight: 400, color: t.muted }}>week 48</span>
+          </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 5 }}>
             <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{score.toFixed(2)}</span>
             <span style={{ fontSize: 11, color: t.muted, fontFamily: MONO }}>/ 5</span>
-            <span style={{ fontSize: 10, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: diff >= 0 ? t.ok : t.bad }}>
-              {diff >= 0 ? "▲" : "▼"} {Math.abs(diff).toFixed(2)}
+            <span style={{ fontSize: 10, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: diff >= 0 ? t.ok : t.bad, display: "inline-flex", alignItems: "center", gap: 3 }}>
+              <svg width="7" height="7" viewBox="0 0 10 10" fill="currentColor" aria-label={diff >= 0 ? "up" : "down"}>
+                <path d={diff >= 0 ? "M5 1l4 7H1z" : "M5 9L1 2h8z"} />
+              </svg>
+              {Math.abs(diff).toFixed(2)}
             </span>
           </div>
         </div>
@@ -104,7 +109,10 @@ export default function TeamPulse({ theme = "light" }: { theme?: "light" | "dark
               onClick={() => setMine(mineHere ? null : i)}
               style={{ display: "flex", alignItems: "center", gap: 8, border: 0, background: "transparent", padding: 0, cursor: "pointer", fontFamily: "inherit", color: t.ink }}
             >
-              <span style={{ fontSize: 15, width: 20, textAlign: "center", filter: mine !== null && !mineHere ? "grayscale(.6)" : "none" }}>{l.emoji}</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={mine === null || mineHere ? colors[i] : t.muted} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, width: 20 }} aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d={`M9 9.5v.5M15 9.5v.5${l.mouth}`} />
+              </svg>
               <span style={{ fontSize: 10.5, color: t.ink2, width: 34, textAlign: "left" }}>{l.label}</span>
               <div style={{ flex: 1, height: 9, borderRadius: 999, background: t.panel, border: `1px solid ${t.line}`, overflow: "hidden", boxSizing: "border-box" }}>
                 <div style={{ width: `${(cur[i] / max) * 100}%`, height: "100%", borderRadius: 999, background: colors[i], opacity: mine === null || mineHere ? 1 : 0.55, transition: "width .3s ease, opacity .2s" }} />
@@ -117,7 +125,7 @@ export default function TeamPulse({ theme = "light" }: { theme?: "light" | "dark
 
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 12, paddingTop: 10, borderTop: `1px solid ${t.line}`, fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
         <span>{total} of 28 responded</span>
-        <span>{mine === null ? "tap an emoji to vote" : `you voted ${LEVELS[mine].label.toLowerCase()}`}</span>
+        <span>{mine === null ? "Tap a mood to vote" : `You voted ${LEVELS[mine].label.toLowerCase()}`}</span>
       </div>
     </div>
   );

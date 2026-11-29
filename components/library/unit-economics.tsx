@@ -133,7 +133,7 @@ export default function UnitEconomics({ theme = "light" }: { theme?: "light" | "
 function Block({ t, label, value, sub, color }: { t: (typeof THEME)["light"]; label: string; value: string; sub: string; color?: string }) {
   return (
     <div style={{ background: t.panel, borderRadius: 10, padding: "9px 10px" }}>
-      <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>{label}</div>
+      <div style={{ fontSize: 10.5, color: t.muted }}>{label}</div>
       <div style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 4, color: color ?? t.ink, fontVariantNumeric: "tabular-nums" }}>{value}</div>
       <div style={{ fontSize: 9.5, color: t.muted, marginTop: 2 }}>{sub}</div>
     </div>

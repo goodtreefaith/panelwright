@@ -56,7 +56,7 @@ export default function WebVitals({ theme = "light" }: { theme?: "light" | "dark
     >
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
         <div>
-          <div style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.12em", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             Core Web Vitals
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 5, marginTop: 2 }}>
@@ -81,8 +81,7 @@ export default function WebVitals({ theme = "light" }: { theme?: "light" | "dark
               key={m.key}
               title={m.hint}
               style={{
-                border: `1px solid ${t.line}`,
-                borderRadius: 9,
+                borderRadius: 8,
                 padding: "8px 9px",
                 background: t.panel,
               }}
@@ -118,9 +117,9 @@ export default function WebVitals({ theme = "light" }: { theme?: "light" | "dark
       </div>
 
       <div style={{ marginTop: 12, display: "flex", gap: 10, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.muted }}>
-        <span style={{ color: t.ok }}>● good</span>
-        <span style={{ color: t.warn }}>● needs improvement</span>
-        <span style={{ color: t.bad }}>● poor</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 6, height: 6, borderRadius: 999, background: t.ok }} />good</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 6, height: 6, borderRadius: 999, background: t.warn }} />needs improvement</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><span style={{ width: 6, height: 6, borderRadius: 999, background: t.bad }} />poor</span>
       </div>
     </div>
   );

@@ -22,8 +22,8 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 
 const DEVICES: { key: string; label: string; count: number; delta: number; color: string; os: string }[] = [
   { key: "desktop", label: "Desktop", count: 21480, delta: -2.4, color: "#0a6c86", os: "macOS 46% · Windows 41% · Linux 13%" },
-  { key: "mobile", label: "Mobile", count: 16920, delta: 5.8, color: "#1b7f4c", os: "iOS 58% · Android 42%" },
-  { key: "tablet", label: "Tablet", count: 2610, delta: 0.7, color: "#9a6200", os: "iPadOS 81% · Android 19%" },
+  { key: "mobile", label: "Mobile", count: 16920, delta: 5.8, color: "#7c8f2a", os: "iOS 58% · Android 42%" },
+  { key: "tablet", label: "Tablet", count: 2610, delta: 0.7, color: "#c2611f", os: "iPadOS 81% · Android 19%" },
 ];
 
 const ICONS: Record<string, string> = {
@@ -31,6 +31,26 @@ const ICONS: Record<string, string> = {
   mobile: "M7 3h6a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 15h2",
   tablet: "M5 3h10a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 15h2",
 };
+
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
 
 export default function DeviceSplit({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
@@ -122,7 +142,7 @@ export default function DeviceSplit({ theme = "light" }: { theme?: "light" | "da
               <div style={{ display: "flex", alignItems: "baseline", marginTop: 3, paddingLeft: 20, fontFamily: MONO, fontSize: 10, color: t.muted }}>
                 <span style={{ fontVariantNumeric: "tabular-nums" }}>{d.count.toLocaleString()}</span>
                 <span style={{ marginLeft: "auto", color: d.delta >= 0 ? t.ok : t.bad, fontVariantNumeric: "tabular-nums" }}>
-                  {d.delta >= 0 ? "▲" : "▼"} {Math.abs(d.delta).toFixed(1)}%
+                  <Arrow deg={d.delta >= 0 ? 0 : 180} /> {Math.abs(d.delta).toFixed(1)}%
                 </span>
               </div>
             </div>

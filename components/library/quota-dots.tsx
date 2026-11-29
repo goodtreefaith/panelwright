@@ -56,7 +56,7 @@ export default function QuotaDots({ theme = "light" }: { theme?: "light" | "dark
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             Plan quota · resets in {days}d
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 4 }}>
@@ -82,7 +82,7 @@ export default function QuotaDots({ theme = "light" }: { theme?: "light" | "dark
               border: `1px solid ${key === x.key ? t.ink2 : t.line}`,
               background: key === x.key ? t.panel : "transparent",
               color: key === x.key ? t.ink : t.muted,
-              borderRadius: 999,
+              borderRadius: 6,
               padding: "3px 9px",
               fontSize: 10.5,
               cursor: "pointer",

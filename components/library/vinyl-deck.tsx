@@ -64,9 +64,9 @@ export default function VinylDeck({ theme = "light" }: { theme?: "light" | "dark
                 animationPlayState: playing ? "running" : "paused",
               }}
             >
-              <circle cx={c} cy={c} r="98" fill="#16151a" />
+              <circle cx={c} cy={c} r="98" fill="#121617" />
               {[90, 82, 74, 66, 58, 50, 42].map((r) => (
-                <circle key={r} cx={c} cy={c} r={r} fill="none" stroke="#2a2830" strokeWidth="0.8" />
+                <circle key={r} cx={c} cy={c} r={r} fill="none" stroke="#262d30" strokeWidth="0.8" />
               ))}
               <path d={`M ${c} ${c} L ${c + 98} ${c} A 98 98 0 0 0 ${c + 49} ${c - 84.9} Z`} fill="#fff" opacity="0.04" />
               <path d={`M ${c} ${c} L ${c - 98} ${c} A 98 98 0 0 0 ${c - 49} ${c + 84.9} Z`} fill="#fff" opacity="0.04" />
@@ -91,7 +91,8 @@ export default function VinylDeck({ theme = "light" }: { theme?: "light" | "dark
       <div style={{ display: "flex", alignItems: "center", marginTop: 14 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: playing ? t.ok : t.muted }}>
-            {playing ? "● Now spinning" : "Paused"}
+            {playing && <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "currentColor", marginRight: 6, verticalAlign: 1 }} />}
+            {playing ? "Now spinning" : "Paused"}
           </div>
           <div style={{ fontSize: 14, fontWeight: 600, marginTop: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.track}</div>
           <div style={{ fontSize: 11.5, color: t.muted }}>{s.artist}</div>

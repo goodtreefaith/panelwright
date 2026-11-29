@@ -55,8 +55,7 @@ export default function InlineAlerts({ theme = "light" }: { theme?: "light" | "d
                 display: "flex",
                 gap: 10,
                 background: `${c}0f`,
-                border: `1px solid ${c}33`,
-                borderLeft: `3px solid ${c}`,
+                border: `1px solid ${c}40`,
                 borderRadius: 10,
                 padding: "10px 11px",
                 animation: "iain 0.25s ease",
@@ -72,15 +71,17 @@ export default function InlineAlerts({ theme = "light" }: { theme?: "light" | "d
                   aria-label={a.action}
                   style={{ marginTop: 6, border: 0, background: "transparent", padding: 0, color: c, fontSize: 10.5, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
                 >
-                  {a.action} →
+                  {a.action}
                 </button>
               </div>
               <button
                 onClick={() => setHidden((p) => [...p, a.id])}
                 aria-label={`Dismiss ${a.id} alert`}
-                style={{ alignSelf: "flex-start", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}
+                style={{ alignSelf: "flex-start", border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 0, display: "grid", placeItems: "center" }}
               >
-                ×
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
               </button>
             </div>
           );

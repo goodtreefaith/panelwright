@@ -76,10 +76,10 @@ export default function TimeRing({
             return (
               <line
                 key={i}
-                x1={cx + Math.cos(a) * r1}
-                y1={cy + Math.sin(a) * r1}
-                x2={cx + Math.cos(a) * r2}
-                y2={cy + Math.sin(a) * r2}
+                x1={(cx + Math.cos(a) * r1).toFixed(2)}
+                y1={(cy + Math.sin(a) * r1).toFixed(2)}
+                x2={(cx + Math.cos(a) * r2).toFixed(2)}
+                y2={(cy + Math.sin(a) * r2).toFixed(2)}
                 stroke={t.line}
                 strokeWidth="1"
               />
@@ -110,7 +110,7 @@ export default function TimeRing({
             <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums", lineHeight: 1.1 }}>
               {mm}:{ss}
             </div>
-            <div style={{ fontSize: 9, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', letterSpacing: "0.08em", textTransform: "uppercase" }}>
+            <div style={{ fontSize: 10.5, color: t.muted }}>
               elapsed
             </div>
           </div>
@@ -135,13 +135,9 @@ export default function TimeRing({
             <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.ink2 }}>{totalMin} min</span>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5 }}>
-            <span style={{ color: t.muted }}>Completions</span>
-            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.ink2 }}>3 today</span>
+            <span style={{ color: t.muted }}>Done today</span>
+            <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', color: t.ink2 }}>3</span>
           </div>
-        </div>
-
-        <div style={{ marginTop: 12, height: 3, borderRadius: 999, background: t.panel, overflow: "hidden" }}>
-          <div style={{ width: `${frac * 100}%`, height: "100%", background: color, transition: "width 1s linear" }} />
         </div>
       </div>
     </div>

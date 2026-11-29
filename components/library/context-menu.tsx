@@ -90,7 +90,7 @@ export default function ContextMenu({ theme = "light" }: { theme?: "light" | "da
             boxShadow: `0 0 0 3px ${t.accent}22`,
           }}
         >
-          <div style={{ height: 52, borderRadius: 5, background: `linear-gradient(135deg, ${t.accent}33, ${t.line})` }} />
+          <div style={{ height: 52, borderRadius: 5, background: `${t.accent}22` }} />
           <div style={{ marginTop: 6, fontSize: 10.5, fontWeight: 550, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             Q4-board-deck.pdf
           </div>

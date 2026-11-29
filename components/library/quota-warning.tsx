@@ -21,6 +21,14 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
+const Ico = ({ d, s = 12, w = 2 }: { d: string; s?: number; w?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
+    <path d={d} />
+  </svg>
+);
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+const XMARK = "M6 6l12 12M18 6L6 18";
+
 const LIMIT = 50000;
 
 export default function QuotaWarning({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -60,13 +68,13 @@ export default function QuotaWarning({ theme = "light" }: { theme?: "light" | "d
       {!dismissed || level === "bad" ? (
         <div style={{ background: `${c}10`, border: `1px solid ${c}40`, borderRadius: 11, padding: 12 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ width: 20, height: 20, borderRadius: 6, background: `${c}22`, color: c, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
-              {level === "ok" ? "✓" : "!"}
+            <span style={{ width: 20, height: 20, borderRadius: 6, background: `${c}22`, color: c, display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <Ico d={level === "ok" ? CHECK : "M12 6v8M12 18h.01"} s={12} />
             </span>
             <div style={{ fontSize: 12, fontWeight: 600 }}>{title}</div>
             {level !== "bad" && (
-              <button aria-label="Dismiss warning" onClick={() => setDismissed(true)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}>
-                ×
+              <button aria-label="Dismiss warning" onClick={() => setDismissed(true)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 0, display: "grid", placeItems: "center" }}>
+                <Ico d={XMARK} s={13} />
               </button>
             )}
           </div>
@@ -84,7 +92,7 @@ export default function QuotaWarning({ theme = "light" }: { theme?: "light" | "d
 
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
             <span>{remaining.toLocaleString()} left</span>
-            <span>resets Dec 1 · 2 days</span>
+            <span>resets Dec 1, in 2 days</span>
           </div>
 
           {!upgraded && (
@@ -93,7 +101,7 @@ export default function QuotaWarning({ theme = "light" }: { theme?: "light" | "d
                 onClick={() => setUpgraded(true)}
                 style={{ flex: 1, height: 30, border: 0, borderRadius: 8, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
               >
-                Upgrade to Scale · 200k
+                Upgrade to Scale (200k)
               </button>
               <button style={{ height: 30, padding: "0 12px", borderRadius: 8, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, fontSize: 11, fontFamily: "inherit", cursor: "pointer" }}>
                 Usage

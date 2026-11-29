@@ -66,7 +66,7 @@ function Check({ on, t }: { on: boolean; t: (typeof THEME)["light"] }) {
       }}
     >
       <svg width="11" height="11" viewBox="0 0 11 11" style={{ opacity: on ? 1 : 0, transform: on ? "scale(1)" : "scale(0.6)", transition: "all 0.12s ease" }}>
-        <path d="M2.2 5.7 L4.5 8 L8.8 3.2" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M2.2 5.7 L4.5 8 L8.8 3.2" fill="none" stroke={t.bg} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </span>
   );

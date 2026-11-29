@@ -29,6 +29,13 @@ const INITIAL: Kudo[] = [
   { id: 3, from: "Mara Reyes", to: "Leo", hue: 226, tag: "Ownership", text: "Took over the migration without being asked. Smooth as butter.", claps: 21, clapped: false, tilt: -0.5 },
 ];
 
+const HAND = "M8 13V5a1.5 1.5 0 013 0v6M11 11V4a1.5 1.5 0 013 0v7M14 11V5.5a1.5 1.5 0 013 0V14a6 6 0 01-6 6h-1a6 6 0 01-5-2.7L3 13.5a1.5 1.5 0 012.4-1.8L8 14";
+const Hand = ({ size = 12 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={HAND} />
+  </svg>
+);
+
 const initials = (n: string) => n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
 
 export default function KudosWall({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -55,12 +62,16 @@ export default function KudosWall({ theme = "light" }: { theme?: "light" | "dark
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Kudos wall</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>👏 {total} this week</span>
+        <span style={{ marginLeft: "auto", fontSize: 10.5, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums", display: "flex", alignItems: "center", gap: 4 }}>
+          <Hand size={12} />
+          {total} claps this week
+        </span>
       </div>
 
       <div style={{ display: "grid", gap: 10, marginTop: 13 }}>
         {kudos.map((k) => {
           const c = `hsl(${k.hue} 52% 52%)`;
+          const tagInk = `hsl(${k.hue} 60% ${theme === "dark" ? 66 : 34}%)`;
           return (
             <div
               key={k.id}
@@ -76,9 +87,9 @@ export default function KudosWall({ theme = "light" }: { theme?: "light" | "dark
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ width: 22, height: 22, borderRadius: 999, background: c, color: "#fff", display: "grid", placeItems: "center", fontSize: 8, fontWeight: 700 }}>{initials(k.from)}</span>
                 <span style={{ fontSize: 10.5, color: t.ink2 }}>
-                  <b style={{ color: t.ink, fontWeight: 600 }}>{k.from.split(" ")[0]}</b> → <b style={{ color: t.ink, fontWeight: 600 }}>{k.to}</b>
+                  <b style={{ color: t.ink, fontWeight: 600 }}>{k.from.split(" ")[0]}</b> to <b style={{ color: t.ink, fontWeight: 600 }}>{k.to}</b>
                 </span>
-                <span style={{ marginLeft: "auto", fontSize: 9, fontFamily: MONO, letterSpacing: "0.1em", textTransform: "uppercase", color: c, border: `1px solid ${c}55`, background: `${c}14`, borderRadius: 4, padding: "1px 5px" }}>{k.tag}</span>
+                <span style={{ marginLeft: "auto", fontSize: 9, fontFamily: MONO, letterSpacing: "0.1em", textTransform: "uppercase", color: tagInk, border: `1px solid hsl(${k.hue} 52% 52% / 0.35)`, background: `hsl(${k.hue} 52% 52% / 0.1)`, borderRadius: 4, padding: "1px 5px" }}>{k.tag}</span>
               </div>
               <div style={{ fontSize: 11.5, color: t.ink, marginTop: 7, lineHeight: 1.5 }}>“{k.text}”</div>
               <button
@@ -93,7 +104,7 @@ export default function KudosWall({ theme = "light" }: { theme?: "light" | "dark
                   border: `1px solid ${k.clapped ? t.warn : t.line}`,
                   background: k.clapped ? `${t.warn}18` : t.bg,
                   color: k.clapped ? t.warn : t.muted,
-                  borderRadius: 999,
+                  borderRadius: 6,
                   padding: "2px 8px",
                   fontSize: 10.5,
                   fontFamily: MONO,
@@ -101,7 +112,8 @@ export default function KudosWall({ theme = "light" }: { theme?: "light" | "dark
                   cursor: "pointer",
                 }}
               >
-                👏 {k.claps}
+                <Hand size={12} />
+                {k.claps}
               </button>
             </div>
           );

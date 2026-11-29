@@ -21,11 +21,11 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
-type Ach = { title: string; desc: string; pts: number; emoji: string; hue: number };
+type Ach = { title: string; desc: string; pts: number; icon: string; hue: number };
 const ACHS: Ach[] = [
-  { title: "First Deploy", desc: "Shipped your first project to production", pts: 50, emoji: "🚀", hue: 226 },
-  { title: "Night Owl", desc: "Merged a PR after midnight", pts: 25, emoji: "🦉", hue: 268 },
-  { title: "Bug Squasher", desc: "Closed 25 issues in a single month", pts: 120, emoji: "🐛", hue: 152 },
+  { title: "First Deploy", desc: "Shipped your first project to production", pts: 50, icon: "M12 3v12M7 8l5-5 5 5M5 21h14", hue: 196 },
+  { title: "Night Owl", desc: "Merged a PR after midnight", pts: 25, icon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z", hue: 24 },
+  { title: "Bug Squasher", desc: "Closed 25 issues in a single month", pts: 120, icon: "M9 9h6v8a3 3 0 0 1-6 0V9zM10 9V7a2 2 0 0 1 4 0v2M5 12h4M15 12h4M5 17h4M15 17h4", hue: 152 },
 ];
 
 export default function AchievementToast({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -42,7 +42,8 @@ export default function AchievementToast({ theme = "light" }: { theme?: "light" 
     setTotal((n) => n + ACHS[next].pts);
   };
 
-  const c = `hsl(${a.hue} 55% 55%)`;
+  const c = `hsl(${a.hue} ${theme === "dark" ? "50% 62%" : "60% 34%"})`;
+  const tint = `hsl(${a.hue} 55% 50% / ${theme === "dark" ? 0.18 : 0.12})`;
 
   return (
     <div style={{ width: 340, fontFamily: SANS, boxSizing: "border-box" }}>
@@ -58,28 +59,27 @@ export default function AchievementToast({ theme = "light" }: { theme?: "light" 
           border: `1px solid ${t.line}`,
           borderRadius: 13,
           padding: "12px 14px 12px 12px",
-          boxShadow: `0 14px 30px -18px ${c}`,
           animation: "atin 0.45s cubic-bezier(.2,1.1,.3,1)",
           color: t.ink,
         }}
       >
-        <div style={{ position: "absolute", left: -30, top: -30, width: 100, height: 100, borderRadius: 999, background: c, opacity: 0.1 }} />
         <div
           style={{
             position: "relative",
             width: 44,
             height: 44,
             borderRadius: 12,
-            background: `linear-gradient(145deg, ${c}, hsl(${a.hue + 40} 55% 45%))`,
+            background: tint,
+            color: c,
             display: "grid",
             placeItems: "center",
-            fontSize: 22,
             flexShrink: 0,
-            boxShadow: `inset 0 1px 0 rgba(255,255,255,.35), 0 6px 12px -6px ${c}`,
             animation: "atpop 0.6s cubic-bezier(.2,1.4,.3,1)",
           }}
         >
-          {a.emoji}
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={a.icon} />
+          </svg>
         </div>
         <div style={{ position: "relative", minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: c, fontWeight: 600 }}>Achievement unlocked</div>
@@ -88,7 +88,7 @@ export default function AchievementToast({ theme = "light" }: { theme?: "light" 
         </div>
         <div style={{ position: "relative", textAlign: "right", flexShrink: 0 }}>
           <div style={{ fontSize: 15, fontWeight: 700, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ink }}>+{a.pts}</div>
-          <div style={{ fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>pts</div>
+          <div style={{ fontSize: 10, color: t.muted }}>points</div>
         </div>
       </div>
 

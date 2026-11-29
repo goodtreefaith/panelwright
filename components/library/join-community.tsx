@@ -22,11 +22,11 @@ const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 const FACES: { l: string; hue: number }[] = [
-  { l: "A", hue: 328 },
+  { l: "A", hue: 340 },
   { l: "R", hue: 212 },
   { l: "M", hue: 150 },
   { l: "T", hue: 36 },
-  { l: "S", hue: 268 },
+  { l: "S", hue: 14 },
 ];
 
 export default function JoinCommunity({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -47,22 +47,23 @@ export default function JoinCommunity({ theme = "light" }: { theme?: "light" | "
         boxSizing: "border-box",
       }}
     >
-      <div style={{ position: "relative", height: 64, background: `linear-gradient(115deg, hsl(172 56% 42%), hsl(214 62% 52%))` }}>
-        <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(circle at 1px 1px, rgba(255,255,255,.28) 1px, transparent 0)", backgroundSize: "11px 11px", opacity: 0.5 }} />
-        <span style={{ position: "absolute", left: 12, top: 10, fontSize: 9, fontFamily: MONO, letterSpacing: "0.1em", textTransform: "uppercase", color: "#fff", background: "rgba(0,0,0,.28)", borderRadius: 4, padding: "2px 6px" }}>
+      <div style={{ position: "relative", height: 64, background: t.panel, borderBottom: `1px solid ${t.line}` }}>
+        <span style={{ position: "absolute", right: 12, top: 10, fontSize: 10.5, fontWeight: 550, color: t.accent, background: `${t.accent}14`, border: `1px solid ${t.accent}33`, borderRadius: 5, padding: "2px 7px" }}>
           You&apos;re invited
         </span>
       </div>
 
-      <div style={{ padding: "0 16px 16px", marginTop: -22 }}>
+      <div style={{ position: "relative", padding: "0 16px 16px", marginTop: -22 }}>
         <div style={{ width: 46, height: 46, borderRadius: 12, background: t.bg, border: `3px solid ${t.bg}`, boxShadow: `0 0 0 1px ${t.line}`, display: "grid", placeItems: "center", boxSizing: "border-box" }}>
-          <div style={{ width: "100%", height: "100%", borderRadius: 9, background: "hsl(214 62% 52%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 15, fontWeight: 700 }}>
-            ✦
+          <div style={{ width: "100%", height: "100%", borderRadius: 9, background: t.accent, color: t.bg, display: "grid", placeItems: "center" }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M14.5 4.5l5 5-3 3-5-5zM11.5 7.5L4 15v5h5l7.5-7.5" />
+            </svg>
           </div>
         </div>
 
         <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 8 }}>Indie Makers Club</div>
-        <div style={{ fontSize: 10, color: t.muted, fontFamily: MONO, marginTop: 1 }}>public · est. 2021</div>
+        <div style={{ fontSize: 10.5, color: t.muted, marginTop: 1 }}>Public group, since 2021</div>
         <div style={{ fontSize: 11, color: t.ink2, marginTop: 7, lineHeight: 1.5 }}>
           A friendly corner for solo founders to share launches, swap feedback, and keep each other shipping.
         </div>
@@ -77,7 +78,10 @@ export default function JoinCommunity({ theme = "light" }: { theme?: "light" | "
           </div>
           <div style={{ fontSize: 10.5, color: t.ink2, lineHeight: 1.35 }}>
             <b style={{ fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ink }}>{members.toLocaleString()}</b> members
-            <div style={{ fontSize: 9.5, color: t.ok, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>● 342 online now</div>
+            <div style={{ fontSize: 9.5, color: t.ok, fontFamily: MONO, fontVariantNumeric: "tabular-nums", display: "flex", alignItems: "center", gap: 4 }}>
+              <span style={{ width: 6, height: 6, borderRadius: 999, background: t.ok }} />
+              342 online now
+            </div>
           </div>
         </div>
 
@@ -98,9 +102,18 @@ export default function JoinCommunity({ theme = "light" }: { theme?: "light" | "
             fontFamily: "inherit",
             cursor: "pointer",
             transition: "all .16s ease",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
           }}
         >
-          {joined ? "Joined ✓" : "Join community"}
+          {joined && (
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          )}
+          {joined ? "Joined" : "Join community"}
         </button>
       </div>
     </div>

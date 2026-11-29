@@ -112,8 +112,10 @@ export default function ProductTour({ theme = "light" }: { theme?: "light" | "da
           <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.accent }}>
             Step {i + 1} of {STEPS.length}
           </span>
-          <button aria-label="Close tour" onClick={() => setSkipped(true)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}>
-            ×
+          <button aria-label="Close tour" onClick={() => setSkipped(true)} style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 0, display: "grid", placeItems: "center" }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </div>
         <div style={{ fontSize: 13.5, fontWeight: 600, letterSpacing: "-0.01em", marginTop: 6 }}>{s.title}</div>

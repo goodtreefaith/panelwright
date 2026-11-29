@@ -85,7 +85,7 @@ export default function Guardrails({ theme = "light" }: { theme?: "light" | "dar
               opacity: on ? 1 : 0.55,
             }}
           >
-            <span style={{ width: 8, height: 8, borderRadius: 999, background: col, boxShadow: flagged ? `0 0 0 3px ${col}22` : "none" }} />
+            <span style={{ width: 8, height: 8, borderRadius: 999, background: col }} />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 11.5, fontWeight: 600 }}>{c.name}</div>
               <div style={{ fontSize: 10, color: t.muted, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.desc}</div>

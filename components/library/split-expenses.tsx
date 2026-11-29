@@ -24,10 +24,10 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 type Person = { id: string; name: string; hue: number; paid: number; items: string };
 
 const PEOPLE: Person[] = [
-  { id: "m", name: "Maya", hue: 328, paid: 212.4, items: "Dinner · tip" },
-  { id: "j", name: "Jonas", hue: 212, paid: 0, items: "Wine · dessert" },
+  { id: "m", name: "Maya", hue: 340, paid: 212.4, items: "Dinner and tip" },
+  { id: "j", name: "Jonas", hue: 212, paid: 0, items: "Wine and dessert" },
   { id: "p", name: "Priya", hue: 150, paid: 0, items: "Mains" },
-  { id: "d", name: "Dan", hue: 36, paid: 0, items: "Mains · cab" },
+  { id: "d", name: "Dan", hue: 36, paid: 0, items: "Mains and cab" },
 ];
 
 const TOTAL = 212.4;
@@ -60,8 +60,8 @@ export default function SplitExpenses({ theme = "light" }: { theme?: "light" | "
       }}
     >
       <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Nobu dinner · Nov 22</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: MONO, color: t.muted }}>paid by Maya</span>
+        <div style={{ fontSize: 12.5, fontWeight: 600 }}>Nobu dinner, Nov 22</div>
+        <span style={{ marginLeft: "auto", fontSize: 10.5, color: t.muted }}>Paid by Maya</span>
       </div>
       <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontFamily: MONO, fontVariantNumeric: "tabular-nums", marginTop: 6 }}>{money(TOTAL)}</div>
 
@@ -90,11 +90,11 @@ export default function SplitExpenses({ theme = "light" }: { theme?: "light" | "
               <span style={{ width: 26, height: 26, borderRadius: 999, background: `hsl(${p.hue} 48% 52%)`, color: "#fff", display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700, flexShrink: 0 }}>{p.name[0]}</span>
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div style={{ fontSize: 11.5, fontWeight: 550 }}>{p.name}</div>
-                <div style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO }}>{even ? "equal share" : p.items}</div>
+                <div style={{ fontSize: 10.5, color: t.muted }}>{even ? "Equal share" : p.items}</div>
               </div>
               <div style={{ textAlign: "right" }}>
                 <div style={{ fontSize: 12, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: done ? t.muted : t.ink, textDecoration: settled[p.id] ? "line-through" : "none" }}>{money(share(p))}</div>
-                <div style={{ fontSize: 9, fontFamily: MONO, color: payer ? t.ok : done ? t.ok : t.warn }}>{payer ? "paid" : done ? "settled" : "owes Maya"}</div>
+                <div style={{ fontSize: 10, color: payer ? t.ok : done ? t.ok : t.warn }}>{payer ? "paid" : done ? "settled" : "owes Maya"}</div>
               </div>
             </div>
           );
@@ -104,9 +104,14 @@ export default function SplitExpenses({ theme = "light" }: { theme?: "light" | "
       <button
         onClick={() => setSettled(allDone ? {} : Object.fromEntries(owing.map((p) => [p.id, true])))}
         aria-label={allDone ? "Reopen split" : "Settle up"}
-        style={{ marginTop: 12, width: "100%", height: 34, border: 0, borderRadius: 8, background: allDone ? t.ok : t.ink, color: allDone ? "#fff" : t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer", transition: "background .15s" }}
+        style={{ marginTop: 12, width: "100%", height: 34, border: 0, borderRadius: 8, background: allDone ? t.ok : t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer", transition: "background .15s", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
       >
-        {allDone ? "✓ All settled · tap to reopen" : `Settle up ${money(outstanding)}`}
+        {allDone && (
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        )}
+        {allDone ? "All settled. Tap to reopen" : `Settle up ${money(outstanding)}`}
       </button>
     </div>
   );

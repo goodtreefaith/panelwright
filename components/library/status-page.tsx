@@ -80,7 +80,7 @@ export default function StatusPage({ theme = "light" }: { theme?: "light" | "dar
           border: `1px solid ${t.ok}40`,
         }}
       >
-        <span style={{ width: 8, height: 8, borderRadius: 999, background: t.ok, boxShadow: `0 0 0 3px ${t.ok}30` }} />
+        <span style={{ width: 8, height: 8, borderRadius: 999, background: t.ok }} />
         <div style={{ fontSize: 12.5, fontWeight: 600, color: t.ink }}>All systems operational</div>
         <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted }}>updated 42s ago</span>
       </div>

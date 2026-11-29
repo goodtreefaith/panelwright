@@ -90,7 +90,6 @@ export default function LogStream({ theme = "light" }: { theme?: "light" | "dark
             height: 6,
             borderRadius: 999,
             background: paused ? t.muted : t.ok,
-            boxShadow: paused ? "none" : `0 0 0 3px ${t.ok}22`,
             animation: paused ? "none" : "lp 1.8s ease-in-out infinite",
           }}
         />

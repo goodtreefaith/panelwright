@@ -94,7 +94,7 @@ export default function StepProgress({ theme = "light" }: { theme?: "light" | "d
                     background: done ? t.ok : now ? t.accent : t.bg,
                     border: `2px solid ${done ? t.ok : now ? t.accent : t.line}`,
                     boxShadow: now ? `0 0 0 4px ${t.panel}` : "none",
-                    color: "#fff",
+                    color: t.bg,
                     fontSize: 10,
                     fontFamily: MONO,
                     transition: "all 0.2s ease",
@@ -102,10 +102,10 @@ export default function StepProgress({ theme = "light" }: { theme?: "light" | "d
                 >
                   {done ? (
                     <svg width="11" height="11" viewBox="0 0 11 11">
-                      <path d="M2.4 5.7 L4.6 7.8 L8.6 3.4" fill="none" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                      <path d="M2.4 5.7 L4.6 7.8 L8.6 3.4" fill="none" stroke={t.bg} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   ) : now ? (
-                    <span style={{ width: 6, height: 6, borderRadius: 999, background: "#fff" }} />
+                    <span style={{ width: 6, height: 6, borderRadius: 999, background: t.bg }} />
                   ) : (
                     <span style={{ color: t.muted }}>{i + 1}</span>
                   )}

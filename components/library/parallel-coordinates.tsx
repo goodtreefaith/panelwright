@@ -122,7 +122,7 @@ export default function ParallelCoordinates({ theme = "light" }: { theme?: "ligh
               gap: 5,
               fontSize: 10.5,
               padding: "2px 7px",
-              borderRadius: 999,
+              borderRadius: 6,
               border: `1px solid ${sel === i ? COLORS[i] : t.line}`,
               background: sel === i ? t.panel : "transparent",
               color: sel === i ? t.ink : t.muted,

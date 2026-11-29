@@ -25,9 +25,9 @@ type Model = "first" | "linear" | "last";
 // Share of 742 conversions credited to each channel under each model
 const CHANNELS: { name: string; color: string; first: number; linear: number; last: number }[] = [
   { name: "Paid search", color: "#0a6c86", first: 31, linear: 26, last: 19 },
-  { name: "Organic", color: "#1b7f4c", first: 27, linear: 24, last: 18 },
-  { name: "Social", color: "#9a6200", first: 22, linear: 14, last: 6 },
-  { name: "Email", color: "#b8322a", first: 4, linear: 17, last: 28 },
+  { name: "Organic", color: "#7c8f2a", first: 27, linear: 24, last: 18 },
+  { name: "Social", color: "#c2611f", first: 22, linear: 14, last: 6 },
+  { name: "Email", color: "#c24d6e", first: 4, linear: 17, last: 28 },
   { name: "Direct", color: "#6f7c82", first: 16, linear: 19, last: 29 },
 ];
 

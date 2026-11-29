@@ -62,7 +62,7 @@ export default function CampaignROI({ theme = "light" }: { theme?: "light" | "da
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             Blended ROAS · Nov
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>

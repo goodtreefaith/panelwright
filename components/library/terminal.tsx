@@ -62,12 +62,12 @@ export default function Terminal({ theme = "light" }: { theme?: "light" | "dark"
     <div
       style={{
         width: 372,
-        background: theme === "dark" ? "#0e1214" : "#fbfaf8",
+        background: theme === "dark" ? "#0e1214" : t.panel,
         border: `1px solid ${t.line}`,
         borderRadius: 12,
         overflow: "hidden",
         boxSizing: "border-box",
-        fontFamily: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
+        fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
       }}
     >
       <div
@@ -77,10 +77,10 @@ export default function Terminal({ theme = "light" }: { theme?: "light" | "dark"
           gap: 6,
           padding: "9px 12px",
           borderBottom: `1px solid ${t.line}`,
-          background: theme === "dark" ? "#191918" : "#f2f0ec",
+          background: theme === "dark" ? t.panel : t.bg,
         }}
       >
-        {["#f06a5f", "#e8b44a", "#4bbf7a"].map((c) => (
+        {[t.bad, t.warn, t.ok].map((c) => (
           <span key={c} style={{ width: 8, height: 8, borderRadius: 999, background: c, opacity: 0.85 }} />
         ))}
         <span style={{ marginLeft: 8, fontSize: 10, color: t.muted }}>zsh — acme-dashboard</span>

@@ -87,14 +87,14 @@ export default function SalesPipeline({ theme = "light" }: { theme?: "light" | "
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Open pipeline</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>Open pipeline</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
             <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{k(totalAll)}</span>
             <span style={{ fontSize: 11.5, color: t.muted }}>{dealCount} deals</span>
           </div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Weighted</div>
+          <div style={{ fontSize: 10.5, color: t.muted }}>Weighted</div>
           <div style={{ fontSize: 15, fontWeight: 600, marginTop: 3, color: t.accent, fontVariantNumeric: "tabular-nums" }}>{k(Math.round(weighted))}</div>
         </div>
       </div>
@@ -128,7 +128,6 @@ export default function SalesPipeline({ theme = "light" }: { theme?: "light" | "
                       border: `1px solid ${isSel ? t.accent : t.line}`,
                       borderRadius: 7,
                       padding: "6px 6px 5px",
-                      boxShadow: isSel ? `0 0 0 2px ${t.accent}22` : "none",
                       transition: "border-color .12s ease",
                       display: "block",
                       minWidth: 0,

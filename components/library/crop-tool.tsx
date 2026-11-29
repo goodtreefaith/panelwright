@@ -117,29 +117,29 @@ export default function CropTool({ theme = "light" }: { theme?: "light" | "dark"
         </span>
       </div>
 
-      <div style={{ position: "relative", width: W, height: H, marginTop: 12, borderRadius: 8, overflow: "hidden", userSelect: "none", background: "#1d2236" }}>
+      <div style={{ position: "relative", width: W, height: H, marginTop: 12, borderRadius: 8, overflow: "hidden", userSelect: "none", background: "#13262e" }}>
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ position: "absolute", inset: 0, display: "block" }}>
           <defs>
             <linearGradient id="crop-sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#3a4a8c" />
+              <stop offset="0" stopColor="#2b5466" />
               <stop offset="0.55" stopColor="#e58f7a" />
               <stop offset="1" stopColor="#f6cf9a" />
             </linearGradient>
           </defs>
           <rect width={W} height={H} fill="url(#crop-sky)" />
           <circle cx="206" cy="118" r="22" fill="#fff0c8" opacity="0.95" />
-          <rect y="124" width={W} height="76" fill="#27355f" />
+          <rect y="124" width={W} height="76" fill="#1c3a47" />
           <rect x="176" y="126" width="60" height="3" rx="1.5" fill="#fff0c8" opacity="0.5" />
           <rect x="188" y="134" width="40" height="2.5" rx="1.2" fill="#fff0c8" opacity="0.35" />
-          <path d="M0 124 L28 106 L60 120 L92 98 L130 122 L160 112 L190 124 Z" fill="#1a2144" />
-          <path d="M60 150 L96 150 L88 160 L68 160 Z M70 150 V126 M70 128 L88 148 H70" fill="#10162e" stroke="#10162e" strokeWidth="1.5" />
+          <path d="M0 124 L28 106 L60 120 L92 98 L130 122 L160 112 L190 124 Z" fill="#142c36" />
+          <path d="M60 150 L96 150 L88 160 L68 160 Z M70 150 V126 M70 128 L88 148 H70" fill="#0b1d24" stroke="#0b1d24" strokeWidth="1.5" />
         </svg>
 
         {/* dim outside crop */}
-        <div style={{ position: "absolute", left: 0, top: 0, width: W, height: box.y, background: "rgba(8,8,14,.55)" }} />
-        <div style={{ position: "absolute", left: 0, top: box.y + box.h, width: W, height: H - box.y - box.h, background: "rgba(8,8,14,.55)" }} />
-        <div style={{ position: "absolute", left: 0, top: box.y, width: box.x, height: box.h, background: "rgba(8,8,14,.55)" }} />
-        <div style={{ position: "absolute", left: box.x + box.w, top: box.y, width: W - box.x - box.w, height: box.h, background: "rgba(8,8,14,.55)" }} />
+        <div style={{ position: "absolute", left: 0, top: 0, width: W, height: box.y, background: "rgba(6,12,14,.55)" }} />
+        <div style={{ position: "absolute", left: 0, top: box.y + box.h, width: W, height: H - box.y - box.h, background: "rgba(6,12,14,.55)" }} />
+        <div style={{ position: "absolute", left: 0, top: box.y, width: box.x, height: box.h, background: "rgba(6,12,14,.55)" }} />
+        <div style={{ position: "absolute", left: box.x + box.w, top: box.y, width: W - box.x - box.w, height: box.h, background: "rgba(6,12,14,.55)" }} />
 
         {/* crop box */}
         <div

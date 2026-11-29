@@ -25,7 +25,7 @@ type Chat = { id: number; name: string; hue: number; last: string; time: string;
 
 const INITIAL: Chat[] = [
   { id: 1, name: "Mara Reyes", hue: 226, last: "Uploading the final assets now 🎨", time: "9:42", unread: 3, online: true },
-  { id: 2, name: "Launch Crew", hue: 268, last: "Ken: staging is green, ship it?", time: "9:15", unread: 12, online: false, group: true },
+  { id: 2, name: "Launch Crew", hue: 14, last: "Ken: staging is green, ship it?", time: "9:15", unread: 12, online: false, group: true },
   { id: 3, name: "Ada Lim", hue: 38, last: "Thanks! I’ll send the invoice Monday.", time: "Yesterday", unread: 0, online: false },
 ];
 
@@ -58,14 +58,14 @@ export default function ChatPreview({ theme = "light" }: { theme?: "light" | "da
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 6px 8px" }}>
         <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Messages</div>
         {total > 0 && (
-          <span style={{ fontSize: 10, fontFamily: MONO, fontVariantNumeric: "tabular-nums", background: t.accent, color: "#fff", borderRadius: 999, padding: "0 6px", lineHeight: "16px" }}>{total}</span>
+          <span style={{ fontSize: 10, fontFamily: MONO, fontVariantNumeric: "tabular-nums", background: t.accent, color: t.bg, borderRadius: 5, padding: "0 6px", lineHeight: "16px" }}>{total}</span>
         )}
         <button
           onClick={() => setChats(INITIAL)}
           aria-label="Reset unread counts"
-          style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontSize: 10, fontFamily: MONO, cursor: "pointer" }}
+          style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontSize: 11, fontFamily: SANS, cursor: "pointer" }}
         >
-          reset
+          Mark all unread
         </button>
       </div>
 
@@ -102,7 +102,7 @@ export default function ChatPreview({ theme = "light" }: { theme?: "light" | "da
             <span style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
               <span style={{ fontSize: 11, color: c.unread ? t.ink2 : t.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, minWidth: 0 }}>{c.last}</span>
               {c.unread > 0 && (
-                <span style={{ minWidth: 18, height: 18, borderRadius: 999, background: t.accent, color: "#fff", fontSize: 10, fontWeight: 700, fontFamily: MONO, fontVariantNumeric: "tabular-nums", display: "grid", placeItems: "center", padding: "0 5px", boxSizing: "border-box" }}>
+                <span style={{ minWidth: 18, height: 18, borderRadius: 5, background: t.accent, color: t.bg, fontSize: 10, fontWeight: 700, fontFamily: MONO, fontVariantNumeric: "tabular-nums", display: "grid", placeItems: "center", padding: "0 5px", boxSizing: "border-box" }}>
                   {c.unread}
                 </span>
               )}

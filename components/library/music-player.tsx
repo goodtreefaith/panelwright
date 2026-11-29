@@ -20,12 +20,12 @@ const THEME = {
 
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
-type Track = { title: string; artist: string; album: string; secs: number; from: string; to: string };
+type Track = { title: string; artist: string; album: string; secs: number; art: string };
 
 const TRACKS: Track[] = [
-  { title: "Night Drive", artist: "Halcyon Bloom", album: "Low Tide Hours", secs: 214, from: "#0a6c86", to: "#b8322a" },
-  { title: "Paper Lanterns", artist: "Mina Okafor", album: "Small Fires", secs: 187, from: "#1b7f4c", to: "#3f9aa8" },
-  { title: "Glass Harbor", artist: "The Quiet Engine", album: "Signal / Noise", secs: 243, from: "#9a6200", to: "#c2611f" },
+  { title: "Night Drive", artist: "Halcyon Bloom", album: "Low Tide Hours", secs: 214, art: "#0a6c86" },
+  { title: "Paper Lanterns", artist: "Mina Okafor", album: "Small Fires", secs: 187, art: "#1b7f4c" },
+  { title: "Glass Harbor", artist: "The Quiet Engine", album: "Signal / Noise", secs: 243, art: "#9a5410" },
 ];
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -104,7 +104,7 @@ export default function MusicPlayer({ theme = "light" }: { theme?: "light" | "da
           width: "100%",
           aspectRatio: "16 / 10",
           borderRadius: 10,
-          background: `linear-gradient(135deg, ${tr.from}, ${tr.to})`,
+          background: tr.art,
           position: "relative",
           overflow: "hidden",
           transition: "background 0.4s ease",

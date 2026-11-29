@@ -36,7 +36,7 @@ export default function TickGauge({ theme = "light" }: { theme?: "light" | "dark
   const v = values[idx];
 
   const w = 288;
-  const pad = 6;
+  const pad = 10;
   const span = m.max - m.min || 1;
   const px = (n: number) => pad + ((n - m.min) / span) * (w - pad * 2);
   const major = 10;

@@ -32,7 +32,7 @@ const INITIAL: Comment[] = [
       { id: 3, who: "Ada Lim", hue: 38, time: "22m", likes: 0, liked: false, text: "Tracking the event as pricing_toggle_default so we can segment later." },
     ],
   },
-  { id: 4, who: "Priya Nair", hue: 268, time: "35m", likes: 1, liked: false, text: "Copy on the Enterprise card could be shorter. Happy to draft a few options." },
+  { id: 4, who: "Priya Nair", hue: 14, time: "35m", likes: 1, liked: false, text: "Copy on the Enterprise card could be shorter. Happy to draft a few options." },
 ];
 
 const initials = (n: string) => n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
@@ -76,12 +76,15 @@ export default function CommentThread({ theme = "light" }: { theme?: "light" | "
             onClick={() => like(c.id)}
             aria-label={`Like comment by ${c.who}`}
             aria-pressed={c.liked}
-            style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", fontSize: 10.5, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: c.liked ? t.bad : t.muted }}
+            style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", fontSize: 10.5, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: c.liked ? t.bad : t.muted, display: "flex", alignItems: "center", gap: 4 }}
           >
-            {c.liked ? "♥" : "♡"} {c.likes}
+            <svg width="12" height="12" viewBox="0 0 24 24" fill={c.liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" />
+            </svg>
+            {c.likes}
           </button>
-          <button aria-label={`Reply to ${c.who}`} style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", fontSize: 10.5, fontFamily: MONO, color: t.muted }}>
-            reply
+          <button aria-label={`Reply to ${c.who}`} style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", fontSize: 11, fontFamily: SANS, color: t.muted }}>
+            Reply
           </button>
         </div>
         {c.replies && (

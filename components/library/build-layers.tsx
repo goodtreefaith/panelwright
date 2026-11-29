@@ -68,7 +68,7 @@ export default function BuildLayers({ theme = "light" }: { theme?: "light" | "da
             fontSize: 10,
             color: t.ok,
             background: `${t.ok}18`,
-            borderRadius: 999,
+            borderRadius: 6,
             padding: "2px 8px",
           }}
         >
@@ -96,12 +96,9 @@ export default function BuildLayers({ theme = "light" }: { theme?: "light" | "da
             title={`${l.name} ${l.mb} MB`}
             style={{
               width: `${(l.mb / (total || 1)) * 100}%`,
-              background: colors[i],
+              background: l.cached ? `repeating-linear-gradient(135deg, transparent 0 4px, ${t.bg}55 4px 6px), ${colors[i]}` : colors[i],
               opacity: hover && hover !== l.id ? 0.35 : l.cached ? 0.55 : 0.95,
               transition: "opacity .12s",
-              backgroundImage: l.cached
-                ? `repeating-linear-gradient(135deg, transparent 0 4px, ${t.bg}55 4px 6px)`
-                : "none",
             }}
           />
         ))}

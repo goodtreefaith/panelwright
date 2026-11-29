@@ -87,7 +87,7 @@ export default function IncidentBanner({ theme = "light" }: { theme?: "light" | 
                 aria-label="View status page"
                 style={{ border: 0, background: "transparent", padding: 0, color: c, fontSize: 11, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
               >
-                View status →
+                View status
               </button>
               <span style={{ fontSize: 10.5, color: t.muted }}>Subscribe to updates</span>
             </div>
@@ -95,9 +95,11 @@ export default function IncidentBanner({ theme = "light" }: { theme?: "light" | 
           <button
             onClick={() => setHidden(true)}
             aria-label="Dismiss banner"
-            style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 2 }}
+            style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 2, display: "grid", placeItems: "center" }}
           >
-            ×
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </div>
       )}

@@ -54,7 +54,7 @@ export default function QuantityStepper({ theme = "light" }: { theme?: "light" |
     ({
       width: 36,
       height: 36,
-      borderRadius: 999,
+      borderRadius: 8,
       border: `1px solid ${t.line}`,
       background: disabled ? t.panel : t.bg,
       color: disabled ? t.muted : t.ink,
@@ -86,13 +86,15 @@ export default function QuantityStepper({ theme = "light" }: { theme?: "light" |
             width: 52,
             height: 52,
             borderRadius: 10,
-            background: `linear-gradient(135deg, ${t.warn}, ${t.bad})`,
+            background: `${t.warn}1f`,
+            border: `1px solid ${t.line}`,
+            boxSizing: "border-box",
             display: "grid",
             placeItems: "center",
             flexShrink: 0,
           }}
         >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={t.warn} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 9h12v6a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 10.5h1.5a2.5 2.5 0 0 1 0 5H17M9 3.5c0 1.2 1.2 1.2 1.2 2.4M13 3.5c0 1.2 1.2 1.2 1.2 2.4" />
           </svg>
         </div>
@@ -140,11 +142,11 @@ export default function QuantityStepper({ theme = "light" }: { theme?: "light" |
               fontSize: 10,
               fontFamily: MONO,
               padding: "3px 9px",
-              borderRadius: 999,
+              borderRadius: 6,
               cursor: "pointer",
               border: `1px solid ${qty === n ? t.accent : t.line}`,
               background: qty === n ? t.accent : "transparent",
-              color: qty === n ? "#fff" : t.muted,
+              color: qty === n ? t.bg : t.muted,
             }}
           >
             ×{n}

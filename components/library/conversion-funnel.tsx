@@ -74,24 +74,34 @@ export default function ConversionFunnel({ theme = "light" }: { theme?: "light" 
                   </span>
                 )}
               </div>
-              <div
-                style={{
-                  height: 26,
-                  width: `${Math.max(width, 6)}%`,
-                  background: `color-mix(in srgb, ${t.accent} ${shade * 100}%, ${t.panel})`,
-                  borderRadius: 5,
-                  display: "flex",
-                  alignItems: "center",
-                  paddingLeft: 8,
-                  fontSize: 9.5,
-                  color: i < 3 ? "#fff" : t.ink,
-                  fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
-                  transition: "width 0.3s ease",
-                  overflow: "hidden",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {(s.count / top * 100).toFixed(1)}%
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <div
+                  style={{
+                    height: 26,
+                    width: `${Math.max(width, 6)}%`,
+                    background: `color-mix(in srgb, ${t.accent} ${shade * 100}%, ${t.panel})`,
+                    borderRadius: 5,
+                    display: "flex",
+                    alignItems: "center",
+                    paddingLeft: 8,
+                    boxSizing: "border-box",
+                    fontSize: 9.5,
+                    color: i < 3 ? t.bg : t.ink,
+                    fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
+                    fontVariantNumeric: "tabular-nums",
+                    transition: "width 0.3s ease",
+                    overflow: "hidden",
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
+                  }}
+                >
+                  {width >= 18 ? `${((s.count / top) * 100).toFixed(1)}%` : ""}
+                </div>
+                {width < 18 && (
+                  <span style={{ fontSize: 9.5, color: t.ink2, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontVariantNumeric: "tabular-nums" }}>
+                    {((s.count / top) * 100).toFixed(1)}%
+                  </span>
+                )}
               </div>
             </div>
           );

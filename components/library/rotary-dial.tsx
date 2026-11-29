@@ -30,7 +30,7 @@ const MODES: string[] = ["Clean", "Warm", "Crunch", "Fuzz"];
 
 const polar = (r: number, deg: number): [number, number] => {
   const a = ((deg - 90) * Math.PI) / 180;
-  return [C + Math.cos(a) * r, C + Math.sin(a) * r];
+  return [Math.round((C + Math.cos(a) * r) * 100) / 100, Math.round((C + Math.sin(a) * r) * 100) / 100];
 };
 const arc = (r: number, a0: number, a1: number): string => {
   const [x0, y0] = polar(r, a0);
@@ -143,9 +143,9 @@ export default function RotaryDial({ theme = "light" }: { theme?: "light" | "dar
               width: R_KNOB * 2,
               height: R_KNOB * 2,
               borderRadius: 999,
-              background: `radial-gradient(circle at 34% 28%, ${t.bg}, ${t.panel} 70%)`,
+              background: t.bg,
               border: `1px solid ${t.line}`,
-              boxShadow: drag ? "0 10px 24px rgba(0,0,0,.2), inset 0 -3px 6px rgba(0,0,0,.05)" : "0 5px 14px rgba(0,0,0,.14), inset 0 -3px 6px rgba(0,0,0,.05)",
+              boxShadow: drag ? "0 6px 14px rgba(0,0,0,.16)" : "0 3px 8px rgba(0,0,0,.1)",
               transform: `rotate(${deg}deg)`,
               transition: drag ? "box-shadow 0.15s ease" : "transform 0.2s cubic-bezier(.3,1.4,.5,1), box-shadow 0.15s ease",
             }}

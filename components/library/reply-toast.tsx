@@ -21,6 +21,14 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
+const Ico = ({ d, s = 12, w = 2 }: { d: string; s?: number; w?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
+    <path d={d} />
+  </svg>
+);
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+const XMARK = "M6 6l12 12M18 6L6 18";
+
 const QUICK: string[] = ["On it 👍", "Give me 10 min", "Let's sync at 3"];
 
 export default function ReplyToast({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -63,12 +71,11 @@ export default function ReplyToast({ theme = "light" }: { theme?: "light" | "dar
         color: t.ink,
         fontFamily: SANS,
         boxSizing: "border-box",
-        boxShadow: "0 14px 32px -20px rgba(0,0,0,.45)",
         animation: "rtin .32s cubic-bezier(.2,.9,.25,1)",
       }}
     >
       <div style={{ display: "flex", gap: 10 }}>
-        <div style={{ position: "relative", flexShrink: 0 }}>
+        <div style={{ position: "relative", flexShrink: 0, alignSelf: "flex-start", height: 34 }}>
           <div style={{ width: 34, height: 34, borderRadius: 999, background: "hsl(196 54% 46%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700 }}>
             JP
           </div>
@@ -83,14 +90,14 @@ export default function ReplyToast({ theme = "light" }: { theme?: "light" | "dar
             Can you take a look at the new onboarding flow before standup? I moved the plan picker to step 2.
           </div>
         </div>
-        <button aria-label="Dismiss notification" onClick={() => setClosed(true)} style={{ alignSelf: "flex-start", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}>
-          ×
+        <button aria-label="Dismiss notification" onClick={() => setClosed(true)} style={{ alignSelf: "flex-start", border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 0 }}>
+          <Ico d={XMARK} s={13} />
         </button>
       </div>
 
       {sent ? (
         <div style={{ marginTop: 11, display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", background: `${t.ok}12`, border: `1px solid ${t.ok}40`, borderRadius: 9 }}>
-          <span style={{ color: t.ok, fontWeight: 700, fontSize: 12 }}>✓</span>
+          <span style={{ color: t.ok }}><Ico d={CHECK} s={13} /></span>
           <span style={{ fontSize: 11, color: t.ink2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1 }}>
             Sent: {sent}
           </span>
@@ -106,7 +113,7 @@ export default function ReplyToast({ theme = "light" }: { theme?: "light" | "dar
                 key={q}
                 aria-label={`Quick reply: ${q}`}
                 onClick={() => send(q)}
-                style={{ border: `1px solid ${t.line}`, background: t.panel, color: t.ink2, borderRadius: 999, padding: "3px 9px", fontSize: 10.5, fontFamily: "inherit", cursor: "pointer" }}
+                style={{ border: `1px solid ${t.line}`, background: t.panel, color: t.ink2, borderRadius: 6, padding: "3px 9px", fontSize: 10.5, fontFamily: "inherit", cursor: "pointer" }}
               >
                 {q}
               </button>

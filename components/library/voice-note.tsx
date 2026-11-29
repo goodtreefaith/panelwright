@@ -76,13 +76,13 @@ export default function VoiceNote({ theme = "light" }: { theme?: "light" | "dark
           background: t.accent,
           borderRadius: "14px 14px 14px 4px",
           padding: "10px 13px 10px 10px",
-          color: "#fff",
+          color: t.bg,
         }}
       >
         <button
           onClick={() => setPlaying((p) => !p)}
           aria-label={playing ? "Pause voice note" : "Play voice note"}
-          style={{ width: 34, height: 34, borderRadius: 999, border: 0, background: "rgba(255,255,255,.95)", color: t.accent, cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0, padding: 0 }}
+          style={{ width: 34, height: 34, borderRadius: 999, border: 0, background: t.bg, color: t.accent, cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0, padding: 0 }}
         >
           {playing ? (
             <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><rect x="2" y="1.5" width="2.8" height="9" rx="1" /><rect x="7.200" y="1.5" width="2.8" height="9" rx="1" /></svg>
@@ -99,7 +99,7 @@ export default function VoiceNote({ theme = "light" }: { theme?: "light" | "dark
                 <span
                   key={i}
                   onClick={() => seek(i)}
-                  style={{ flex: 1, height: h, borderRadius: 2, background: "#fff", opacity: played ? 1 : 0.38, cursor: "pointer", transition: "opacity 0.1s" }}
+                  style={{ flex: 1, height: h, borderRadius: 2, background: t.bg, opacity: played ? 1 : 0.38, cursor: "pointer", transition: "opacity 0.1s" }}
                 />
               );
             })}
@@ -120,7 +120,7 @@ export default function VoiceNote({ theme = "light" }: { theme?: "light" | "dark
         </button>
       </div>
       <div style={{ fontSize: 10, color: t.muted, marginTop: 8, lineHeight: 1.5 }}>
-        <span style={{ fontFamily: MONO, letterSpacing: "0.12em", textTransform: "uppercase" }}>Transcript</span> · “Hey, quick update on the launch checklist — staging looks good and I’ll…”
+        <span style={{ fontWeight: 600, color: t.ink2 }}>Transcript:</span> “Hey, quick update on the launch checklist — staging looks good and I’ll…”
       </div>
     </div>
   );

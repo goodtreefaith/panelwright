@@ -26,19 +26,19 @@ type Group = { name: string; color: string; children: Child[] };
 const TREE: Group[] = [
   { name: "Engineering", color: "#0a6c86", children: [{ name: "Platform", value: 14 }, { name: "Product", value: 22 }, { name: "Mobile", value: 9 }] },
   { name: "Go-to-market", color: "#3f9aa8", children: [{ name: "Sales", value: 16 }, { name: "Marketing", value: 8 }] },
-  { name: "Operations", color: "#9a6200", children: [{ name: "Finance", value: 6 }, { name: "People", value: 5 }, { name: "Legal", value: 3 }] },
-  { name: "Support", color: "#1b7f4c", children: [{ name: "Tier 1", value: 11 }, { name: "Tier 2", value: 6 }] },
+  { name: "Operations", color: "#c2611f", children: [{ name: "Finance", value: 6 }, { name: "People", value: 5 }, { name: "Legal", value: 3 }] },
+  { name: "Support", color: "#7c8f2a", children: [{ name: "Tier 1", value: 11 }, { name: "Tier 2", value: 6 }] },
 ];
 
 export default function Sunburst({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
   const [hover, setHover] = useState<{ g: number; c: number | null } | null>(null);
 
-  const size = 220;
+  const size = 196;
   const cx = size / 2;
-  const r0 = 34;
-  const r1 = 66;
-  const r2 = 104;
+  const r0 = 31;
+  const r1 = 61;
+  const r2 = 96;
   const total = TREE.reduce((a, g) => a + g.children.reduce((s, c) => s + c.value, 0), 0) || 1;
   const pt = (r: number, a: number) => `${(cx + Math.cos(a) * r).toFixed(2)},${(cx + Math.sin(a) * r).toFixed(2)}`;
   const arc = (ri: number, ro: number, a0: number, a1: number) => {
@@ -81,7 +81,7 @@ export default function Sunburst({ theme = "light" }: { theme?: "light" | "dark"
         alignItems: "center",
       }}
     >
-      <svg width={size} height={size} style={{ flexShrink: 0, marginLeft: -22, marginRight: -22 }} onMouseLeave={() => setHover(null)}>
+      <svg width={size} height={size} style={{ flexShrink: 0 }} onMouseLeave={() => setHover(null)}>
         {segs.map((s, i) => {
           const dim = hover !== null && hover.g !== s.g;
           let op = s.op;

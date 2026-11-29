@@ -61,7 +61,7 @@ export default function TimeToValue({ theme = "light" }: { theme?: "light" | "da
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             Time to first value
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
@@ -70,7 +70,7 @@ export default function TimeToValue({ theme = "light" }: { theme?: "light" | "da
           </div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Within 2 days</div>
+          <div style={{ fontSize: 10.5, color: t.muted }}>Within 2 days</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 5, justifyContent: "flex-end", marginTop: 3 }}>
             <span style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{within2}%</span>
             {sel > 0 && (
@@ -93,7 +93,7 @@ export default function TimeToValue({ theme = "light" }: { theme?: "light" | "da
               border: `1px solid ${sel === i ? t.ink2 : t.line}`,
               background: sel === i ? t.panel : "transparent",
               color: sel === i ? t.ink : t.muted,
-              borderRadius: 999,
+              borderRadius: 6,
               padding: "3px 9px",
               fontSize: 10.5,
               cursor: "pointer",

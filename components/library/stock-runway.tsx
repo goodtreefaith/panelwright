@@ -63,7 +63,7 @@ export default function StockRunway({ theme = "light" }: { theme?: "light" | "da
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Inventory runway</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>Inventory runway</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
             <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", color: critical ? t.bad : t.ink, fontVariantNumeric: "tabular-nums" }}>
               {critical}

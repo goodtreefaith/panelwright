@@ -29,7 +29,7 @@ const EVENTS: Event[] = [
   { id: 2, actor: "Ken Okafor", hue: 152, verb: "commented on", target: "Q4 pricing plan", time: "18m ago", kind: "comment", note: "“Can we cap the free tier at 3 seats?”" },
   { id: 3, actor: "Ada Lim", hue: 38, verb: "merged", target: "#482 Fix invoice rounding", time: "1h ago", kind: "merge" },
   { id: 4, actor: "System", hue: 352, verb: "flagged", target: "EU-West latency spike", time: "3h ago", kind: "alert", note: "p95 840ms · threshold 500ms" },
-  { id: 5, actor: "Priya Nair", hue: 268, verb: "invited", target: "tomas@acme.co as Editor", time: "Yesterday", kind: "invite" },
+  { id: 5, actor: "Priya Nair", hue: 14, verb: "invited", target: "tomas@acme.co as Editor", time: "Yesterday", kind: "invite" },
 ];
 
 const initials = (n: string) => n.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();

@@ -30,6 +30,26 @@ const MOVES: { key: string; label: string; value: number }[] = [
 
 type Bar = { key: string; label: string; from: number; to: number; kind: "total" | "up" | "down"; value: number };
 
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
+
 export default function MrrWaterfall({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
   const [hover, setHover] = useState<string | null>(null);
@@ -77,7 +97,7 @@ export default function MrrWaterfall({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             MRR movement · Oct
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
@@ -95,12 +115,12 @@ export default function MrrWaterfall({ theme = "light" }: { theme?: "light" | "d
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              {net >= 0 ? "▲" : "▼"} {Math.abs(growth).toFixed(1)}%
+              <Arrow deg={net >= 0 ? 0 : 180} /> {Math.abs(growth).toFixed(1)}%
             </span>
           </div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Quick ratio</div>
+          <div style={{ fontSize: 10.5, color: t.muted }}>Quick ratio</div>
           <div style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums", marginTop: 3 }}>{quickRatio.toFixed(2)}×</div>
         </div>
       </div>
@@ -158,7 +178,7 @@ export default function MrrWaterfall({ theme = "light" }: { theme?: "light" | "d
               >
                 {b.kind === "total" ? fmt(b.value) : `${b.value >= 0 ? "+" : "−"}${fmt(b.value)}`}
               </text>
-              <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize={9} fontFamily={MONO} fill={active ? t.ink : t.muted}>
+              <text x={x + bw / 2} y={H - 6} textAnchor="middle" fontSize={9} fill={active ? t.ink : t.muted}>
                 {b.label}
               </text>
             </g>

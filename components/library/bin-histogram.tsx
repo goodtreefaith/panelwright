@@ -98,10 +98,10 @@ export default function BinHistogram({ theme = "light" }: { theme?: "light" | "d
             </g>
           );
         })}
-        <line x1={meanX} x2={meanX} y1="-4" y2={h} stroke={t.warn} strokeWidth="1.6" strokeDasharray="4 3" />
+        <line x1={meanX} x2={meanX} y1="-4" y2={h} stroke={t.ink2} strokeWidth="1.4" strokeDasharray="4 3" />
         <g transform={`translate(${meanX}, -4)`}>
-          <rect x="-26" y="-14" width="52" height="14" rx="3" fill={t.warn} />
-          <text x="0" y="-4" textAnchor="middle" fontSize="9" fill="#fff" fontFamily={MONO}>
+          <rect x="-26" y="-14" width="52" height="14" rx="3" fill={t.ink} />
+          <text x="0" y="-4" textAnchor="middle" fontSize="9" fill={t.bg} fontFamily={MONO}>
             μ ${mean.toFixed(0)}
           </text>
         </g>

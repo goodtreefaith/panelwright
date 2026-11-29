@@ -65,6 +65,26 @@ const TREE: Node = {
   ],
 };
 
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
+
 export default function DriverTree({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
   const [open, setOpen] = useState<string[]>(["traffic", "conv", "aov"]);
@@ -120,11 +140,15 @@ export default function DriverTree({ theme = "light" }: { theme?: "light" | "dar
             )}
             <span style={{ fontSize: depth === 0 ? 12 : 11.5, fontWeight: depth <= 1 ? 600 : 450, color: depth <= 1 ? t.ink : t.ink2, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
               {n.label}
-              {hasKids && <span style={{ color: t.muted, fontFamily: MONO, fontSize: 9, marginLeft: 5 }}>{isOpen ? "▾" : "▸"}</span>}
+              {hasKids && (
+                <svg width={8} height={8} viewBox="0 0 10 10" fill="none" stroke={t.muted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ marginLeft: 6, verticalAlign: "0px", transform: isOpen ? "rotate(90deg)" : "none", transition: "transform .12s ease" }}>
+                  <path d="M3.5 2l3 3-3 3" />
+                </svg>
+              )}
             </span>
             <span style={{ fontFamily: MONO, fontSize: depth === 0 ? 14 : 11, fontWeight: 600, color: t.ink, fontVariantNumeric: "tabular-nums" }}>{n.value}</span>
             <span style={{ width: 46, textAlign: "right", fontFamily: MONO, fontSize: 10, color: deltaColor(n.delta), fontVariantNumeric: "tabular-nums" }}>
-              {n.delta >= 0 ? "▲" : "▼"} {Math.abs(n.delta).toFixed(1)}%
+              <Arrow deg={n.delta >= 0 ? 0 : 180} /> {Math.abs(n.delta).toFixed(1)}%
             </span>
           </button>
         </div>

@@ -26,7 +26,7 @@ const DURATION = 154; // seconds
 const WAVE: number[] = Array.from({ length: BARS }, (_, i) => {
   const env = 0.35 + 0.65 * Math.abs(Math.sin(i * 0.19 + 0.6)) * (0.6 + 0.4 * Math.sin(i * 0.07));
   const jitter = 0.5 + 0.5 * Math.abs(Math.sin(i * 2.31 + 1.7));
-  return Math.max(0.12, Math.min(1, env * jitter + 0.1));
+  return Math.round(Math.max(0.12, Math.min(1, env * jitter + 0.1)) * 1000) / 1000;
 });
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -64,16 +64,19 @@ export default function WaveformProgress({ theme = "light" }: { theme?: "light" 
             width: 36,
             height: 36,
             borderRadius: 9,
-            background: `linear-gradient(135deg, ${t.accent}, #c2611f)`,
+            background: t.panel,
+            border: `1px solid ${t.line}`,
+            boxSizing: "border-box",
+            color: t.accent,
             display: "grid",
             placeItems: "center",
             flexShrink: 0,
           }}
         >
           <svg width="16" height="16" viewBox="0 0 16 16">
-            <rect x="2" y="6" width="2" height="4" rx="1" fill="#fff" />
-            <rect x="6" y="3" width="2" height="10" rx="1" fill="#fff" />
-            <rect x="10" y="5" width="2" height="6" rx="1" fill="#fff" />
+            <rect x="2" y="6" width="2" height="4" rx="1" fill="currentColor" />
+            <rect x="6" y="3" width="2" height="10" rx="1" fill="currentColor" />
+            <rect x="10" y="5" width="2" height="6" rx="1" fill="currentColor" />
           </svg>
         </div>
         <div style={{ minWidth: 0 }}>

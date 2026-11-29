@@ -28,13 +28,8 @@ const START: File[] = [
   { name: "notes.md", size: "12 KB", ext: "md", progress: 0, speed: "queued" },
 ];
 
-const EXT_COLOR: Record<string, string> = {
-  zip: "#9a6200",
-  png: "#1b7f4c",
-  pdf: "#b8322a",
-  mp4: "#c2611f",
-  md: "#6f7c82",
-};
+const extColor = (t: (typeof THEME)["light"], ext: string): string =>
+  ({ zip: t.warn, png: t.ok, pdf: t.bad, mp4: "#c2611f", md: t.muted } as Record<string, string>)[ext] ?? t.muted;
 
 export default function UploadQueue({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
@@ -114,8 +109,8 @@ export default function UploadQueue({ theme = "light" }: { theme?: "light" | "da
                   width: 26,
                   height: 30,
                   borderRadius: 5,
-                  background: `${EXT_COLOR[f.ext] ?? t.muted}18`,
-                  color: EXT_COLOR[f.ext] ?? t.muted,
+                  background: `${extColor(t, f.ext)}18`,
+                  color: extColor(t, f.ext),
                   display: "grid",
                   placeItems: "center",
                   fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
@@ -150,7 +145,7 @@ export default function UploadQueue({ theme = "light" }: { theme?: "light" | "da
                     />
                   </div>
                   <span style={{ fontSize: 8.5, color: finished ? t.ok : t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', width: 48, textAlign: "right" }}>
-                    {finished ? "✓ done" : f.speed}
+                    {f.speed}
                   </span>
                 </div>
               </div>

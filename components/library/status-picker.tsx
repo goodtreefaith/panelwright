@@ -131,7 +131,7 @@ export default function StatusPicker({ theme = "light" }: { theme?: "light" | "d
           Clear
         </button>
       </div>
-      <div style={{ height: 14, marginTop: 8, fontSize: 10, fontFamily: MONO, color: t.ok }}>{saved ? `${saved.emoji} ${saved.text} · clears ${saved.clear === "Don’t clear" ? "never" : `in ${saved.clear}`}` : ""}</div>
+      <div style={{ height: 14, marginTop: 8, fontSize: 10.5, color: t.ok }}>{saved ? `Saved: ${saved.emoji} ${saved.text}, ${saved.clear === "Don’t clear" ? "never clears" : `clears in ${saved.clear.toLowerCase()}`}` : ""}</div>
     </div>
   );
 }

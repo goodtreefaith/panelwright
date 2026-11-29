@@ -48,7 +48,7 @@ export default function StarRating({ theme = "light" }: { theme?: "light" | "dar
   const total = votes.reduce((a, v) => a + v, 0) || 1;
   const avg = votes.reduce((a, v, i) => a + v * (i + 1), 0) / total;
   const maxV = Math.max(...votes, 1);
-  const gold = "#e0a21b";
+  const gold = t.warn;
 
   return (
     <div

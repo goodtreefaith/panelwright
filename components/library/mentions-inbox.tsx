@@ -61,9 +61,9 @@ export default function MentionsInbox({ theme = "light" }: { theme?: "light" | "
               key={k}
               onClick={() => setTab(k)}
               aria-label={`Show ${k} mentions`}
-              style={{ border: `1px solid ${tab === k ? t.ink : t.line}`, background: tab === k ? t.ink : "transparent", color: tab === k ? t.bg : t.muted, borderRadius: 5, padding: "2px 8px", fontSize: 9.5, fontFamily: MONO, cursor: "pointer", fontVariantNumeric: "tabular-nums" }}
+              style={{ border: `1px solid ${tab === k ? t.ink : t.line}`, background: tab === k ? t.ink : "transparent", color: tab === k ? t.bg : t.muted, borderRadius: 5, padding: "2px 8px", fontSize: 10.5, fontFamily: "inherit", cursor: "pointer", fontVariantNumeric: "tabular-nums" }}
             >
-              {k === "unread" ? `unread ${unread}` : "all"}
+              {k === "unread" ? `Unread ${unread}` : "All"}
             </button>
           ))}
         </div>
@@ -97,7 +97,7 @@ export default function MentionsInbox({ theme = "light" }: { theme?: "light" | "
               </span>
               <span style={{ display: "block", fontSize: 11, color: t.ink2, marginTop: 3, lineHeight: 1.45 }}>
                 {m.before}{" "}
-                <span style={{ color: t.accent, background: `${t.accent}16`, borderRadius: 4, padding: "0 4px", fontWeight: 600 }}>@faith</span>
+                <span style={{ color: t.accent, background: `${t.accent}16`, borderRadius: 4, padding: "0 4px", fontWeight: 600 }}>@jordan</span>
                 {m.after}
               </span>
               <span style={{ display: "block", marginTop: 5, fontSize: 9, fontFamily: MONO, letterSpacing: "0.1em", textTransform: "uppercase", color: t.muted }}>{m.where}</span>
@@ -105,7 +105,7 @@ export default function MentionsInbox({ theme = "light" }: { theme?: "light" | "
             {!m.read && <span style={{ width: 7, height: 7, borderRadius: 999, background: t.accent, marginTop: 5, flexShrink: 0 }} />}
           </button>
         ))}
-        {shown.length === 0 && <div style={{ padding: "18px 0", textAlign: "center", fontSize: 11.5, color: t.muted }}>No unread mentions 🎉</div>}
+        {shown.length === 0 && <div style={{ padding: "18px 0", textAlign: "center", fontSize: 11.5, color: t.muted }}>You have read every mention.</div>}
       </div>
     </div>
   );

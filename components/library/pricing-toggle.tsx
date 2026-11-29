@@ -104,7 +104,7 @@ export default function PricingToggle({ theme = "light" }: { theme?: "light" | "
         <span
           style={{
             padding: "4px 8px",
-            borderRadius: 999,
+            borderRadius: 6,
             background: annual ? `${t.ok}22` : t.panel,
             color: annual ? t.ok : t.muted,
             fontSize: 10.5,

@@ -59,7 +59,7 @@ export default function SearchQueries({ theme = "light" }: { theme?: "light" | "
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             In-app search · 7 days
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
@@ -68,7 +68,7 @@ export default function SearchQueries({ theme = "light" }: { theme?: "light" | "
           </div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 9.5, letterSpacing: "0.1em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Zero results</div>
+          <div style={{ fontSize: 10.5, color: t.muted }}>Zero results</div>
           <div style={{ fontSize: 15, fontWeight: 600, marginTop: 3, color: zeroRate > 10 ? t.bad : t.warn, fontVariantNumeric: "tabular-nums" }}>
             {zeroRate.toFixed(1)}%
           </div>
@@ -139,9 +139,7 @@ export default function SearchQueries({ theme = "light" }: { theme?: "light" | "
                 <span
                   style={{
                     fontFamily: MONO,
-                    fontSize: 8.5,
-                    letterSpacing: "0.08em",
-                    textTransform: "uppercase",
+                    fontSize: 9,
                     color: t.bad,
                     background: `${t.bad}14`,
                     border: `1px solid ${t.bad}40`,

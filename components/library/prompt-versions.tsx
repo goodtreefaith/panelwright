@@ -124,7 +124,7 @@ export default function PromptVersions({ theme = "light" }: { theme?: "light" | 
                   fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                   fontSize: 9.5,
                   fontWeight: 600,
-                  color: v.live ? "#fff" : t.ink2,
+                  color: v.live ? t.bg : t.ink2,
                   background: v.live ? t.ok : "transparent",
                   border: v.live ? "none" : `1px solid ${t.line}`,
                   borderRadius: 4,
@@ -159,7 +159,7 @@ export default function PromptVersions({ theme = "light" }: { theme?: "light" | 
                     color: v.delta === 0 ? t.muted : up ? t.ok : t.bad,
                   }}
                 >
-                  {v.delta === 0 ? "baseline" : `${up ? "▲" : "▼"}${Math.abs(v.delta).toFixed(1)}`}
+                  {v.delta === 0 ? "baseline" : `${up ? "+" : "−"}${Math.abs(v.delta).toFixed(1)}`}
                 </div>
               </div>
             </button>

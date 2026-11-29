@@ -87,7 +87,7 @@ export default function ProjectTimeline({ theme = "light" }: { theme?: "light" |
                 padding: "1px 4px",
                 borderRadius: 3,
                 background: t.accent,
-                color: "#fff",
+                color: t.bg,
                 fontFamily: MONO,
                 transform: "translateY(-100%)",
               }}

@@ -99,7 +99,7 @@ export default function KanbanBoard({ theme = "light" }: { theme?: "light" | "da
               <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 4px 8px" }}>
                 <span style={{ width: 7, height: 7, borderRadius: 999, background: col.dot }} />
                 <span style={{ fontSize: 10.5, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{col.label}</span>
-                <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted, background: t.bg, border: `1px solid ${t.line}`, borderRadius: 999, padding: "0 6px", fontVariantNumeric: "tabular-nums" }}>
+                <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted, background: t.bg, border: `1px solid ${t.line}`, borderRadius: 4, padding: "0 5px", fontVariantNumeric: "tabular-nums" }}>
                   {list.length}
                 </span>
               </div>
@@ -124,7 +124,6 @@ export default function KanbanBoard({ theme = "light" }: { theme?: "light" | "da
                         padding: "8px 8px 7px",
                         cursor: "grab",
                         opacity: dragId === c.id ? 0.4 : 1,
-                        boxShadow: "0 1px 2px rgba(0,0,0,.05)",
                       }}
                     >
                       <span

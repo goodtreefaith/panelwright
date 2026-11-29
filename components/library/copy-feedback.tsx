@@ -150,16 +150,19 @@ export default function CopyFeedback({ theme = "light" }: { theme?: "light" | "d
               display: "flex",
               alignItems: "center",
               gap: 8,
-              background: t.bg,
-              border: `1px solid ${t.line}`,
-              borderLeft: `3px solid ${t.ok}`,
+              border: `1px solid ${t.ok}40`,
+              background: `${t.ok}12`,
               borderRadius: 9,
               padding: "8px 11px",
               boxShadow: "0 10px 24px -16px rgba(0,0,0,.45)",
               animation: "cfin .3s cubic-bezier(.2,.9,.25,1)",
             }}
           >
-            <span style={{ color: t.ok, fontWeight: 700, fontSize: 12 }}>✓</span>
+            <span style={{ color: t.ok }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}>
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
             <span style={{ fontSize: 11, fontWeight: 550 }}>Copied to clipboard</span>
             <span style={{ marginLeft: "auto", fontSize: 9.5, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
               {snip.code.length} chars

@@ -85,13 +85,13 @@ export default function CheckInMap({ theme = "light" }: { theme?: "light" | "dar
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 13 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{place.name}</div>
-          <div style={{ fontSize: 10, color: t.muted, fontFamily: MONO, marginTop: 1 }}>
-            {place.kind} · {place.dist} away
+          <div style={{ fontSize: 11, color: t.muted, marginTop: 1 }}>
+            {place.kind}, {place.dist} away
           </div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right", flexShrink: 0 }}>
           <div style={{ fontSize: 17, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{count}</div>
-          <div style={{ fontSize: 9, color: t.muted, textTransform: "uppercase", letterSpacing: "0.08em", marginTop: 2 }}>check-ins</div>
+          <div style={{ fontSize: 10, color: t.muted, marginTop: 2 }}>check-ins</div>
         </div>
       </div>
 
@@ -111,9 +111,18 @@ export default function CheckInMap({ theme = "light" }: { theme?: "light" | "dar
           fontFamily: "inherit",
           cursor: "pointer",
           transition: "all .16s ease",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 6,
         }}
       >
-        {isIn ? "✓ Checked in · tap to undo" : "Check in here"}
+        {isIn && (
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 12.5l4.5 4.5L19 7.5" />
+          </svg>
+        )}
+        {isIn ? "Checked in. Tap to undo" : "Check in here"}
       </button>
     </div>
   );

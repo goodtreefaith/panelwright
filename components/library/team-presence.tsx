@@ -26,10 +26,10 @@ type Person = { name: string; hue: number; status: Presence; note: string };
 
 const PEOPLE: Person[] = [
   { name: "Mara Reyes", hue: 226, status: "online", note: "Editing Brand refresh" },
-  { name: "Ken Okafor", hue: 152, status: "online", note: "In a call · until 3:30" },
-  { name: "Ada Lim", hue: 38, status: "away", note: "Away · back in 20m" },
+  { name: "Ken Okafor", hue: 152, status: "online", note: "In a call until 3:30" },
+  { name: "Ada Lim", hue: 38, status: "away", note: "Back in 20 min" },
   { name: "Tomás Cruz", hue: 352, status: "offline", note: "Last seen 2h ago" },
-  { name: "Priya Nair", hue: 268, status: "online", note: "Reviewing PR #482" },
+  { name: "Priya Nair", hue: 14, status: "online", note: "Reviewing PR #482" },
   { name: "Leo Park", hue: 190, status: "offline", note: "Last seen yesterday" },
 ];
 
@@ -61,8 +61,9 @@ export default function TeamPresence({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Design team</div>
-        <span style={{ marginLeft: "auto", fontSize: 11, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ok }}>
-          ● {counts.online} online
+        <span style={{ marginLeft: "auto", fontSize: 11, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ok, display: "flex", alignItems: "center", gap: 5 }}>
+          <span style={{ width: 6, height: 6, borderRadius: 999, background: t.ok }} />
+          {counts.online} online
         </span>
       </div>
 
@@ -137,10 +138,17 @@ export default function TeamPresence({ theme = "light" }: { theme?: "light" | "d
         </button>
       </div>
 
-      <div style={{ display: "flex", gap: 14, marginTop: 12, fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
-        <span><span style={{ color: t.ok }}>●</span> {counts.online} online</span>
-        <span><span style={{ color: t.warn }}>●</span> {counts.away} away</span>
-        <span><span style={{ color: t.muted }}>●</span> {counts.offline} offline</span>
+      <div style={{ display: "flex", gap: 14, marginTop: 12, fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
+        {([
+          [t.ok, `${counts.online} online`],
+          [t.warn, `${counts.away} away`],
+          [t.muted, `${counts.offline} offline`],
+        ] as const).map(([c, label]) => (
+          <span key={label} style={{ display: "flex", alignItems: "center", gap: 5 }}>
+            <span style={{ width: 6, height: 6, borderRadius: 999, background: c }} />
+            {label}
+          </span>
+        ))}
       </div>
       <style>{`@keyframes tpin{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}`}</style>
     </div>

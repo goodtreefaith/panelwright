@@ -21,6 +21,14 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
+const Ico = ({ d, s = 12, w = 2 }: { d: string; s?: number; w?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
+    <path d={d} />
+  </svg>
+);
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+const XMARK = "M6 6l12 12M18 6L6 18";
+
 const SUGGESTIONS: string[] = ["invoice template", "billing settings", "payment methods", "tax forms", "receipts"];
 
 export default function NoResults({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -62,8 +70,8 @@ export default function NoResults({ theme = "light" }: { theme?: "light" | "dark
           style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: t.ink, fontSize: 11.5, fontFamily: "inherit" }}
         />
         {query && (
-          <button aria-label="Clear search" onClick={clear} style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}>
-            ×
+          <button aria-label="Clear search" onClick={clear} style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 0, display: "grid", placeItems: "center" }}>
+            <Ico d={XMARK} s={13} />
           </button>
         )}
       </div>
@@ -71,7 +79,7 @@ export default function NoResults({ theme = "light" }: { theme?: "light" | "dark
       <div style={{ textAlign: "center", padding: "22px 6px 6px" }}>
         {found ? (
           <>
-            <div style={{ width: 38, height: 38, margin: "0 auto", borderRadius: 11, background: `${t.ok}1c`, color: t.ok, display: "grid", placeItems: "center", fontWeight: 700 }}>✓</div>
+            <div style={{ width: 38, height: 38, margin: "0 auto", borderRadius: 11, background: `${t.ok}1c`, color: t.ok, display: "grid", placeItems: "center" }}><Ico d={CHECK} s={18} /></div>
             <div style={{ fontSize: 14, fontWeight: 600, marginTop: 11 }}>3 results for “{found}”</div>
             <div style={{ fontSize: 11, color: t.muted, marginTop: 4 }}>Here you&apos;d render the results list.</div>
             <button onClick={clear} style={{ marginTop: 12, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, borderRadius: 6, padding: "3px 9px", fontSize: 10, fontFamily: MONO, cursor: "pointer" }}>
@@ -105,7 +113,7 @@ export default function NoResults({ theme = "light" }: { theme?: "light" | "dark
                     setQuery(s);
                     setFound(s);
                   }}
-                  style={{ border: `1px solid ${t.line}`, background: t.panel, color: t.ink2, borderRadius: 999, padding: "4px 10px", fontSize: 10.5, fontFamily: "inherit", cursor: "pointer" }}
+                  style={{ border: `1px solid ${t.line}`, background: t.panel, color: t.ink2, borderRadius: 6, padding: "4px 10px", fontSize: 10.5, fontFamily: "inherit", cursor: "pointer" }}
                 >
                   {s}
                 </button>

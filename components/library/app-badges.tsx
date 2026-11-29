@@ -25,17 +25,17 @@ type Style = "count" | "dot" | "pill";
 type App = { id: string; name: string; glyph: string; hue: number; count: number };
 
 const INITIAL: App[] = [
-  { id: "mail", name: "Mail", glyph: "✉", hue: 212, count: 14 },
-  { id: "chat", name: "Messages", glyph: "☰", hue: 148, count: 3 },
-  { id: "cal", name: "Calendar", glyph: "▦", hue: 8, count: 0 },
-  { id: "tasks", name: "Tasks", glyph: "✓", hue: 36, count: 128 },
-  { id: "files", name: "Files", glyph: "❏", hue: 262, count: 1 },
+  { id: "mail", name: "Mail", glyph: "M3 6h18v12H3zM3 7l9 6 9-6", hue: 205, count: 14 },
+  { id: "chat", name: "Messages", glyph: "M4 5h16v11H9l-5 4z", hue: 148, count: 3 },
+  { id: "cal", name: "Calendar", glyph: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", hue: 8, count: 0 },
+  { id: "tasks", name: "Tasks", glyph: "M5 12.5l4.5 4.5L19 7.5", hue: 36, count: 128 },
+  { id: "files", name: "Files", glyph: "M3 7h7l2 2h9v10H3z", hue: 190, count: 1 },
 ];
 
 const LEGEND: { id: Style; label: string; hint: string }[] = [
   { id: "count", label: "Count", hint: "Exact unread total, caps at 99+" },
   { id: "dot", label: "Dot", hint: "Something new, no number" },
-  { id: "pill", label: "Pill", hint: "Wider capsule with label" },
+  { id: "pill", label: "Wide", hint: "Roomier badge for big counts" },
 ];
 
 export default function AppBadges({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -53,7 +53,7 @@ export default function AppBadges({ theme = "light" }: { theme?: "light" | "dark
       top: -5,
       right: -6,
       background: t.bad,
-      color: "#fff",
+      color: t.bg,
       border: `2px solid ${t.panel}`,
       boxSizing: "content-box",
     };
@@ -67,7 +67,7 @@ export default function AppBadges({ theme = "light" }: { theme?: "light" | "dark
           minWidth: style === "pill" ? 24 : 14,
           height: 14,
           padding: style === "pill" ? "0 5px" : "0 3px",
-          borderRadius: 999,
+          borderRadius: 5,
           fontSize: 9,
           fontWeight: 700,
           fontFamily: MONO,
@@ -124,15 +124,15 @@ export default function AppBadges({ theme = "light" }: { theme?: "light" | "dark
                   width: 42,
                   height: 42,
                   borderRadius: 11,
-                  background: `linear-gradient(150deg, hsl(${a.hue} 62% 62%), hsl(${a.hue} 58% 46%))`,
+                  background: `hsl(${a.hue} 48% 40%)`,
                   color: "#fff",
                   display: "grid",
                   placeItems: "center",
-                  fontSize: 18,
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,.35), 0 4px 10px -5px rgba(0,0,0,.4)",
                 }}
               >
-                {a.glyph}
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={a.glyph} />
+                </svg>
               </div>
               {badge(a)}
             </div>
@@ -164,7 +164,7 @@ export default function AppBadges({ theme = "light" }: { theme?: "light" | "dark
               color: t.ink,
             }}
           >
-            <span style={{ width: l.id === "dot" ? 8 : l.id === "pill" ? 24 : 16, height: l.id === "dot" ? 8 : 14, borderRadius: 999, background: t.bad, flexShrink: 0 }} />
+            <span style={{ width: l.id === "dot" ? 8 : l.id === "pill" ? 24 : 16, height: l.id === "dot" ? 8 : 14, borderRadius: l.id === "dot" ? 999 : 5, background: t.bad, flexShrink: 0 }} />
             <span style={{ fontSize: 11, fontWeight: 550, width: 44 }}>{l.label}</span>
             <span style={{ fontSize: 10, color: t.muted }}>{l.hint}</span>
           </button>

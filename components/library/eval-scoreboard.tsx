@@ -108,14 +108,13 @@ export default function EvalScoreboard({ theme = "light" }: { theme?: "light" | 
               padding: "9px 16px",
               borderTop: `1px solid ${t.line}`,
               background: isBest ? `${t.accent}12` : "transparent",
-              boxShadow: isBest ? `inset 2px 0 0 ${t.accent}` : "none",
               fontVariantNumeric: "tabular-nums",
             }}
           >
             <div style={{ minWidth: 0 }}>
               <div style={{ fontFamily: MONO, fontSize: 11, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {r.model}
-                {isBest && <span style={{ marginLeft: 6, fontSize: 9, color: t.accent }}>★ best</span>}
+                {isBest && <span style={{ marginLeft: 6, fontSize: 9, fontWeight: 500, color: t.accent, border: `1px solid ${t.accent}55`, borderRadius: 4, padding: "0 4px" }}>best</span>}
               </div>
               <div style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, marginTop: 2 }}>{r.id}</div>
             </div>
@@ -130,8 +129,6 @@ export default function EvalScoreboard({ theme = "light" }: { theme?: "light" | 
                 style={{
                   fontFamily: MONO,
                   fontSize: 9,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.06em",
                   color: r.gate ? t.ok : t.bad,
                   background: `${r.gate ? t.ok : t.bad}18`,
                   borderRadius: 4,

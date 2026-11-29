@@ -80,7 +80,7 @@ export default function InviteTeam({ theme = "light" }: { theme?: "light" | "dar
       </div>
 
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 9 }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted, marginRight: 3 }}>Role</span>
+        <span style={{ fontSize: 11, color: t.muted, marginRight: 3 }}>Role</span>
         {ROLES.map((r) => (
           <button
             key={r}
@@ -95,7 +95,7 @@ export default function InviteTeam({ theme = "light" }: { theme?: "light" | "dar
       </div>
 
       <div style={{ marginTop: 15, display: "flex", alignItems: "center" }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Pending · {pending.length}</span>
+        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Pending ({pending.length})</span>
       </div>
       <div style={{ marginTop: 6, display: "grid" }}>
         {pending.map((p, i) => (
@@ -103,15 +103,17 @@ export default function InviteTeam({ theme = "light" }: { theme?: "light" | "dar
             <span style={{ width: 26, height: 26, borderRadius: 999, background: t.panel, border: `1px dashed ${t.muted}`, color: t.muted, display: "grid", placeItems: "center", fontSize: 10, fontWeight: 700 }}>{p.email[0].toUpperCase()}</span>
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 11.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.email}</div>
-              <div style={{ fontSize: 10, color: t.muted, fontFamily: MONO }}>{p.role} · sent {p.sent}</div>
+              <div style={{ fontSize: 10.5, color: t.muted }}>{p.role}, sent {p.sent}</div>
             </div>
             <button aria-label={`Resend invite to ${p.email}`} style={{ border: 0, background: "transparent", color: t.accent, fontSize: 10.5, fontFamily: "inherit", cursor: "pointer" }}>Resend</button>
             <button
               onClick={() => setPending((x) => x.filter((y) => y.email !== p.email))}
               aria-label={`Revoke invite for ${p.email}`}
-              style={{ border: 0, background: "transparent", color: t.muted, fontSize: 14, lineHeight: 1, cursor: "pointer" }}
+              style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 4, borderRadius: 6, display: "grid", placeItems: "center" }}
             >
-              ×
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
             </button>
           </div>
         ))}

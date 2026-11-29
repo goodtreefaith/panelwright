@@ -123,7 +123,7 @@ export default function VectorSearch({ theme = "light" }: { theme?: "light" | "d
               {h.tags.map((tag) => (
                 <span
                   key={tag}
-                  style={{ fontFamily: MONO, fontSize: 9.5, color: t.ink2, border: `1px solid ${t.line}`, borderRadius: 999, padding: "0 6px", background: t.panel }}
+                  style={{ fontFamily: MONO, fontSize: 9.5, color: t.ink2, border: `1px solid ${t.line}`, borderRadius: 4, padding: "0 6px", background: t.panel }}
                 >
                   {tag}
                 </span>

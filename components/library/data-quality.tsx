@@ -65,7 +65,7 @@ export default function DataQuality({ theme = "light" }: { theme?: "light" | "da
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Data quality · warehouse</div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>Data quality · warehouse</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
             <span style={{ fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{score.toFixed(1)}%</span>
             <span style={{ fontSize: 11.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
@@ -132,12 +132,12 @@ export default function DataQuality({ theme = "light" }: { theme?: "light" | "da
                       color: col,
                       display: "grid",
                       placeItems: "center",
-                      fontSize: 9,
-                      fontWeight: 700,
                       flexShrink: 0,
                     }}
                   >
-                    {s === "pass" ? "✓" : s === "warn" ? "!" : "✕"}
+                    <svg width={9} height={9} viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                      {s === "pass" ? <path d="M2 5.2l2 2 4-4.4" /> : s === "warn" ? <path d="M5 2v3.6M5 7.9v.1" /> : <path d="M2.6 2.6l4.8 4.8M7.4 2.6L2.6 7.4" />}
+                    </svg>
                   </span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 11.5, fontWeight: 550, color: t.ink }}>{c.kind}</div>

@@ -69,7 +69,7 @@ export default function MilestoneTrack({ theme = "light" }: { theme?: "light" | 
             height: 3,
             width: `${Math.min(100, fillPct)}%`,
             borderRadius: 999,
-            background: `linear-gradient(90deg, ${t.ok}, ${t.accent})`,
+            background: t.ok,
           }}
         />
         {MILESTONES.map((m, i) => {
@@ -112,7 +112,7 @@ export default function MilestoneTrack({ theme = "light" }: { theme?: "light" | 
               >
                 {state === "done" && (
                   <svg width="10" height="10" viewBox="0 0 10 10">
-                    <path d="M2 5.2 L4.2 7.2 L8 3" fill="none" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M2 5.2 L4.2 7.2 L8 3" fill="none" stroke={t.bg} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 )}
                 {state === "current" && <span style={{ width: 7, height: 7, borderRadius: 999, background: t.accent }} />}
@@ -136,7 +136,7 @@ export default function MilestoneTrack({ theme = "light" }: { theme?: "light" | 
               fontSize: 9.5,
               fontFamily: MONO,
               padding: "1px 7px",
-              borderRadius: 999,
+              borderRadius: 4,
               border: `1px solid ${t.line}`,
               background: t.bg,
               color: sel < CURRENT ? t.ok : sel === CURRENT ? t.accent : t.muted,

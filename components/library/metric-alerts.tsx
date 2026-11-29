@@ -68,7 +68,6 @@ export default function MetricAlerts({ theme = "light" }: { theme?: "light" | "d
             height: 7,
             borderRadius: 999,
             background: firing ? t.bad : t.ok,
-            boxShadow: `0 0 0 3px ${(firing ? t.bad : t.ok)}22`,
             animation: firing ? "mapulse 1.6s ease-in-out infinite" : "none",
           }}
         />
@@ -82,7 +81,7 @@ export default function MetricAlerts({ theme = "light" }: { theme?: "light" | "d
             color: firing ? t.bad : t.ok,
             background: `${firing ? t.bad : t.ok}14`,
             padding: "1px 7px",
-            borderRadius: 999,
+            borderRadius: 5,
             fontVariantNumeric: "tabular-nums",
           }}
         >
@@ -108,7 +107,6 @@ export default function MetricAlerts({ theme = "light" }: { theme?: "light" | "d
                 opacity: isMuted ? 0.7 : 1,
               }}
             >
-              <span style={{ width: 3, alignSelf: "stretch", borderRadius: 2, background: c }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   <span style={{ fontSize: 11.5, fontWeight: 550, color: t.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.metric}</span>

@@ -79,8 +79,8 @@ export default function CdnCache({ theme = "light" }: { theme?: "light" | "dark"
           <text x="48" y="50" textAnchor="middle" fontSize="19" fontWeight="600" fill={t.ink} fontFamily={SANS} style={{ fontVariantNumeric: "tabular-nums" }}>
             {overall.toFixed(1)}%
           </text>
-          <text x="48" y="63" textAnchor="middle" fontSize="8" fill={t.muted} fontFamily={MONO} letterSpacing="1">
-            HIT RATIO
+          <text x="48" y="63" textAnchor="middle" fontSize="8" fill={t.muted} fontFamily={SANS}>
+            hit ratio
           </text>
         </svg>
 

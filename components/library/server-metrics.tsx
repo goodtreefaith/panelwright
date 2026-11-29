@@ -51,7 +51,7 @@ export default function ServerMetrics({ theme = "light" }: { theme?: "light" | "
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ width: 7, height: 7, borderRadius: 999, background: t.ok, boxShadow: `0 0 0 3px ${t.ok}22` }} />
+        <span style={{ width: 7, height: 7, borderRadius: 999, background: t.ok }} />
         <span style={{ fontWeight: 600, fontSize: 13 }}>web-prod-04</span>
         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted, fontVariantNumeric: "tabular-nums" }}>up 41d 6h</span>
       </div>

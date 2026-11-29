@@ -73,7 +73,8 @@ export default function CostBreakdown({ theme = "light" }: { theme?: "light" | "
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 12 }}>
         <span style={{ fontSize: 30, fontWeight: 600, letterSpacing: "-0.02em", fontVariantNumeric: "tabular-nums" }}>{usd(curTotal)}</span>
         <span style={{ fontFamily: MONO, fontSize: 11, color: change > 0 ? t.warn : t.ok, fontVariantNumeric: "tabular-nums" }}>
-          {change > 0 ? "▲" : "▼"} {Math.abs(change).toFixed(1)}%
+          <svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true" style={{ marginRight: 4 }}><path d={change > 0 ? "M5 1.5 9 8.5H1z" : "M5 8.5 1 1.5h8z"} fill="currentColor" /></svg>
+          {Math.abs(change).toFixed(1)}%
         </span>
         <span style={{ marginLeft: "auto", fontFamily: MONO, fontSize: 10, color: t.muted }}>{cur.m} 2026</span>
       </div>

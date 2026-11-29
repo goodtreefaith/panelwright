@@ -21,6 +21,13 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
+const Ico = ({ d, s = 12, w = 2 }: { d: string; s?: number; w?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
+    <path d={d} />
+  </svg>
+);
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+
 type Opt = { key: string; label: string; path: string; danger?: boolean };
 const OPTS: Opt[] = [
   { key: "share", label: "Share photo", path: "M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v6h14v-6" },
@@ -55,27 +62,35 @@ export default function ActionSheet({ theme = "light" }: { theme?: "light" | "da
       }}
     >
       <div style={{ padding: 16 }}>
-        <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Gallery · IMG_4821.jpg</div>
+        <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Gallery</div>
         <div
           style={{
             marginTop: 10,
             height: 118,
             borderRadius: 10,
-            background: `linear-gradient(135deg, ${t.accent}, hsl(268 60% 62%), hsl(190 60% 55%))`,
-            opacity: 0.85,
+            background: t.line,
+            display: "grid",
+            placeItems: "center",
+            color: t.muted,
           }}
-        />
+        >
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M3 16l5-5 4 4 3-3 6 6" />
+            <circle cx="15.5" cy="9.5" r="1.5" />
+          </svg>
+        </div>
         <div style={{ display: "flex", alignItems: "center", marginTop: 12 }}>
           <div style={{ fontSize: 11, color: t.ink2, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>3.2 MB · 4032×3024</div>
           <button
             onClick={() => setOpen(true)}
             aria-label="Open actions"
-            style={{ marginLeft: "auto", width: 28, height: 28, borderRadius: 8, border: `1px solid ${t.line}`, background: t.bg, color: t.ink2, cursor: "pointer", fontSize: 14, lineHeight: 1 }}
+            style={{ marginLeft: "auto", width: 28, height: 28, borderRadius: 8, border: `1px solid ${t.line}`, background: t.bg, color: t.ink2, cursor: "pointer", display: "grid", placeItems: "center", padding: 0 }}
           >
-            ···
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
           </button>
         </div>
-        {last && !open && <div style={{ marginTop: 10, fontSize: 10.5, color: t.ok, fontFamily: MONO }}>✓ {last}</div>}
+        {last && !open && <div style={{ marginTop: 10, display: "flex", alignItems: "center", gap: 6, fontSize: 10.5, color: t.ok }}><Ico d={CHECK} /> {last}</div>}
       </div>
 
       <div

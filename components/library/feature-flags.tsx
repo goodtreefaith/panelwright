@@ -102,7 +102,7 @@ export default function FeatureFlags({ theme = "light" }: { theme?: "light" | "d
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8, opacity: f.envs.prod ? 1 : 0.4 }}>
-            <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Rollout</span>
+            <span style={{ fontSize: 11, color: t.muted }}>Rollout</span>
             <input
               type="range"
               aria-label={`Rollout percentage for ${f.key}`}

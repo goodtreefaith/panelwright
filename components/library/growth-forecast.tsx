@@ -24,6 +24,26 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 const HISTORY: number[] = [2140, 2210, 2305, 2380, 2490, 2560, 2690, 2780, 2910, 3040, 3150, 3290];
 const MONTHS = ["D", "J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D", "J", "F", "M", "A", "M"];
 
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
+
 export default function GrowthForecast({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
   const [growth, setGrowth] = useState<number>(4.2); // % per month
@@ -74,7 +94,7 @@ export default function GrowthForecast({ theme = "light" }: { theme?: "light" | 
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             Active accounts · 6-mo forecast
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
@@ -92,7 +112,7 @@ export default function GrowthForecast({ theme = "light" }: { theme?: "light" | 
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              ▲ {gain.toFixed(1)}%
+              <Arrow /> {gain.toFixed(1)}%
             </span>
           </div>
         </div>

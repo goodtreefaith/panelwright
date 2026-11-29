@@ -85,7 +85,7 @@ export default function ReactionBar({ theme = "light" }: { theme?: "light" | "da
               gap: 5,
               height: 26,
               padding: "0 9px",
-              borderRadius: 999,
+              borderRadius: 6,
               border: `1px solid ${r.mine ? t.accent : t.line}`,
               background: r.mine ? `${t.accent}14` : t.panel,
               color: r.mine ? t.accent : t.ink2,
@@ -104,9 +104,11 @@ export default function ReactionBar({ theme = "light" }: { theme?: "light" | "da
           onClick={() => setOpen((o) => !o)}
           aria-label="Add reaction"
           aria-expanded={open}
-          style={{ width: 26, height: 26, borderRadius: 999, border: `1px dashed ${t.muted}`, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 14, lineHeight: 1, padding: 0 }}
+          style={{ width: 26, height: 26, borderRadius: 6, border: `1px dashed ${t.muted}`, background: "transparent", color: t.muted, cursor: "pointer", padding: 0, display: "grid", placeItems: "center" }}
         >
-          {open ? "×" : "+"}
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d={open ? "M6 6l12 12M18 6L6 18" : "M12 5v14M5 12h14"} />
+          </svg>
         </button>
 
         {open && (
@@ -136,7 +138,7 @@ export default function ReactionBar({ theme = "light" }: { theme?: "light" | "da
       </div>
 
       <div style={{ marginTop: open ? 44 : 12, fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums", transition: "margin 0.15s" }}>
-        {total} reactions · you and {Math.max(0, total - 1)} others
+        {total} reactions, from you and {Math.max(0, total - 1)} others
       </div>
       <style>{`@keyframes rbin{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}`}</style>
     </div>

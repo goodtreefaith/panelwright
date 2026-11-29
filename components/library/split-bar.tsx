@@ -25,7 +25,7 @@ type Seg = { label: string; value: number; color: string; detail: string };
 const SEGS: Seg[] = [
   { label: "Subscriptions", value: 184200, color: "#0a6c86", detail: "1,284 active plans" },
   { label: "Usage overage", value: 92600, color: "#3f9aa8", detail: "312 accounts billed" },
-  { label: "Services", value: 41300, color: "#9a6200", detail: "17 onboarding projects" },
+  { label: "Services", value: 41300, color: "#c2611f", detail: "17 onboarding projects" },
 ];
 
 export default function SplitBar({ theme = "light" }: { theme?: "light" | "dark" }) {

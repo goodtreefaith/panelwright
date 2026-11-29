@@ -21,6 +21,13 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
+const Ico = ({ d, s = 12, w = 2 }: { d: string; s?: number; w?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
+    <path d={d} />
+  </svg>
+);
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+
 const validate = {
   name: (v: string) => (v.trim().length >= 2 ? "" : "Enter your full name"),
   email: (v: string) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? "" : "That email looks incomplete — try name@company.com"),
@@ -113,8 +120,8 @@ export default function FormValidation({ theme = "light" }: { theme?: "light" | 
                     transition: "all 0.15s",
                   }}
                 />
-                <span style={{ position: "absolute", right: 10, top: 0, height: 34, display: "grid", placeItems: "center", fontSize: 12, fontWeight: 700, color: err ? t.bad : t.ok }}>
-                  {err ? "!" : ok ? "✓" : ""}
+                <span style={{ position: "absolute", right: 10, top: 0, height: 34, display: "grid", placeItems: "center", color: err ? t.bad : t.ok }}>
+                  {err ? <Ico d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 8v5M12 16h.01" s={14} /> : ok ? <Ico d={CHECK} s={14} /> : null}
                 </span>
               </span>
               {err && <span style={{ display: "block", fontSize: 10.5, color: t.bad, marginTop: 4, lineHeight: 1.4 }}>{err}</span>}
@@ -137,7 +144,11 @@ export default function FormValidation({ theme = "light" }: { theme?: "light" | 
           borderRadius: 8,
           border: 0,
           background: saved ? t.ok : t.ink,
-          color: saved ? "#fff" : t.bg,
+          color: t.bg,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 7,
           fontSize: 11.5,
           fontWeight: 550,
           fontFamily: "inherit",
@@ -145,7 +156,8 @@ export default function FormValidation({ theme = "light" }: { theme?: "light" | 
           transition: "background 0.2s",
         }}
       >
-        {saved ? "✓ Account created" : "Create account"}
+        {saved && <Ico d={CHECK} s={13} />}
+        {saved ? "Account created" : "Create account"}
       </button>
       {submitted && bad > 0 && (
         <div style={{ fontSize: 10.5, color: t.bad, marginTop: 7, textAlign: "center" }}>Fix the highlighted field to continue</div>

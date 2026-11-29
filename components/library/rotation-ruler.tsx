@@ -77,10 +77,10 @@ export default function RotationRuler({ theme = "light" }: { theme?: "light" | "
             return (
               <line
                 key={i}
-                x1={c + Math.cos(rad) * r1}
-                y1={c + Math.sin(rad) * r1}
-                x2={c + Math.cos(rad) * r2}
-                y2={c + Math.sin(rad) * r2}
+                x1={(c + Math.cos(rad) * r1).toFixed(2)}
+                y1={(c + Math.sin(rad) * r1).toFixed(2)}
+                x2={(c + Math.cos(rad) * r2).toFixed(2)}
+                y2={(c + Math.sin(rad) * r2).toFixed(2)}
                 stroke={major ? t.muted : t.line}
                 strokeWidth={major ? 1.4 : 1}
               />
@@ -131,7 +131,7 @@ export default function RotationRuler({ theme = "light" }: { theme?: "light" | "
                 borderRadius: 4,
                 border: `1px solid ${angle === a ? t.accent : t.line}`,
                 background: angle === a ? t.accent : "transparent",
-                color: angle === a ? "#fff" : t.muted,
+                color: angle === a ? t.bg : t.muted,
                 cursor: "pointer",
               }}
             >

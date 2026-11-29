@@ -20,6 +20,13 @@ const THEME = {
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+
+const Ico = ({ d, s = 12, w = 2 }: { d: string; s?: number; w?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, display: "block" }}>
+    <path d={d} />
+  </svg>
+);
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
 const START = 2 * 3600 + 14 * 60 + 38;
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -73,7 +80,7 @@ export default function MaintenanceNotice({ theme = "light" }: { theme?: "light"
           <div key={l} style={{ display: "flex", alignItems: "flex-start", gap: 6 }}>
             <div style={{ textAlign: "center", background: t.panel, border: `1px solid ${t.line}`, borderRadius: 10, padding: "8px 0 6px", width: 62 }}>
               <div style={{ fontSize: 24, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>{v}</div>
-              <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>{l}</div>
+              <div style={{ fontSize: 10, color: t.muted }}>{l}</div>
             </div>
             {i < 2 && <span style={{ fontFamily: MONO, fontSize: 20, color: t.muted, marginTop: 9 }}>:</span>}
           </div>
@@ -114,9 +121,14 @@ export default function MaintenanceNotice({ theme = "light" }: { theme?: "light"
             fontFamily: "inherit",
             cursor: "pointer",
             transition: "all 0.15s",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
           }}
         >
-          {remind ? "✓ Reminder set for 30 min before" : "Remind me"}
+          {remind && <Ico d={CHECK} />}
+          {remind ? "Reminder set for 30 min before" : "Remind me"}
         </button>
         <button
           aria-label="Read details"

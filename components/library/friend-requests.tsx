@@ -54,15 +54,15 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
             fontSize: 9,
             fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
             background: t.accent,
-            color: "#fff",
-            borderRadius: 999,
+            color: t.bg,
+            borderRadius: 5,
             padding: "1px 6px",
           }}
         >
           {reqs.length}
         </span>
-        <span style={{ marginLeft: "auto", fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
-          pending
+        <span style={{ marginLeft: "auto", fontSize: 11, color: t.muted }}>
+          Pending
         </span>
       </div>
 
@@ -82,13 +82,13 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
                 background: "transparent",
                 color: t.ink2,
                 borderRadius: 5,
-                padding: "2px 8px",
-                fontSize: 9.5,
-                fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
+                padding: "3px 9px",
+                fontSize: 11,
+                fontFamily: "inherit",
                 cursor: "pointer",
               }}
             >
-              reset
+              Show requests again
             </button>
           </div>
         )}
@@ -131,7 +131,7 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
                   {r.name}
                 </div>
                 <div style={{ fontSize: 9.5, color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
-                  {r.handle} · {r.mutual} mutual
+                  {r.handle}, {r.mutual} mutual
                 </div>
               </div>
 
@@ -144,9 +144,17 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
                     border: `1px solid ${state === "accepted" ? `${t.ok}55` : t.line}`,
                     borderRadius: 4,
                     padding: "2px 6px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 4,
                   }}
                 >
-                  {state === "accepted" ? "✓ accepted" : "declined"}
+                  {state === "accepted" && (
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 12.5l4.5 4.5L19 7.5" />
+                    </svg>
+                  )}
+                  {state === "accepted" ? "accepted" : "declined"}
                 </span>
               ) : (
                 <div style={{ display: "flex", gap: 4 }}>
@@ -157,16 +165,17 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
                       background: t.ink,
                       color: t.bg,
                       borderRadius: 5,
-                      padding: "4px 8px",
-                      fontSize: 9.5,
+                      padding: "4px 9px",
+                      fontSize: 10.5,
                       fontWeight: 550,
-                      font: "inherit",
+                      fontFamily: "inherit",
                       cursor: "pointer",
                     }}
                   >
                     Accept
                   </button>
                   <button
+                    aria-label={`Decline ${r.name}`}
                     onClick={() => setResolved((p) => ({ ...p, [r.id]: "declined" }))}
                     style={{
                       border: `1px solid ${t.line}`,
@@ -175,11 +184,15 @@ export default function FriendRequests({ theme = "light" }: { theme?: "light" | 
                       borderRadius: 5,
                       padding: "4px 7px",
                       fontSize: 9.5,
-                      font: "inherit",
+                      fontFamily: "inherit",
                       cursor: "pointer",
+                      display: "grid",
+                      placeItems: "center",
                     }}
                   >
-                    ✕
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
                   </button>
                 </div>
               )}

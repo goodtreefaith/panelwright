@@ -63,13 +63,14 @@ export default function SkillRadar({ theme = "light" }: { theme?: "light" | "dar
         <div style={{ fontSize: 12, fontWeight: 600 }}>Skill profile</div>
         <button
           aria-label="Toggle team average overlay"
+          aria-pressed={showTeam}
           onClick={() => setShowTeam((s) => !s)}
           style={{
             marginLeft: "auto",
             fontSize: 10,
             fontFamily: MONO,
             padding: "3px 8px",
-            borderRadius: 999,
+            borderRadius: 6,
             cursor: "pointer",
             border: `1px solid ${showTeam ? t.accent : t.line}`,
             background: showTeam ? t.panel : "transparent",
@@ -80,7 +81,7 @@ export default function SkillRadar({ theme = "light" }: { theme?: "light" | "dar
         </button>
       </div>
 
-      <svg width={size} height={size} style={{ display: "block", margin: "4px auto 0" }}>
+      <svg width={298} height={size} viewBox={`-39 0 298 ${size}`} style={{ display: "block", margin: "4px auto 0" }}>
         {[0.25, 0.5, 0.75, 1].map((g) => (
           <polygon
             key={g}
@@ -127,9 +128,9 @@ export default function SkillRadar({ theme = "light" }: { theme?: "light" | "dar
           { k: hover === null ? "Strongest" : "Team", v: hover === null ? best.label : String(AXES[hover].team) },
           { k: hover === null ? "Axes" : "Gap", v: hover === null ? String(n) : `${AXES[hover].you - AXES[hover].team >= 0 ? "+" : "−"}${Math.abs(AXES[hover].you - AXES[hover].team)}` },
         ].map((m) => (
-          <div key={m.k} style={{ background: t.panel, borderRadius: 8, padding: "7px 10px", minWidth: 0 }}>
-            <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.k}</div>
-            <div style={{ fontSize: 13, fontWeight: 600, marginTop: 2, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.v}</div>
+          <div key={m.k} style={{ background: t.panel, borderRadius: 8, padding: "7px 8px", minWidth: 0 }}>
+            <div style={{ fontSize: 10.5, color: t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.k}</div>
+            <div style={{ fontSize: 12.5, fontWeight: 600, marginTop: 2, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{m.v}</div>
           </div>
         ))}
       </div>

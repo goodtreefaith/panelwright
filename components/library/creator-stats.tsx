@@ -51,8 +51,11 @@ export default function CreatorStats({ theme = "light" }: { theme?: "light" | "d
   const hi2 = hover ?? data.length - 1;
 
   const delta = (v: number) => (
-    <span style={{ fontSize: 9.5, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: v >= 0 ? t.ok : t.bad }}>
-      {v >= 0 ? "▲" : "▼"} {Math.abs(v).toFixed(1)}%
+    <span style={{ fontSize: 9.5, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: v >= 0 ? t.ok : t.bad, display: "inline-flex", alignItems: "center", gap: 3 }}>
+      <svg width="7" height="7" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true">
+        <path d={v >= 0 ? "M5 1l4 7H1z" : "M5 9L1 2h8z"} />
+      </svg>
+      {Math.abs(v).toFixed(1)}%
     </span>
   );
 
@@ -91,7 +94,7 @@ export default function CreatorStats({ theme = "light" }: { theme?: "light" | "d
 
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 14 }}>
         <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: "-0.03em", fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{s.followers.toLocaleString()}</span>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>followers</span>
+        <span style={{ fontSize: 11, color: t.muted }}>followers</span>
         <span style={{ marginLeft: "auto" }}>{delta(s.delta)}</span>
       </div>
 

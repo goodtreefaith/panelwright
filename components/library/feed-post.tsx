@@ -61,15 +61,19 @@ export default function FeedPost({ theme = "light" }: { theme?: "light" | "dark"
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-        <div style={{ width: 34, height: 34, borderRadius: 999, background: "hsl(330 52% 54%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
+        <div style={{ width: 34, height: 34, borderRadius: 999, background: "hsl(340 50% 50%)", color: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700, flexShrink: 0 }}>
           SK
         </div>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 12, fontWeight: 600 }}>Sana Kobayashi</div>
-          <div style={{ fontSize: 9.5, color: t.muted, fontFamily: MONO }}>@sanak · 3h · Kyoto</div>
+          <div style={{ fontSize: 10.5, color: t.muted }}>@sanak, 3h ago in Kyoto</div>
         </div>
-        <button aria-label="More options" style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, cursor: "pointer", fontSize: 16, letterSpacing: 1, lineHeight: 1 }}>
-          ···
+        <button aria-label="More options" style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, cursor: "pointer", padding: 4, borderRadius: 6, display: "grid", placeItems: "center" }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.7" />
+            <circle cx="12" cy="12" r="1.7" />
+            <circle cx="19" cy="12" r="1.7" />
+          </svg>
         </button>
       </div>
 
@@ -88,7 +92,7 @@ export default function FeedPost({ theme = "light" }: { theme?: "light" | "dark"
           border: `1px solid ${t.line}`,
         }}
       >
-        <div style={{ position: "absolute", left: 22, top: 22, width: 24, height: 24, borderRadius: 999, background: "hsl(42 100% 80%)", boxShadow: "0 0 24px hsl(42 100% 80%)" }} />
+        <div style={{ position: "absolute", left: 22, top: 22, width: 24, height: 24, borderRadius: 999, background: "hsl(42 100% 80%)" }} />
         <svg width="100%" height="100%" viewBox="0 0 300 150" preserveAspectRatio="none" style={{ position: "absolute", inset: 0 }}>
           <path d="M0 83 L60 48 L105 74 L170 28 L235 70 L300 52 L300 150 L0 150 Z" fill="hsl(170 28% 34%)" opacity="0.65" />
           <path d="M0 100 L70 76 L130 98 L200 70 L300 96 L300 150 L0 150 Z" fill="hsl(160 32% 24%)" />

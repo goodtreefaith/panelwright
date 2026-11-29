@@ -73,7 +73,6 @@ export default function CommandPalette({ theme = "light" }: { theme?: "light" | 
           background: t.bg,
           border: `1px solid ${t.line}`,
           borderRadius: 12,
-          boxShadow: "0 12px 32px rgba(0,0,0,.14)",
           overflow: "hidden",
         }}
       >
@@ -167,8 +166,13 @@ export default function CommandPalette({ theme = "light" }: { theme?: "light" | 
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "7px 12px", borderTop: `1px solid ${t.line}`, fontSize: 9.5, fontFamily: MONO, color: t.muted }}>
           <span>↑↓ move</span>
           <span>↵ run</span>
-          <span style={{ marginLeft: "auto", color: ran ? t.ok : t.muted, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 160 }}>
-            {ran ? `✓ ${ran}` : `${list.length} commands`}
+          <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 4, color: ran ? t.ok : t.muted, whiteSpace: "nowrap", overflow: "hidden", maxWidth: 160 }}>
+            {ran && (
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+                <path d="M3 8.5 L6.5 12 L13 4.5" />
+              </svg>
+            )}
+            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{ran ? ran : `${list.length} commands`}</span>
           </span>
         </div>
       </div>

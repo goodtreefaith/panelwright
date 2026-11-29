@@ -76,9 +76,6 @@ export default function FaqAccordion({ theme = "light" }: { theme?: "light" | "d
                   fontFamily: "inherit",
                 }}
               >
-                <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 10, color: isOpen ? t.accent : t.muted, fontVariantNumeric: "tabular-nums" }}>
-                  {String(i + 1).padStart(2, "0")}
-                </span>
                 <span style={{ flex: 1 }}>{it.q}</span>
                 <span
                   style={{
@@ -107,7 +104,7 @@ export default function FaqAccordion({ theme = "light" }: { theme?: "light" | "d
                 }}
               >
                 <div style={{ overflow: "hidden" }}>
-                  <p style={{ margin: 0, padding: "0 30px 14px 24px", fontSize: 12, lineHeight: 1.55, color: t.ink2 }}>{it.a}</p>
+                  <p style={{ margin: 0, padding: "0 30px 14px 0", fontSize: 12, lineHeight: 1.55, color: t.ink2 }}>{it.a}</p>
                 </div>
               </div>
             </div>

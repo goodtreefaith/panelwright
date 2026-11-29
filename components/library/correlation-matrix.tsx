@@ -110,7 +110,7 @@ export default function CorrelationMatrix({ theme = "light" }: { theme?: "light"
                     fontFamily: MONO,
                     fontSize: 12,
                     fontVariantNumeric: "tabular-nums",
-                    color: strong ? "#fff" : t.ink,
+                    color: strong ? t.bg : t.ink,
                     outline: on ? `2px solid ${t.ink}` : "none",
                     outlineOffset: -1,
                     opacity: hover !== null && !on && hover[0] !== i && hover[1] !== j ? 0.55 : 1,
@@ -128,7 +128,7 @@ export default function CorrelationMatrix({ theme = "light" }: { theme?: "light"
 
       <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 8 }}>
         <span style={{ fontSize: 9.5, fontFamily: MONO, color: t.muted }}>−1</span>
-        <div style={{ flex: 1, height: 6, borderRadius: 999, background: `linear-gradient(90deg, ${t.bad}, ${t.panel}, ${t.accent})` }} />
+        <div style={{ flex: 1, height: 6, borderRadius: 3, background: `linear-gradient(90deg, ${t.bad}, ${t.panel}, ${t.accent})` }} />
         <span style={{ fontSize: 9.5, fontFamily: MONO, color: t.muted }}>+1</span>
       </div>
 

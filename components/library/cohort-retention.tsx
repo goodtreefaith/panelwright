@@ -100,7 +100,7 @@ export default function CohortRetention({ theme = "light" }: { theme?: "light" |
                     display: "grid",
                     placeItems: "center",
                     background: `color-mix(in srgb, ${t.accent} ${intensity * 88}%, ${t.panel})`,
-                    color: intensity > 0.55 ? "#fff" : t.ink2,
+                    color: intensity > 0.55 ? t.bg : t.ink2,
                     fontSize: 9,
                     fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace',
                     fontVariantNumeric: "tabular-nums",

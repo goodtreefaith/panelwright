@@ -92,7 +92,7 @@ export default function TokenUsage({ theme = "light" }: { theme?: "light" | "dar
     >
       <div style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
         <div>
-          <div style={{ color: t.muted, fontSize: 10.5, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
+          <div style={{ fontSize: 13, fontWeight: 600 }}>
             Token usage
           </div>
           <div style={{ fontSize: 24, fontWeight: 600, letterSpacing: "-0.02em", marginTop: 2, fontVariantNumeric: "tabular-nums" }}>
@@ -101,7 +101,10 @@ export default function TokenUsage({ theme = "light" }: { theme?: "light" | "dar
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
           <div style={{ fontSize: 11, color: t.muted }}>last 14 days</div>
-          <div style={{ fontSize: 12, color: t.ok, fontWeight: 550, marginTop: 2 }}>▲ 12.4%</div>
+          <div style={{ fontSize: 12, color: t.ok, fontWeight: 550, marginTop: 2, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 4 }}>
+            <svg width="8" height="8" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 1.5 9 8.5H1z" fill="currentColor" /></svg>
+            12.4%
+          </div>
         </div>
       </div>
 
@@ -201,7 +204,7 @@ export default function TokenUsage({ theme = "light" }: { theme?: "light" | "dar
                 alignItems: "center",
                 gap: 5,
                 padding: "3px 8px",
-                borderRadius: 999,
+                borderRadius: 6,
                 border: `1px solid ${t.line}`,
                 background: isOff ? "transparent" : t.panel,
                 color: isOff ? t.muted : t.ink2,

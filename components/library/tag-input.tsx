@@ -98,7 +98,7 @@ export default function TagInput({ theme = "light" }: { theme?: "light" | "dark"
               gap: 4,
               height: 24,
               padding: "0 4px 0 9px",
-              borderRadius: 999,
+              borderRadius: 6,
               background: t.bg,
               border: `1px solid ${t.line}`,
               fontSize: 11.5,
@@ -116,7 +116,7 @@ export default function TagInput({ theme = "light" }: { theme?: "light" | "dark"
               style={{
                 width: 16,
                 height: 16,
-                borderRadius: 999,
+                borderRadius: 4,
                 border: "none",
                 background: "transparent",
                 color: t.muted,
@@ -177,7 +177,7 @@ export default function TagInput({ theme = "light" }: { theme?: "light" | "dark"
             style={{
               height: 22,
               padding: "0 8px",
-              borderRadius: 999,
+              borderRadius: 6,
               border: `1px dashed ${t.line}`,
               background: "transparent",
               color: t.muted,

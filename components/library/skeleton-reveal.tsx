@@ -24,7 +24,7 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 type Row = { name: string; role: string; hue: number; amount: string };
 
 const ROWS: Row[] = [
-  { name: "Mara Reyes", role: "Design lead", hue: 226, amount: "$4,820" },
+  { name: "Mara Reyes", role: "Design lead", hue: 205, amount: "$4,820" },
   { name: "Ken Okafor", role: "Engineering", hue: 152, amount: "$3,115" },
   { name: "Ada Lim", role: "Growth", hue: 38, amount: "$2,640" },
 ];
@@ -46,7 +46,7 @@ export default function SkeletonReveal({ theme = "light" }: { theme?: "light" | 
     width: w,
     height: h,
     borderRadius: r,
-    background: `linear-gradient(90deg, ${t.panel} 0%, ${t.line} 50%, ${t.panel} 100%)`,
+    backgroundImage: `linear-gradient(90deg, ${t.panel} 0%, ${t.line} 50%, ${t.panel} 100%)`,
     backgroundSize: "200% 100%",
     animation: "srshimmer 1.3s linear infinite",
   });
@@ -118,7 +118,10 @@ export default function SkeletonReveal({ theme = "light" }: { theme?: "light" | 
 
       <div style={{ marginTop: 14, paddingTop: 10, borderTop: `1px solid ${t.line}`, display: "flex", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
         <span>{loaded ? "loaded in 2.0s" : "fetching…"}</span>
-        <span style={{ marginLeft: "auto", color: loaded ? t.ok : t.warn }}>{loaded ? "● ready" : "● loading"}</span>
+        <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6, color: loaded ? t.ok : t.warn }}>
+          <span style={{ width: 6, height: 6, borderRadius: 999, background: "currentColor" }} />
+          {loaded ? "ready" : "loading"}
+        </span>
       </div>
       <style>{`@keyframes srshimmer{from{background-position:200% 0}to{background-position:-200% 0}}@keyframes srfade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}`}</style>
     </div>

@@ -62,12 +62,10 @@ export default function WebsocketInspector({ theme = "light" }: { theme?: "light
             alignItems: "center",
             gap: 5,
             fontFamily: MONO,
-            fontSize: 9.5,
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
+            fontSize: 10,
             color: t.ok,
             background: `${t.ok}18`,
-            borderRadius: 999,
+            borderRadius: 6,
             padding: "2px 8px",
           }}
         >
@@ -103,7 +101,6 @@ export default function WebsocketInspector({ theme = "light" }: { theme?: "light
               border: "none",
               borderTop: `1px solid ${t.line}`,
               background: on ? `${t.accent}12` : "transparent",
-              boxShadow: on ? `inset 2px 0 0 ${t.accent}` : "none",
               color: "inherit",
               font: "inherit",
               textAlign: "left",
@@ -114,7 +111,11 @@ export default function WebsocketInspector({ theme = "light" }: { theme?: "light
               fontVariantNumeric: "tabular-nums",
             }}
           >
-            <span style={{ color: c, fontSize: 12, fontWeight: 700 }}>{f.dir === "up" ? "↑" : "↓"}</span>
+            <span style={{ color: c, display: "grid", placeItems: "center" }} aria-label={f.dir === "up" ? "sent" : "received"}>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d={f.dir === "up" ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M5 12l7 7 7-7"} />
+              </svg>
+            </span>
             <span style={{ color: t.ink2 }}>{f.type}</span>
             <span style={{ color: t.muted }}>{f.at}</span>
             <span style={{ textAlign: "right", color: t.ink2 }}>{f.size} B</span>

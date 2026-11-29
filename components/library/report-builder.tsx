@@ -44,7 +44,7 @@ const DATA: Record<string, { labels: string[]; values: Record<string, number[]> 
   },
 };
 const UNITS: Record<string, string> = { Revenue: "$k", Sessions: "k", Signups: "", Churn: "%" };
-const PIE_COLORS = ["#0a6c86", "#1b7f4c", "#9a6200", "#b8322a", "#6f7c82"];
+const PIE_COLORS = ["#0a6c86", "#7c8f2a", "#c2611f", "#c24d6e", "#6f7c82"];
 
 export default function ReportBuilder({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
@@ -68,7 +68,7 @@ export default function ReportBuilder({ theme = "light" }: { theme?: "light" | "
         border: `1px solid ${on ? t.accent : t.line}`,
         background: on ? `${t.accent}16` : "transparent",
         color: on ? t.accent : t.ink2,
-        borderRadius: 999,
+        borderRadius: 6,
         padding: "3px 10px",
         fontSize: 10.5,
         fontWeight: on ? 600 : 450,

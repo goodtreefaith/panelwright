@@ -133,7 +133,7 @@ export default function BookingSlots({ theme = "light" }: { theme?: "light" | "d
                 fontFamily: "inherit",
               }}
             >
-              <div style={{ fontSize: 9.5, color: on ? t.accent : t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', textTransform: "uppercase", letterSpacing: "0.08em" }}>{x.dow}</div>
+              <div style={{ fontSize: 9.5, color: on ? t.accent : t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>{x.dow}</div>
               <div style={{ fontSize: 15, fontWeight: 600, fontVariantNumeric: "tabular-nums", textDecoration: full ? "line-through" : "none" }}>{x.date}</div>
             </button>
           );
@@ -167,7 +167,14 @@ export default function BookingSlots({ theme = "light" }: { theme?: "light" | "d
           transition: "background 0.15s ease",
         }}
       >
-        {booked ? `Booked · ${d.dow} Dec ${d.date}, ${booked} ${period(booked)} ✓` : active ? `Select ${active} ${period(active)}` : "Pick a time"}
+        {booked ? (
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 8.5 L6.5 12 L13 4.5" />
+            </svg>
+            Booked for {d.dow} Dec {d.date}, {booked} {period(booked)}
+          </span>
+        ) : active ? `Select ${active} ${period(active)}` : "Pick a time"}
       </button>
     </div>
   );

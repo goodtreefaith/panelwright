@@ -20,7 +20,7 @@ const THEME = {
 
 const PROMOS = [
   {
-    eyebrow: "Limited · ends Friday",
+    eyebrow: "Ends Friday",
     title: "Two months free on annual",
     body: "Switch to yearly billing and keep the same seats. No migration, no downtime.",
     cta: "Upgrade to annual",
@@ -71,7 +71,7 @@ export default function PromoCards({ theme = "light" }: { theme?: "light" | "dar
         key={i}
         style={{
           position: "relative",
-          background: `linear-gradient(140deg, ${t.panel}, ${t.bg})`,
+          background: t.bg,
           border: `1px solid ${t.line}`,
           borderRadius: 14,
           padding: 16,
@@ -79,18 +79,6 @@ export default function PromoCards({ theme = "light" }: { theme?: "light" | "dar
           animation: "pin 0.3s ease",
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            right: -34,
-            top: -34,
-            width: 108,
-            height: 108,
-            borderRadius: 999,
-            background: t.accent,
-            opacity: 0.09,
-          }}
-        />
         <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
           <span
             style={{
@@ -115,12 +103,15 @@ export default function PromoCards({ theme = "light" }: { theme?: "light" | "dar
               border: 0,
               background: "transparent",
               color: t.muted,
-              fontSize: 13,
               cursor: "pointer",
-              lineHeight: 1,
+              padding: 2,
+              display: "grid",
+              placeItems: "center",
             }}
           >
-            ×
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </div>
 
@@ -139,7 +130,7 @@ export default function PromoCards({ theme = "light" }: { theme?: "light" | "dar
               padding: "7px 13px",
               fontSize: 11.5,
               fontWeight: 550,
-              font: "inherit",
+              fontFamily: "inherit",
               cursor: "pointer",
             }}
           >
@@ -156,7 +147,7 @@ export default function PromoCards({ theme = "light" }: { theme?: "light" | "dar
               cursor: "pointer",
             }}
           >
-            next →
+            next
           </button>
         </div>
       </div>

@@ -21,10 +21,30 @@ const THEME = {
 const SERIES = [186, 188, 191, 190, 197, 203, 201, 209, 214, 212, 221, 228];
 const PLANS = [
   { name: "Team", value: 9820, color: "#0a6c86" },
-  { name: "Growth", value: 6410, color: "#1b7f4c" },
-  { name: "Scale", value: 4210, color: "#9a6200" },
+  { name: "Growth", value: 6410, color: "#7c8f2a" },
+  { name: "Scale", value: 4210, color: "#c2611f" },
   { name: "Starter", value: 1980, color: "#6f7c82" },
 ];
+
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
 
 export default function RevenuePulse({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
@@ -61,7 +81,7 @@ export default function RevenuePulse({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10.5, letterSpacing: "0.12em", textTransform: "uppercase", color: t.muted, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             Monthly recurring revenue
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 3 }}>
@@ -78,7 +98,7 @@ export default function RevenuePulse({ theme = "light" }: { theme?: "light" | "d
                 borderRadius: 5,
               }}
             >
-              {delta >= 0 ? "▲" : "▼"} {Math.abs(delta).toFixed(1)}%
+              <Arrow deg={delta >= 0 ? 0 : 180} /> {Math.abs(delta).toFixed(1)}%
             </span>
           </div>
         </div>
@@ -106,13 +126,7 @@ export default function RevenuePulse({ theme = "light" }: { theme?: "light" | "d
       </div>
 
       <svg width="100%" viewBox={`0 0 ${w} ${h}`} style={{ marginTop: 12, display: "block" }} preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="rpfill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={t.accent} stopOpacity="0.26" />
-            <stop offset="100%" stopColor={t.accent} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <polygon points={area} fill="url(#rpfill)" />
+        <polygon points={area} fill={t.accent} fillOpacity={0.1} />
         <polyline points={line} fill="none" stroke={t.accent} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
         <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="3.2" fill={t.accent} stroke={t.bg} strokeWidth="1.6" />
       </svg>

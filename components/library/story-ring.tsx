@@ -19,7 +19,6 @@ const THEME = {
 };
 
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
-const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
 type Story = { name: string; hue: number; seen: boolean; count: number; you?: boolean };
 
@@ -28,7 +27,7 @@ const INITIAL: Story[] = [
   { name: "mara", hue: 226, seen: false, count: 4 },
   { name: "ken", hue: 152, seen: false, count: 2 },
   { name: "ada", hue: 38, seen: true, count: 3 },
-  { name: "priya", hue: 268, seen: false, count: 1 },
+  { name: "priya", hue: 14, seen: false, count: 1 },
   { name: "leo", hue: 352, seen: true, count: 5 },
 ];
 
@@ -58,33 +57,37 @@ export default function StoryRing({ theme = "light" }: { theme?: "light" | "dark
     >
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Stories</div>
-        <span style={{ marginLeft: "auto", fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: unseen ? t.accent : t.muted, fontVariantNumeric: "tabular-nums" }}>
+        <span style={{ marginLeft: "auto", fontSize: 11, color: unseen ? t.accent : t.muted, fontVariantNumeric: "tabular-nums" }}>
           {unseen} new
         </span>
       </div>
 
-      <div style={{ display: "flex", gap: 10, marginTop: 14, overflowX: "auto", paddingBottom: 2 }}>
+      <div style={{ display: "flex", gap: 8, marginTop: 14, paddingBottom: 2 }}>
         {stories.map((s) => {
           const c = `hsl(${s.hue} 52% 52%)`;
-          const ringBg = s.you ? t.line : s.seen ? t.line : `conic-gradient(from 200deg, ${t.accent}, hsl(320 70% 60%), hsl(30 90% 58%), ${t.accent})`;
+          const ringBg = s.you || s.seen ? t.line : t.accent;
           return (
             <button
               key={s.name}
               onClick={() => (s.you ? setViewing("Your story") : view(s.name))}
               aria-label={s.you ? "Add to your story" : `${s.name}'s story, ${s.seen ? "viewed" : "new"}`}
-              style={{ all: "unset", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, flexShrink: 0 }}
+              style={{ all: "unset", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 5, flexShrink: 0, width: 46 }}
             >
-              <span style={{ width: 54, height: 54, borderRadius: 999, background: ringBg, padding: 2.5, boxSizing: "border-box", display: "grid", placeItems: "center", transition: "background 0.3s", position: "relative" }}>
+              <span style={{ width: 46, height: 46, borderRadius: 999, background: ringBg, padding: 2.5, boxSizing: "border-box", display: "grid", placeItems: "center", transition: "background 0.3s", position: "relative" }}>
                 <span style={{ width: "100%", height: "100%", borderRadius: 999, background: t.bg, padding: 2, boxSizing: "border-box" }}>
-                  <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", borderRadius: 999, background: c, color: "#fff", fontSize: 14, fontWeight: 700, opacity: s.seen && !s.you ? 0.7 : 1 }}>
+                  <span style={{ display: "grid", placeItems: "center", width: "100%", height: "100%", borderRadius: 999, background: c, color: "#fff", fontSize: 13, fontWeight: 700, opacity: s.seen && !s.you ? 0.7 : 1 }}>
                     {s.name[0].toUpperCase()}
                   </span>
                 </span>
                 {s.you && (
-                  <span style={{ position: "absolute", right: -1, bottom: -1, width: 17, height: 17, borderRadius: 999, background: t.accent, color: "#fff", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 700, border: `2px solid ${t.bg}`, lineHeight: 1, boxSizing: "border-box" }}>+</span>
+                  <span style={{ position: "absolute", right: -2, bottom: -2, width: 17, height: 17, borderRadius: 999, background: t.accent, color: t.bg, display: "grid", placeItems: "center", border: `2px solid ${t.bg}`, boxSizing: "border-box" }}>
+                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                  </span>
                 )}
               </span>
-              <span style={{ fontSize: 10, color: s.seen ? t.muted : t.ink, fontWeight: s.seen ? 400 : 600 }}>{s.name}</span>
+              <span style={{ fontSize: 10, color: s.seen && !s.you ? t.muted : t.ink, fontWeight: s.seen ? 400 : 600, whiteSpace: "nowrap" }}>{s.you ? "You" : s.name}</span>
             </button>
           );
         })}
@@ -93,15 +96,15 @@ export default function StoryRing({ theme = "light" }: { theme?: "light" | "dark
       <div style={{ marginTop: 13, display: "flex", alignItems: "center", gap: 10, background: t.panel, border: `1px solid ${t.line}`, borderRadius: 9, padding: "8px 11px", minHeight: 34, boxSizing: "border-box" }}>
         <span style={{ fontSize: 11, color: viewing ? t.ink2 : t.muted }}>{viewing ? `Playing ${viewing === "Your story" ? "your story" : `@${viewing}’s story`}…` : "Tap a ring to watch"}</span>
         {viewing && (
-          <button onClick={() => setViewing(null)} aria-label="Close story" style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontSize: 10.5, fontFamily: MONO, cursor: "pointer" }}>
-            close
+          <button onClick={() => setViewing(null)} aria-label="Close story" style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontSize: 11, fontFamily: "inherit", cursor: "pointer" }}>
+            Close
           </button>
         )}
       </div>
-      <div style={{ display: "flex", gap: 12, marginTop: 10, fontSize: 9.5, fontFamily: MONO, color: t.muted }}>
-        <span><span style={{ color: t.accent }}>◉</span> unviewed</span>
-        <span><span style={{ color: t.line }}>◉</span> viewed</span>
-        <button onClick={() => setStories(INITIAL)} aria-label="Reset stories" style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontSize: 9.5, fontFamily: MONO, cursor: "pointer", padding: 0 }}>reset</button>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10, fontSize: 10.5, color: t.muted }}>
+        <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 999, border: `2px solid ${t.accent}`, boxSizing: "border-box" }} /> New</span>
+        <span style={{ display: "flex", alignItems: "center", gap: 5 }}><span style={{ width: 8, height: 8, borderRadius: 999, border: `2px solid ${t.line}`, boxSizing: "border-box" }} /> Viewed</span>
+        <button onClick={() => setStories(INITIAL)} aria-label="Mark all stories unviewed" style={{ marginLeft: "auto", border: 0, background: "transparent", color: t.muted, fontSize: 10.5, fontFamily: "inherit", cursor: "pointer", padding: 0 }}>Reset</button>
       </div>
     </div>
   );

@@ -41,25 +41,11 @@ export default function NotFound({ theme = "light" }: { theme?: "light" | "dark"
         position: "relative",
       }}
     >
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          backgroundImage: `radial-gradient(circle at 1px 1px, ${t.line} 1px, transparent 0)`,
-          backgroundSize: "14px 14px",
-          opacity: 0.6,
-          maskImage: "radial-gradient(circle at 50% 30%, #000, transparent 70%)",
-          WebkitMaskImage: "radial-gradient(circle at 50% 30%, #000, transparent 70%)",
-        }}
-      />
-
       <div style={{ position: "relative" }}>
-        <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Error · page not found</div>
+        <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Page not found</div>
 
         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 2, marginTop: 10, fontFamily: MONO, fontVariantNumeric: "tabular-nums", fontSize: 78, fontWeight: 700, letterSpacing: "-0.06em", lineHeight: 1 }}>
-          <span style={{ color: t.ink }}>4</span>
-          <span style={{ color: t.accent, display: "inline-block", animation: "nfbob 2.6s ease-in-out infinite" }}>0</span>
-          <span style={{ color: t.ink }}>4</span>
+          <span style={{ color: t.ink }}>404</span>
         </div>
 
         <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", marginTop: 14 }}>This page wandered off</div>
@@ -69,7 +55,7 @@ export default function NotFound({ theme = "light" }: { theme?: "light" | "dark"
 
         {went ? (
           <div style={{ marginTop: 16, fontSize: 11, color: t.ok, fontFamily: MONO }}>
-            → navigating to /dashboard ·{" "}
+            Opening /dashboard.{" "}
             <button onClick={() => setWent(false)} style={{ border: 0, background: "transparent", color: t.muted, cursor: "pointer", font: "inherit" }}>
               reset
             </button>
@@ -81,7 +67,7 @@ export default function NotFound({ theme = "light" }: { theme?: "light" | "dark"
               aria-label="Back to dashboard"
               style={{ height: 32, padding: "0 15px", border: 0, borderRadius: 8, background: t.ink, color: t.bg, fontSize: 11.5, fontWeight: 550, fontFamily: "inherit", cursor: "pointer" }}
             >
-              ← Back to dashboard
+              Back to dashboard
             </button>
             <button
               aria-label="Contact support"
@@ -93,7 +79,6 @@ export default function NotFound({ theme = "light" }: { theme?: "light" | "dark"
         )}
       </div>
 
-      <style>{`@keyframes nfbob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}`}</style>
     </div>
   );
 }

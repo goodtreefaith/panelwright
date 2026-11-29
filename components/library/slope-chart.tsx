@@ -98,7 +98,7 @@ export default function SlopeChart({ theme = "light" }: { theme?: "light" | "dar
                 {r.name} {r.from}
               </text>
               <text x={xr + 9} y={ry[i] + 3} textAnchor="start" fontSize="10.5" fill={on ? t.ink : t.ink2} fontFamily={MONO} style={{ fontVariantNumeric: "tabular-nums" }}>
-                {r.to} {up ? "▲" : r.to < r.from ? "▼" : "–"}
+                {r.to}
               </text>
             </g>
           );

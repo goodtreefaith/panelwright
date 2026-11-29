@@ -74,8 +74,11 @@ export default function CommitGraph({ theme = "light" }: { theme?: "light" | "da
         <span style={{ fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9.5, color: t.muted }}>
           8 commits ahead
         </span>
-        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.ok }}>
-          ✓ checks pass
+        <span style={{ marginLeft: "auto", fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace', fontSize: 9, color: t.ok, display: "flex", alignItems: "center", gap: 4 }}>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m20 6-11 11-5-5" />
+          </svg>
+          checks pass
         </span>
       </div>
 
@@ -107,7 +110,7 @@ export default function CommitGraph({ theme = "light" }: { theme?: "light" | "da
           />
         </svg>
 
-        {COMMITS.map((c, i) => (
+        {COMMITS.map((c) => (
           <div
             key={c.sha}
             onMouseEnter={() => setHover(c.sha)}

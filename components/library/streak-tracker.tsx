@@ -33,6 +33,7 @@ export default function StreakTracker({ theme = "light" }: { theme?: "light" | "
   const checkIn = () => setWeek((w) => w.map((d, i) => (i === today ? true : d)));
   const reset = () => setWeek([true, true, true, true, false, false, false]);
   const checkedToday = week[today];
+  const flame = theme === "dark" ? "#e3874a" : "#c2611f";
 
   return (
     <div
@@ -48,18 +49,22 @@ export default function StreakTracker({ theme = "light" }: { theme?: "light" | "
       }}
     >
       <div style={{ display: "flex", alignItems: "center" }}>
-        <span style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Daily streak</span>
+        <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Daily streak</span>
         <span style={{ marginLeft: "auto", fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>{doneCount}/7 this week</span>
       </div>
 
       <div style={{ display: "flex", alignItems: "flex-end", gap: 10, marginTop: 10 }}>
-        <span style={{ fontSize: 44, lineHeight: 0.9, animation: checkedToday ? "stflame 1.8s ease-in-out infinite" : "none", filter: checkedToday ? "none" : "grayscale(1)", opacity: checkedToday ? 1 : 0.5 }}>🔥</span>
+        <span style={{ width: 46, height: 46, borderRadius: 12, display: "grid", placeItems: "center", flexShrink: 0, color: checkedToday ? flame : t.muted, background: checkedToday ? `${flame}1a` : t.panel, border: `1px solid ${checkedToday ? `${flame}40` : t.line}`, transition: "all .2s" }}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3c1 3 4 5 4 9a4 4 0 01-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-8z" />
+          </svg>
+        </span>
         <div>
           <div style={{ fontSize: 40, fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 0.95, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{current}</div>
           <div style={{ fontSize: 11, color: t.ink2, marginTop: 3 }}>day streak</div>
         </div>
         <div style={{ marginLeft: "auto", textAlign: "right" }}>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>Best</div>
+          <div style={{ fontSize: 11, color: t.muted }}>Best</div>
           <div style={{ fontSize: 16, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", color: t.ink2 }}>{BEST}</div>
         </div>
       </div>
@@ -77,16 +82,18 @@ export default function StreakTracker({ theme = "light" }: { theme?: "light" | "
                   borderRadius: 999,
                   display: "grid",
                   placeItems: "center",
-                  background: done ? t.warn : "transparent",
-                  border: `1.5px ${done ? "solid" : isToday ? "dashed" : "solid"} ${done ? t.warn : isToday ? t.warn : t.line}`,
-                  color: done ? "#fff" : t.muted,
-                  fontSize: 12,
-                  fontWeight: 700,
+                  background: done ? flame : "transparent",
+                  border: `1.5px ${done ? "solid" : isToday ? "dashed" : "solid"} ${done || isToday ? flame : t.line}`,
+                  color: done ? t.bg : t.muted,
                   transition: "all 0.2s",
-                  boxShadow: isToday && !done ? `0 0 0 3px ${t.warn}22` : "none",
+                  boxSizing: "border-box",
                 }}
               >
-                {done ? "✓" : ""}
+                {done && (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                )}
               </span>
               <span style={{ fontSize: 10, fontFamily: MONO, color: isToday ? t.ink : t.muted, fontWeight: isToday ? 700 : 400 }}>{d}</span>
             </div>
@@ -95,7 +102,7 @@ export default function StreakTracker({ theme = "light" }: { theme?: "light" | "
       </div>
 
       <div style={{ height: 3, borderRadius: 999, background: t.line, marginTop: 14, overflow: "hidden" }}>
-        <div style={{ width: `${Math.min(100, (current / BEST) * 100)}%`, height: "100%", background: t.warn, transition: "width 0.3s" }} />
+        <div style={{ width: `${Math.min(100, (current / BEST) * 100)}%`, height: "100%", background: flame, transition: "width 0.3s" }} />
       </div>
       <div style={{ fontSize: 10, color: t.muted, marginTop: 5, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>{Math.max(0, BEST - current + 1)} days to beat your best</div>
 
@@ -116,9 +123,8 @@ export default function StreakTracker({ theme = "light" }: { theme?: "light" | "
           cursor: "pointer",
         }}
       >
-        {checkedToday ? "Checked in ✓ · reset demo" : "Check in for today"}
+        {checkedToday ? "Checked in. Reset the demo week" : "Check in for today"}
       </button>
-      <style>{`@keyframes stflame{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.08) rotate(2deg)}}`}</style>
     </div>
   );
 }

@@ -157,7 +157,7 @@ export default function RegressionScatter({ theme = "light" }: { theme?: "light"
             border: `1px solid ${t.line}`,
             background: t.panel,
             color: t.ink2,
-            borderRadius: 999,
+            borderRadius: 6,
             padding: "3px 9px",
             fontSize: 10.5,
             cursor: "pointer",

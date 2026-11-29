@@ -189,8 +189,11 @@ export default function SegmentCompare({ theme = "light" }: { theme?: "light" | 
 
 function Head({ t, name, wins, color, align }: { t: (typeof THEME)["light"]; name: string; wins: number; color: string; align?: "right" }) {
   return (
-    <div style={{ textAlign: align ?? "left", background: t.panel, borderRadius: 9, padding: "8px 10px", borderTop: `2px solid ${color}` }}>
-      <div style={{ fontSize: 11.5, fontWeight: 600 }}>{name}</div>
+    <div style={{ textAlign: align ?? "left", background: t.panel, borderRadius: 8, padding: "8px 10px" }}>
+      <div style={{ fontSize: 11.5, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, justifyContent: align === "right" ? "flex-end" : "flex-start" }}>
+        <span style={{ width: 7, height: 7, borderRadius: 999, background: color, flexShrink: 0 }} />
+        {name}
+      </div>
       <div style={{ fontFamily: MONO, fontSize: 9.5, color: t.muted, marginTop: 2 }}>
         wins {wins} of 5
       </div>

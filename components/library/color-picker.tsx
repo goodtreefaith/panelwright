@@ -49,7 +49,7 @@ function fromHex(hex: string): Hsv {
   return { h: (h * 60 + 360) % 360, s: max ? d / max : 0, v: max };
 }
 
-const SWATCHES: string[] = ["#0a6c86", "#1b7f4c", "#9a6200", "#b8322a", "#c2611f", "#3F9AA8", "#0d1417", "#F4F2ED"];
+const SWATCHES: string[] = ["#0A6C86", "#1B7F4C", "#9A6200", "#B8322A", "#C2611F", "#3F9AA8", "#0D1417", "#DBE2E5"];
 
 export default function ColorPicker({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];

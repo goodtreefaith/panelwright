@@ -27,7 +27,7 @@ export default function LineCompare({ theme = "light" }: { theme?: "light" | "da
   const t = THEME[theme];
   const [hover, setHover] = useState<number | null>(null);
 
-  const w = 290;
+  const w = 270;
   const h = 130;
   const n = WEEKS.length;
   const all = [...THIS_YEAR, ...LAST_YEAR];
@@ -76,7 +76,7 @@ export default function LineCompare({ theme = "light" }: { theme?: "light" | "da
             fontFamily: MONO,
             fontSize: 11,
             padding: "3px 8px",
-            borderRadius: 999,
+            borderRadius: 6,
             background: t.panel,
             border: `1px solid ${t.line}`,
             color: up ? t.ok : t.bad,

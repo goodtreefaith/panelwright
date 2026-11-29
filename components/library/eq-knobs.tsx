@@ -20,6 +20,7 @@ const THEME = {
 
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 const RANGE = 12; // ±12 dB
+const MIN_DB = -RANGE;
 const TRACK_H = 112;
 
 type Band = { label: string; hz: string };
@@ -114,7 +115,7 @@ export default function EqKnobs({ theme = "light" }: { theme?: "light" | "dark" 
                 role="slider"
                 aria-label={`${b.label} gain`}
                 aria-orientation="vertical"
-                aria-valuemin={-RANGE}
+                aria-valuemin={MIN_DB}
                 aria-valuemax={RANGE}
                 aria-valuenow={gains[i]}
                 tabIndex={0}
@@ -172,10 +173,10 @@ export default function EqKnobs({ theme = "light" }: { theme?: "light" | "dark" 
               fontSize: 10,
               borderRadius: 6,
               cursor: "pointer",
-              fontFamily: MONO,
+              fontFamily: "inherit",
               border: `1px solid ${activePreset === i ? t.accent : t.line}`,
               background: activePreset === i ? t.accent : "transparent",
-              color: activePreset === i ? "#fff" : t.muted,
+              color: activePreset === i ? t.bg : t.muted,
               whiteSpace: "nowrap",
             }}
           >

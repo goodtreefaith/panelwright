@@ -24,10 +24,30 @@ const MONTHS = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
 // $k per month, bottom → top of stack
 const PLANS: { name: string; color: string; values: number[] }[] = [
   { name: "Starter", color: "#6f7c82", values: [18, 19, 19, 20, 20, 21] },
-  { name: "Growth", color: "#1b7f4c", values: [42, 45, 48, 52, 56, 61] },
+  { name: "Growth", color: "#7c8f2a", values: [42, 45, 48, 52, 56, 61] },
   { name: "Team", color: "#0a6c86", values: [71, 76, 82, 88, 94, 99] },
-  { name: "Scale", color: "#9a6200", values: [38, 40, 41, 44, 47, 52] },
+  { name: "Scale", color: "#c2611f", values: [38, 40, 41, 44, 47, 52] },
 ];
+
+// Small stroke arrow used for trend deltas (0 = up, 180 = down).
+function Arrow({ deg = 0, size = 9 }: { deg?: number; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 10 10"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      style={{ display: "inline-block", verticalAlign: "-1px", transform: `rotate(${deg}deg)`, flexShrink: 0 }}
+    >
+      <path d="M5 8.5V1.8M2 4.6l3-3 3 3" />
+    </svg>
+  );
+}
 
 export default function RevenueByPlan({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
@@ -59,7 +79,7 @@ export default function RevenueByPlan({ theme = "light" }: { theme?: "light" | "
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             Revenue by plan · {MONTHS[focus]}
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 4 }}>
@@ -77,7 +97,7 @@ export default function RevenueByPlan({ theme = "light" }: { theme?: "light" | "
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              ▲ {growth.toFixed(0)}% / 6mo
+              <Arrow /> {growth.toFixed(0)}% / 6mo
             </span>
           </div>
         </div>

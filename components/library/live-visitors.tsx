@@ -32,7 +32,7 @@ export default function LiveVisitors({ theme = "light" }: { theme?: "light" | "d
   const t = THEME[theme];
   const [count, setCount] = useState(1284);
   const [bars, setBars] = useState<number[]>(() =>
-    Array.from({ length: 28 }, (_, i) => 30 + Math.sin(i / 2.4) * 18 + Math.random() * 14),
+    Array.from({ length: 28 }, (_, i) => 30 + Math.sin(i / 2.4) * 18 + ((i * 37) % 14)),
   );
 
   useEffect(() => {
@@ -63,7 +63,6 @@ export default function LiveVisitors({ theme = "light" }: { theme?: "light" | "d
             height: 7,
             borderRadius: 999,
             background: t.ok,
-            boxShadow: `0 0 0 3px ${t.ok}22`,
             animation: "lvp 2s ease-in-out infinite",
           }}
         />
@@ -125,7 +124,7 @@ export default function LiveVisitors({ theme = "light" }: { theme?: "light" | "d
               padding: "2px 6px",
               borderRadius: 4,
               background: i === 0 ? t.accent : t.panel,
-              color: i === 0 ? "#fff" : t.muted,
+              color: i === 0 ? t.bg : t.muted,
               border: `1px solid ${i === 0 ? t.accent : t.line}`,
             }}
           >

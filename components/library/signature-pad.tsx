@@ -109,8 +109,9 @@ export default function SignaturePad({ theme = "light" }: { theme?: "light" | "d
             <line key={y} x1="14" x2={W - 14} y1={y} y2={y} stroke={t.line} strokeWidth="0.8" strokeDasharray={y === 100 ? "0" : "2 4"} />
           ))}
           <line x1="14" x2={W - 14} y1="108" y2="108" stroke={t.ink2} strokeWidth="1" opacity="0.6" />
-          <text x="14" y="126" fontSize="9" fill={t.muted} fontFamily='ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' letterSpacing="0.8">
-            ✕ SIGN ABOVE THE LINE
+          <path d="M15 119 L21 125 M21 119 L15 125" stroke={t.muted} strokeWidth="1.3" strokeLinecap="round" />
+          <text x="27" y="125.5" fontSize="10" fill={t.muted} fontFamily='ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'>
+            Sign above the line
           </text>
           {sample && <path d={SAMPLE} fill="none" stroke={t.ink} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />}
           {strokes.map((s, i) => (
@@ -138,7 +139,16 @@ export default function SignaturePad({ theme = "light" }: { theme?: "light" | "d
           Clear
         </button>
         <button aria-label="Save signature" disabled={empty} onClick={() => setSaved(true)} style={btn(true, empty)}>
-          {saved ? "Saved ✓" : "Save signature"}
+          {saved ? (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 8.5 L6.5 12 L13 4.5" />
+              </svg>
+              Saved
+            </span>
+          ) : (
+            "Save signature"
+          )}
         </button>
       </div>
     </div>

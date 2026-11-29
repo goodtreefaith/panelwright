@@ -25,7 +25,7 @@ type Node = { id: string; name: string; role: string; hue: number; reports: numb
 const CEO: Node = { id: "ceo", name: "Elena Cruz", role: "CEO", hue: 226, reports: 24 };
 const L2: Node[] = [
   { id: "cto", name: "Ken Okafor", role: "CTO", hue: 152, reports: 12 },
-  { id: "cdo", name: "Mara Reyes", role: "Head of Design", hue: 268, reports: 6 },
+  { id: "cdo", name: "Mara Reyes", role: "Head of Design", hue: 14, reports: 6 },
 ];
 const L3: Node = { id: "eng", name: "Priya Nair", role: "Eng Manager", hue: 38, reports: 5 };
 

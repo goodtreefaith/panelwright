@@ -63,7 +63,6 @@ export default function OnCallIncident({ theme = "light" }: { theme?: "light" | 
         fontFamily: SANS,
         fontSize: 12,
         boxSizing: "border-box",
-        boxShadow: state === "triggered" ? `0 0 0 3px ${t.bad}14` : "none",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -73,7 +72,7 @@ export default function OnCallIncident({ theme = "light" }: { theme?: "light" | 
             fontSize: 10.5,
             fontWeight: 700,
             letterSpacing: "0.06em",
-            color: "#ffffff",
+            color: t.bg,
             background: t.bad,
             borderRadius: 5,
             padding: "2px 7px",
@@ -89,9 +88,7 @@ export default function OnCallIncident({ theme = "light" }: { theme?: "light" | 
             alignItems: "center",
             gap: 5,
             fontFamily: MONO,
-            fontSize: 9.5,
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
+            fontSize: 10,
             color: stateColor,
           }}
         >
@@ -136,7 +133,7 @@ export default function OnCallIncident({ theme = "light" }: { theme?: "light" | 
                 fontSize: 10.5,
                 color: t.ink2,
                 border: `1px solid ${t.line}`,
-                borderRadius: 999,
+                borderRadius: 6,
                 padding: "2px 8px",
               }}
             >

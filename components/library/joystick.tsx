@@ -78,7 +78,8 @@ export default function Joystick({ theme = "light" }: { theme?: "light" | "dark"
       <div style={{ display: "flex", alignItems: "baseline" }}>
         <div style={{ fontSize: 12, fontWeight: 600 }}>Drone gimbal</div>
         <span style={{ marginLeft: "auto", fontSize: 10, color: inDead ? t.muted : t.ok, fontFamily: 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace' }}>
-          {inDead ? "● idle" : "● live"}
+          <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "currentColor", marginRight: 5, verticalAlign: 1 }} />
+          {inDead ? "idle" : "live"}
         </span>
       </div>
 
@@ -129,7 +130,7 @@ export default function Joystick({ theme = "light" }: { theme?: "light" | "dark"
               width: STICK,
               height: STICK,
               borderRadius: 999,
-              background: `radial-gradient(circle at 35% 30%, ${t.accent}, ${t.accent}cc 60%, ${t.accent}99)`,
+              background: t.accent,
               border: `2px solid ${t.bg}`,
               boxShadow: active ? "0 8px 18px rgba(0,0,0,.3)" : "0 3px 8px rgba(0,0,0,.22)",
               transition: active ? "box-shadow 0.1s ease" : "left 0.18s cubic-bezier(.3,1.5,.5,1), top 0.18s cubic-bezier(.3,1.5,.5,1), box-shadow 0.15s ease",

@@ -71,7 +71,7 @@ export default function LiveCursors({ theme = "light" }: { theme?: "light" | "da
       }}
     >
       <div style={{ display: "flex", alignItems: "center" }}>
-        <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Wireframe · Home v4</div>
+        <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: "-0.01em" }}>Home page wireframe, v4</div>
         <div style={{ marginLeft: "auto", display: "flex" }}>
           {people.map((p, i) => (
             <span key={p.name} style={{ marginLeft: i ? -6 : 0, width: 20, height: 20, borderRadius: 999, background: `hsl(${p.hue} 55% 52%)`, color: "#fff", display: "grid", placeItems: "center", fontSize: 8, fontWeight: 700, border: `2px solid ${t.bg}`, boxSizing: "border-box" }}>
@@ -95,7 +95,7 @@ export default function LiveCursors({ theme = "light" }: { theme?: "light" | "da
           height: H,
           marginTop: 12,
           borderRadius: 10,
-          background: t.panel,
+          backgroundColor: t.panel,
           border: `1px solid ${t.line}`,
           overflow: "hidden",
           backgroundImage: `radial-gradient(circle at 1px 1px, ${t.line} 1px, transparent 0)`,
@@ -129,7 +129,7 @@ export default function LiveCursors({ theme = "light" }: { theme?: "light" | "da
 
       <div style={{ display: "flex", marginTop: 10, fontSize: 10, fontFamily: MONO, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
         <span>{people.length + 1} collaborators</span>
-        <span style={{ marginLeft: "auto" }}>{me ? `x ${Math.round(me.x)} · y ${Math.round(me.y)}` : "hover the canvas"}</span>
+        <span style={{ marginLeft: "auto" }}>{me ? `x ${Math.round(me.x)}, y ${Math.round(me.y)}` : "Point at the canvas to join"}</span>
       </div>
     </div>
   );

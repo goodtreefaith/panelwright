@@ -82,7 +82,7 @@ export default function StateTileMap({ theme = "light" }: { theme?: "light" | "d
     >
       <div style={{ display: "flex", alignItems: "flex-start" }}>
         <div>
-          <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", fontFamily: MONO, color: t.muted }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: t.ink }}>
             {metric === "accounts" ? "Customers by state" : "MRR by state"}
           </div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 7, marginTop: 4 }}>
@@ -136,7 +136,7 @@ export default function StateTileMap({ theme = "light" }: { theme?: "light" | "d
                 fontSize: 8.5,
                 fontWeight: 600,
                 background: `color-mix(in srgb, ${t.accent} ${Math.round(10 + k * 82)}%, ${t.panel})`,
-                color: k > 0.45 ? "#fff" : t.ink2,
+                color: k > 0.45 ? t.bg : t.ink2,
                 outline: active ? `1.5px solid ${t.ink}` : "none",
                 outlineOffset: 1,
                 cursor: "default",

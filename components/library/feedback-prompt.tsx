@@ -21,13 +21,23 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
-const MOODS: { emoji: string; label: string }[] = [
-  { emoji: "😞", label: "Frustrating" },
-  { emoji: "😕", label: "Confusing" },
-  { emoji: "😐", label: "Okay" },
-  { emoji: "🙂", label: "Helpful" },
-  { emoji: "😍", label: "Loved it" },
+const MOODS: { mouth: string; label: string }[] = [
+  { mouth: "M8.5 16.5c1-1.4 2.2-2 3.5-2s2.5.6 3.5 2", label: "Frustrating" },
+  { mouth: "M9 16l6-1.5", label: "Confusing" },
+  { mouth: "M9 15.5h6", label: "Okay" },
+  { mouth: "M8.5 14.5c1 1.3 2.2 2 3.5 2s2.5-.7 3.5-2", label: "Helpful" },
+  { mouth: "M8 13.5h8c-.6 2.2-2 3.5-4 3.5s-3.4-1.3-4-3.5z", label: "Loved it" },
 ];
+
+function Face({ mouth, size = 20 }: { mouth: string; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9 9.5v1M15 9.5v1" />
+      <path d={mouth} />
+    </svg>
+  );
+}
 
 export default function FeedbackPrompt({ theme = "light" }: { theme?: "light" | "dark" }) {
   const t = THEME[theme];
@@ -51,7 +61,9 @@ export default function FeedbackPrompt({ theme = "light" }: { theme?: "light" | 
           boxSizing: "border-box",
         }}
       >
-        <div style={{ fontSize: 28 }}>{mood !== null ? MOODS[mood].emoji : "🙂"}</div>
+        <div style={{ display: "flex", justifyContent: "center", color: t.accent }}>
+          <Face mouth={MOODS[mood ?? 3].mouth} size={30} />
+        </div>
         <div style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>Thanks for the feedback</div>
         <div style={{ fontSize: 11.5, color: t.ink2, marginTop: 4 }}>It goes straight to the team that owns this page.</div>
         <button
@@ -101,16 +113,16 @@ export default function FeedbackPrompt({ theme = "light" }: { theme?: "light" | 
                 borderRadius: 10,
                 border: `1px solid ${on ? t.accent : t.line}`,
                 background: on ? `${t.accent}12` : t.panel,
-                fontSize: 19,
+                color: on ? t.accent : t.ink2,
+                display: "grid",
+                placeItems: "center",
                 cursor: "pointer",
-                filter: mood === null || on ? "none" : "grayscale(0.9)",
-                opacity: mood === null || on ? 1 : 0.55,
-                transform: on ? "translateY(-2px)" : "none",
+                opacity: mood === null || on ? 1 : 0.6,
                 transition: "all 0.16s ease",
                 padding: 0,
               }}
             >
-              {m.emoji}
+              <Face mouth={m.mouth} />
             </button>
           );
         })}

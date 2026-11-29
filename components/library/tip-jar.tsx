@@ -21,10 +21,10 @@ const THEME = {
 const SANS = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
 const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
 
-const AMOUNTS: { value: number; label: string; emoji: string }[] = [
-  { value: 3, label: "A coffee", emoji: "☕" },
-  { value: 5, label: "A treat", emoji: "🍪" },
-  { value: 10, label: "A lunch", emoji: "🥪" },
+const AMOUNTS: { value: number; label: string; icon: string }[] = [
+  { value: 3, label: "A coffee", icon: "M5 9h11v5a5 5 0 01-5 5h-1a5 5 0 01-5-5V9zM16 10h1.5a2.5 2.5 0 010 5H16M8 3v3M11 3v3M14 3v3" },
+  { value: 5, label: "A treat", icon: "M12 3a9 9 0 109 9 3 3 0 01-3-3 3 3 0 01-3-3 3 3 0 01-3-3zM8.5 11v.01M12 15v.01M15.5 13v.01M9 16v.01" },
+  { value: 10, label: "A lunch", icon: "M3 11l9-6 9 6M4 11h16v2H4zM5 13l1 6h12l1-6" },
 ];
 
 export default function TipJar({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -58,7 +58,7 @@ export default function TipJar({ theme = "light" }: { theme?: "light" | "dark" }
         </div>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 12.5, fontWeight: 600 }}>Support Mina Jo</div>
-          <div style={{ fontSize: 10, color: t.muted, fontFamily: MONO, fontVariantNumeric: "tabular-nums" }}>
+          <div style={{ fontSize: 10.5, color: t.muted, fontVariantNumeric: "tabular-nums" }}>
             ${total} from 61 supporters this month
           </div>
         </div>
@@ -66,7 +66,9 @@ export default function TipJar({ theme = "light" }: { theme?: "light" | "dark" }
 
       {sent ? (
         <div style={{ textAlign: "center", padding: "22px 0 6px" }}>
-          <div style={{ fontSize: 28, animation: "tjpop .4s cubic-bezier(.2,1.4,.4,1)" }}>💛</div>
+          <svg width="30" height="30" viewBox="0 0 24 24" fill={t.accent} aria-hidden="true" style={{ display: "block", margin: "0 auto", animation: "tjpop .4s cubic-bezier(.2,1.4,.4,1)" }}>
+            <path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z" />
+          </svg>
           <div style={{ fontSize: 14, fontWeight: 600, marginTop: 8 }}>Thanks for the ${amount}!</div>
           <div style={{ fontSize: 11, color: t.muted, marginTop: 3 }}>Mina will see your note right away.</div>
           <button
@@ -74,9 +76,9 @@ export default function TipJar({ theme = "light" }: { theme?: "light" | "dark" }
               setSent(false);
               setNote("");
             }}
-            style={{ marginTop: 14, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, borderRadius: 6, padding: "3px 9px", fontSize: 10, fontFamily: MONO, cursor: "pointer" }}
+            style={{ marginTop: 14, border: `1px solid ${t.line}`, background: "transparent", color: t.ink2, borderRadius: 6, padding: "4px 10px", fontSize: 11, fontFamily: "inherit", cursor: "pointer" }}
           >
-            tip again
+            Send another tip
           </button>
         </div>
       ) : (
@@ -102,7 +104,9 @@ export default function TipJar({ theme = "light" }: { theme?: "light" | "dark" }
                     transition: "all .14s ease",
                   }}
                 >
-                  <div style={{ fontSize: 16 }}>{a.emoji}</div>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block", margin: "0 auto" }}>
+                    <path d={a.icon} />
+                  </svg>
                   <div style={{ fontSize: 15, fontWeight: 600, fontFamily: MONO, fontVariantNumeric: "tabular-nums", marginTop: 3 }}>${a.value}</div>
                   <div style={{ fontSize: 9, marginTop: 1, opacity: 0.7 }}>{a.label}</div>
                 </button>
@@ -121,12 +125,12 @@ export default function TipJar({ theme = "light" }: { theme?: "light" | "dark" }
           <button
             onClick={send}
             aria-label={`Send $${amount} tip`}
-            style={{ marginTop: 10, width: "100%", height: 34, border: 0, borderRadius: 8, background: t.accent, color: "#fff", fontSize: 12, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
+            style={{ marginTop: 10, width: "100%", height: 34, border: 0, borderRadius: 8, background: t.accent, color: t.bg, fontSize: 12, fontWeight: 600, fontFamily: "inherit", cursor: "pointer" }}
           >
             Send ${amount} tip
           </button>
-          <div style={{ marginTop: 8, textAlign: "center", fontSize: 9.5, color: t.muted, fontFamily: MONO }}>
-            100% goes to Mina · $0.30 card fee not included
+          <div style={{ marginTop: 8, textAlign: "center", fontSize: 10.5, color: t.muted }}>
+            100% goes to Mina. The $0.30 card fee is extra.
           </div>
         </>
       )}

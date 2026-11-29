@@ -104,8 +104,15 @@ export default function WebhookEvents({ theme = "light" }: { theme?: "light" | "
               </span>
               <span style={{ textAlign: "right", fontFamily: MONO, fontSize: 10, fontVariantNumeric: "tabular-nums" }}>
                 <span style={{ display: "block", color: e.latency > 1000 ? t.bad : t.ink2 }}>{e.latency} ms</span>
-                <span style={{ display: "block", color: e.retries ? t.warn : t.muted, marginTop: 2 }}>
-                  {e.retries ? `↻ ${e.retries} retries` : e.at}
+                <span style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 3, color: e.retries ? t.warn : t.muted, marginTop: 2 }}>
+                  {e.retries ? (
+                    <>
+                      <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
+                      {e.retries} retries
+                    </>
+                  ) : (
+                    e.at
+                  )}
                 </span>
               </span>
             </button>
@@ -126,9 +133,14 @@ export default function WebhookEvents({ theme = "light" }: { theme?: "light" | "
                 >
                   {e.payload}
                 </div>
-                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8, fontFamily: MONO, fontSize: 9.5, color: t.muted }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 8, fontFamily: MONO, fontSize: 9.5, color: t.muted }}>
                   <span>{e.id} · {e.at} UTC</span>
-                  <span style={{ color: t.accent }}>Resend →</span>
+                  <button
+                    aria-label={`Resend ${e.id}`}
+                    style={{ border: `1px solid ${t.line}`, background: t.bg, color: t.accent, borderRadius: 6, padding: "2px 8px", fontSize: 10.5, fontWeight: 500, cursor: "pointer", fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif' }}
+                  >
+                    Resend
+                  </button>
                 </div>
               </div>
             )}

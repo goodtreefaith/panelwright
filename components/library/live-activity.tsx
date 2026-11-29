@@ -24,12 +24,12 @@ const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monos
 type Ev = { id: number; who: string; hue: number; verb: string; what: string; icon: string };
 
 const POOL: Omit<Ev, "id">[] = [
-  { who: "Mara", hue: 226, verb: "starred", what: "acme/design-system", icon: "★" },
-  { who: "Ken", hue: 152, verb: "forked", what: "acme/api-client", icon: "⑂" },
-  { who: "Ada", hue: 38, verb: "opened", what: "PR #491 · fix tooltip clipping", icon: "↗" },
-  { who: "Priya", hue: 268, verb: "commented on", what: "issue #318", icon: "✎" },
-  { who: "Leo", hue: 352, verb: "deployed", what: "acme-web to production", icon: "▲" },
-  { who: "Tomás", hue: 190, verb: "starred", what: "acme/icons", icon: "★" },
+  { who: "Mara", hue: 205, verb: "starred", what: "acme/design-system", icon: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" },
+  { who: "Ken", hue: 152, verb: "forked", what: "acme/api-client", icon: "M7 4v6a4 4 0 0 0 4 4h2a4 4 0 0 0 4-4V4M12 14v6" },
+  { who: "Ada", hue: 38, verb: "opened", what: "PR #491 · fix tooltip clipping", icon: "M7 17L17 7M9 7h8v8" },
+  { who: "Priya", hue: 24, verb: "commented on", what: "issue #318", icon: "M4 5h16v11H9l-5 4z" },
+  { who: "Leo", hue: 352, verb: "deployed", what: "acme-web to production", icon: "M12 4l8 15H4z" },
+  { who: "Tomás", hue: 190, verb: "starred", what: "acme/icons", icon: "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" },
 ];
 
 export default function LiveActivity({ theme = "light" }: { theme?: "light" | "dark" }) {
@@ -100,7 +100,9 @@ export default function LiveActivity({ theme = "light" }: { theme?: "light" | "d
             <span style={{ fontSize: 11.5, color: t.ink2, minWidth: 0, flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               <b style={{ color: t.ink, fontWeight: 600 }}>{e.who}</b> {e.verb} <span style={{ color: t.ink, fontFamily: MONO, fontSize: 10.5 }}>{e.what}</span>
             </span>
-            <span style={{ fontSize: 11, color: t.muted }}>{e.icon}</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={t.muted} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+              <path d={e.icon} />
+            </svg>
           </div>
         ))}
       </div>
