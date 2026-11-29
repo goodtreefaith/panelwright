@@ -69,7 +69,7 @@ export default async function ComponentPage({
         </div>
       </div>
 
-      <DetailView slug={meta.slug} title={meta.title} meta={meta} />
+      <DetailView slug={meta.slug} meta={meta} />
 
       <div className="install">
         <b style={{ color: "var(--ink)" }}>Install:</b> save the file as{" "}

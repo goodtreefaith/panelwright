@@ -2,7 +2,7 @@
   "name": "supply-open",
   "version": "1.0.0",
   "private": true,
-  "description": "Open-source React component gallery for dashboards and AI products \u2014 live preview, copy the .tsx, paste into your app.",
+  "description": "Open-source React component gallery for dashboards and AI products — live preview, copy the .tsx, paste into your app.",
   "license": "MIT",
   "scripts": {
     "sources": "node scripts/build-sources.mjs",
@@ -11,7 +11,7 @@
     "prebuild": "npm run sources",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "new": "node scripts/new-component.mjs",
     "build:static": "STATIC_EXPORT=1 NEXT_PUBLIC_BASE_PATH=/supply-open next build && node scripts/static-sources.mjs"
   },
@@ -21,10 +21,13 @@
     "react-dom": "19.1.0"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "3.3.1",
     "@tailwindcss/postcss": "4.1.13",
     "@types/node": "22.15.3",
     "@types/react": "19.1.8",
     "@types/react-dom": "19.1.6",
+    "eslint": "9.36.0",
+    "eslint-config-next": "15.5.4",
     "tailwindcss": "4.1.13",
     "typescript": "5.8.3"
   }

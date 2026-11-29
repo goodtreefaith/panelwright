@@ -10,11 +10,9 @@ type Mode = "preview" | "code";
 
 export function DetailView({
   slug,
-  title,
   meta,
 }: {
   slug: string;
-  title: string;
   meta: { category: Category; description: string };
 }) {
   const [mode, setMode] = useState<Mode>("preview");
