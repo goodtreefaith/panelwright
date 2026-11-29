@@ -8,18 +8,16 @@ import {
   type Category,
   categoryLabel,
 } from "@/lib/types";
-import type { ComponentMeta, Tier } from "@/lib/types";
+import type { ComponentMeta } from "@/lib/types";
 import { PREVIEWS } from "@/lib/generated/previews";
 import { CopyButton } from "./CopyButton";
 
 type Filter = "all" | Category;
-type TierFilter = "all" | Tier;
 
 const PAGE = 36;
 
 export function Gallery({ registry }: { registry: ComponentMeta[] }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const [tier, setTier] = useState<TierFilter>("all");
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -48,7 +46,6 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
     const q = query.trim().toLowerCase();
     return registry.filter((c) => {
       if (filter !== "all" && c.category !== filter) return false;
-      if (tier !== "all" && c.tier !== tier) return false;
       if (!q) return true;
       return (
         c.title.toLowerCase().includes(q) ||
@@ -57,15 +54,13 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
         categoryLabel(c.category).toLowerCase().includes(q)
       );
     });
-  }, [registry, filter, tier, query]);
+  }, [registry, filter, query]);
 
   const counts = useMemo(() => {
     const m: Record<string, number> = { all: registry.length };
     for (const c of registry) m[c.category] = (m[c.category] ?? 0) + 1;
     return m;
   }, [registry]);
-
-  const freeCount = useMemo(() => registry.filter((c) => c.tier === "free").length, [registry]);
 
   // Show results a page at a time. Every preview is inlined into the HTML, so
   // rendering 300 at once would make the first paint enormous.
@@ -74,7 +69,7 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
 
   useEffect(() => {
     setShown(PAGE);
-  }, [filter, tier, query]);
+  }, [filter, query]);
 
   return (
     <>
@@ -117,18 +112,6 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
             ))}
           </div>
 
-          <div className="seg tier-seg" role="group" aria-label="Filter by tier">
-            <button data-active={tier === "all"} onClick={() => setTier("all")}>
-              All
-            </button>
-            <button data-active={tier === "free"} onClick={() => setTier("free")}>
-              Free {freeCount}
-            </button>
-            <button data-active={tier === "pro"} onClick={() => setTier("pro")}>
-              Pro
-            </button>
-          </div>
-
           <span className="result-count">{results.length} shown</span>
         </div>
       </div>
@@ -148,7 +131,6 @@ export function Gallery({ registry }: { registry: ComponentMeta[] }) {
                 onClick={() => {
                   setQuery("");
                   setFilter("all");
-                  setTier("all");
                 }}
               >
                 reset filters
@@ -191,9 +173,6 @@ function ComponentCard({ meta, index }: { meta: ComponentMeta; index: number }) 
         className={`card-stage ${stageTheme === "dark" ? "stage-dark" : ""}`}
         aria-label={`Open ${meta.title}`}
       >
-        <span className="tier-flag" data-tier={meta.tier}>
-          {meta.tier}
-        </span>
         {Preview ? (
           <Preview theme={stageTheme} />
         ) : (

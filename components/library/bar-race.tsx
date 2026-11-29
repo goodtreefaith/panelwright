@@ -7,14 +7,14 @@ import { useEffect, useState } from "react";
 
 const THEME = {
   light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+    bg: "#ffffff", panel: "#f2f5f6", ink: "#0d1417", ink2: "#39474d",
+    muted: "#5f6d73", line: "#dbe2e5", accent: "#0a6c86", ok: "#1b7f4c",
+    warn: "#9a6200", bad: "#b8322a",
   },
   dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+    bg: "#111517", panel: "#182023", ink: "#ecf1f3", ink2: "#b6c3c8",
+    muted: "#869399", line: "#263136", accent: "#56c3dc", ok: "#4fcf95",
+    warn: "#e3ae4c", bad: "#f07a6c",
   },
 };
 
@@ -25,12 +25,12 @@ type Entry = { name: string; color: string; values: number[] }; // values per ro
 const ROUNDS: string[] = ["Q1", "Q2", "Q3", "Q4"];
 
 const ENTRIES: Entry[] = [
-  { name: "Cebu", color: "#4b5bd6", values: [412, 468, 521, 574] },
+  { name: "Cebu", color: "#0a6c86", values: [412, 468, 521, 574] },
   { name: "Davao", color: "#3f9aa8", values: [380, 455, 540, 566] },
-  { name: "Manila", color: "#7a6fd6", values: [520, 531, 528, 549] },
-  { name: "Iloilo", color: "#1f8a5b", values: [214, 262, 318, 401] },
-  { name: "Baguio", color: "#b8791a", values: [296, 301, 342, 366] },
-  { name: "Zamboanga", color: "#c0453a", values: [188, 214, 241, 289] },
+  { name: "Manila", color: "#c2611f", values: [520, 531, 528, 549] },
+  { name: "Iloilo", color: "#1b7f4c", values: [214, 262, 318, 401] },
+  { name: "Baguio", color: "#9a6200", values: [296, 301, 342, 366] },
+  { name: "Zamboanga", color: "#b8322a", values: [188, 214, 241, 289] },
 ];
 
 const ROW_H = 30;

@@ -8,14 +8,14 @@ import type { PointerEvent } from "react";
 
 const THEME = {
   light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+    bg: "#ffffff", panel: "#f2f5f6", ink: "#0d1417", ink2: "#39474d",
+    muted: "#5f6d73", line: "#dbe2e5", accent: "#0a6c86", ok: "#1b7f4c",
+    warn: "#9a6200", bad: "#b8322a",
   },
   dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+    bg: "#111517", panel: "#182023", ink: "#ecf1f3", ink2: "#b6c3c8",
+    muted: "#869399", line: "#263136", accent: "#56c3dc", ok: "#4fcf95",
+    warn: "#e3ae4c", bad: "#f07a6c",
   },
 };
 
@@ -26,10 +26,10 @@ const GAP = 8;
 const STEP = ROW + GAP;
 
 const INITIAL: Task[] = [
-  { id: "t1", title: "Ship billing webhooks", meta: "Due Dec 2 · Priya", tag: "P0", color: "#c0453a" },
-  { id: "t2", title: "Migrate auth to passkeys", meta: "Due Dec 9 · Marcus", tag: "P1", color: "#b8791a" },
-  { id: "t3", title: "Audit onboarding emails", meta: "Due Dec 12 · Leila", tag: "P2", color: "#4b5bd6" },
-  { id: "t4", title: "Archive Q3 dashboards", meta: "Due Dec 19 · Tomás", tag: "P3", color: "#8a857c" },
+  { id: "t1", title: "Ship billing webhooks", meta: "Due Dec 2 · Priya", tag: "P0", color: "#b8322a" },
+  { id: "t2", title: "Migrate auth to passkeys", meta: "Due Dec 9 · Marcus", tag: "P1", color: "#9a6200" },
+  { id: "t3", title: "Audit onboarding emails", meta: "Due Dec 12 · Leila", tag: "P2", color: "#0a6c86" },
+  { id: "t4", title: "Archive Q3 dashboards", meta: "Due Dec 19 · Tomás", tag: "P3", color: "#6f7c82" },
 ];
 
 export default function SortableList({ theme = "light" }: { theme?: "light" | "dark" }) {

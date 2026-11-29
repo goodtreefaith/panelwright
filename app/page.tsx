@@ -1,10 +1,9 @@
-import { REGISTRY, countByCategory, countFree } from "@/lib/registry";
+import { REGISTRY, countByCategory } from "@/lib/registry";
 import { CATEGORIES, CATEGORY_TONE } from "@/lib/types";
 import { Gallery } from "@/components/site/Gallery";
 
 export default function HomePage() {
   const counts = countByCategory();
-  const free = countFree();
 
   return (
     <>
@@ -28,9 +27,6 @@ export default function HomePage() {
           <div className="hero-stats">
             <span className="stat-chip">
               <b>{REGISTRY.length}</b> components
-            </span>
-            <span className="stat-chip">
-              <b>{free}</b> free
             </span>
             <span className="stat-chip">
               <b>{CATEGORIES.length}</b> categories

@@ -7,14 +7,14 @@ import { useState } from "react";
 
 const THEME = {
   light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+    bg: "#ffffff", panel: "#f2f5f6", ink: "#0d1417", ink2: "#39474d",
+    muted: "#5f6d73", line: "#dbe2e5", accent: "#0a6c86", ok: "#1b7f4c",
+    warn: "#9a6200", bad: "#b8322a",
   },
   dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+    bg: "#111517", panel: "#182023", ink: "#ecf1f3", ink2: "#b6c3c8",
+    muted: "#869399", line: "#263136", accent: "#56c3dc", ok: "#4fcf95",
+    warn: "#e3ae4c", bad: "#f07a6c",
   },
 };
 
@@ -27,7 +27,7 @@ const EVENTS: Ev[] = [
   { id: "evt_1Nx", type: "invoice.paid", endpoint: "hooks.acme.io/billing", code: 200, latency: 142, retries: 0, at: "14:02:11", payload: '{ "id": "in_3Kd9", "amount": 4900, "currency": "usd" }' },
   { id: "evt_1Nw", type: "customer.created", endpoint: "hooks.acme.io/crm", code: 200, latency: 88, retries: 0, at: "14:01:47", payload: '{ "id": "cus_Q92k", "email": "maya@northwind.io" }' },
   { id: "evt_1Nv", type: "charge.failed", endpoint: "hooks.acme.io/billing", code: 500, latency: 3021, retries: 3, at: "14:00:52", payload: '{ "id": "ch_7Pq1", "failure_code": "card_declined" }' },
-  { id: "evt_1Nu", type: "subscription.updated", endpoint: "api.partner.dev/sync", code: 200, latency: 231, retries: 1, at: "13:58:09", payload: '{ "id": "sub_8Lm2", "plan": "pro", "seats": 12 }' },
+  { id: "evt_1Nu", type: "subscription.updated", endpoint: "api.partner.dev/sync", code: 200, latency: 231, retries: 1, at: "13:58:09", payload: '{ "id": "sub_8Lm2", "plan": "team", "seats": 12 }' },
   { id: "evt_1Nt", type: "payout.paid", endpoint: "hooks.acme.io/ledger", code: 404, latency: 64, retries: 5, at: "13:55:30", payload: '{ "id": "po_2Zx8", "amount": 182000 }' },
 ];
 
@@ -113,7 +113,7 @@ export default function WebhookEvents({ theme = "light" }: { theme?: "light" | "
               <div style={{ padding: "0 16px 12px", background: t.panel }}>
                 <div
                   style={{
-                    background: theme === "dark" ? "#121211" : t.bg,
+                    background: theme === "dark" ? "#0e1214" : t.bg,
                     border: `1px solid ${t.line}`,
                     borderRadius: 8,
                     padding: "8px 10px",

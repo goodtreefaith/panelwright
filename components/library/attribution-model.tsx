@@ -7,14 +7,14 @@ import { useState } from "react";
 
 const THEME = {
   light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+    bg: "#ffffff", panel: "#f2f5f6", ink: "#0d1417", ink2: "#39474d",
+    muted: "#5f6d73", line: "#dbe2e5", accent: "#0a6c86", ok: "#1b7f4c",
+    warn: "#9a6200", bad: "#b8322a",
   },
   dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+    bg: "#111517", panel: "#182023", ink: "#ecf1f3", ink2: "#b6c3c8",
+    muted: "#869399", line: "#263136", accent: "#56c3dc", ok: "#4fcf95",
+    warn: "#e3ae4c", bad: "#f07a6c",
   },
 };
 
@@ -24,11 +24,11 @@ type Model = "first" | "linear" | "last";
 
 // Share of 742 conversions credited to each channel under each model
 const CHANNELS: { name: string; color: string; first: number; linear: number; last: number }[] = [
-  { name: "Paid search", color: "#4b5bd6", first: 31, linear: 26, last: 19 },
-  { name: "Organic", color: "#1f8a5b", first: 27, linear: 24, last: 18 },
-  { name: "Social", color: "#b8791a", first: 22, linear: 14, last: 6 },
-  { name: "Email", color: "#c0453a", first: 4, linear: 17, last: 28 },
-  { name: "Direct", color: "#8a857c", first: 16, linear: 19, last: 29 },
+  { name: "Paid search", color: "#0a6c86", first: 31, linear: 26, last: 19 },
+  { name: "Organic", color: "#1b7f4c", first: 27, linear: 24, last: 18 },
+  { name: "Social", color: "#9a6200", first: 22, linear: 14, last: 6 },
+  { name: "Email", color: "#b8322a", first: 4, linear: 17, last: 28 },
+  { name: "Direct", color: "#6f7c82", first: 16, linear: 19, last: 29 },
 ];
 
 const MODELS: { key: Model; label: string; hint: string }[] = [

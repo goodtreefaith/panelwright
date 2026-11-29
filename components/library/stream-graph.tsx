@@ -7,14 +7,14 @@ import { useState } from "react";
 
 const THEME = {
   light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+    bg: "#ffffff", panel: "#f2f5f6", ink: "#0d1417", ink2: "#39474d",
+    muted: "#5f6d73", line: "#dbe2e5", accent: "#0a6c86", ok: "#1b7f4c",
+    warn: "#9a6200", bad: "#b8322a",
   },
   dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+    bg: "#111517", panel: "#182023", ink: "#ecf1f3", ink2: "#b6c3c8",
+    muted: "#869399", line: "#263136", accent: "#56c3dc", ok: "#4fcf95",
+    warn: "#e3ae4c", bad: "#f07a6c",
   },
 };
 
@@ -22,10 +22,10 @@ type Series = { label: string; color: string; v: number[] };
 
 const MONTHS: string[] = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan"];
 const SERIES: Series[] = [
-  { label: "Organic", color: "#4b5bd6", v: [22, 28, 36, 44, 40, 34, 38, 46] },
-  { label: "Referral", color: "#1f8a5b", v: [14, 18, 16, 22, 30, 36, 30, 24] },
-  { label: "Paid", color: "#b8791a", v: [10, 12, 20, 24, 18, 14, 20, 28] },
-  { label: "Direct", color: "#c0453a", v: [8, 10, 9, 12, 16, 20, 18, 14] },
+  { label: "Organic", color: "#0a6c86", v: [22, 28, 36, 44, 40, 34, 38, 46] },
+  { label: "Referral", color: "#1b7f4c", v: [14, 18, 16, 22, 30, 36, 30, 24] },
+  { label: "Paid", color: "#9a6200", v: [10, 12, 20, 24, 18, 14, 20, 28] },
+  { label: "Direct", color: "#b8322a", v: [8, 10, 9, 12, 16, 20, 18, 14] },
 ];
 
 // Smooth path through points using midpoint cubic curves.

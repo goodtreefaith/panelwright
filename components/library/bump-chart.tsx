@@ -7,14 +7,14 @@ import { useState } from "react";
 
 const THEME = {
   light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+    bg: "#ffffff", panel: "#f2f5f6", ink: "#0d1417", ink2: "#39474d",
+    muted: "#5f6d73", line: "#dbe2e5", accent: "#0a6c86", ok: "#1b7f4c",
+    warn: "#9a6200", bad: "#b8322a",
   },
   dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+    bg: "#111517", panel: "#182023", ink: "#ecf1f3", ink2: "#b6c3c8",
+    muted: "#869399", line: "#263136", accent: "#56c3dc", ok: "#4fcf95",
+    warn: "#e3ae4c", bad: "#f07a6c",
   },
 };
 
@@ -22,11 +22,11 @@ type Entry = { name: string; color: string; ranks: number[] };
 
 const PERIODS: string[] = ["Q4 '25", "Q1", "Q2", "Q3", "Q4 '26"];
 const ENTRIES: Entry[] = [
-  { name: "Vite", color: "#7a6fd6", ranks: [3, 2, 2, 1, 1] },
-  { name: "Next", color: "#4b5bd6", ranks: [1, 1, 1, 2, 2] },
-  { name: "Astro", color: "#c0453a", ranks: [5, 5, 4, 3, 3] },
-  { name: "Remix", color: "#b8791a", ranks: [2, 3, 3, 4, 5] },
-  { name: "Svelte", color: "#1f8a5b", ranks: [4, 4, 5, 5, 4] },
+  { name: "Vite", color: "#c2611f", ranks: [3, 2, 2, 1, 1] },
+  { name: "Next", color: "#0a6c86", ranks: [1, 1, 1, 2, 2] },
+  { name: "Astro", color: "#b8322a", ranks: [5, 5, 4, 3, 3] },
+  { name: "Remix", color: "#9a6200", ranks: [2, 3, 3, 4, 5] },
+  { name: "Svelte", color: "#1b7f4c", ranks: [4, 4, 5, 5, 4] },
 ];
 
 export default function BumpChart({ theme = "light" }: { theme?: "light" | "dark" }) {

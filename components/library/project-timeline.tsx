@@ -7,14 +7,14 @@ import { useState } from "react";
 
 const THEME = {
   light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+    bg: "#ffffff", panel: "#f2f5f6", ink: "#0d1417", ink2: "#39474d",
+    muted: "#5f6d73", line: "#dbe2e5", accent: "#0a6c86", ok: "#1b7f4c",
+    warn: "#9a6200", bad: "#b8322a",
   },
   dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+    bg: "#111517", panel: "#182023", ink: "#ecf1f3", ink2: "#b6c3c8",
+    muted: "#869399", line: "#263136", accent: "#56c3dc", ok: "#4fcf95",
+    warn: "#e3ae4c", bad: "#f07a6c",
   },
 };
 
@@ -24,12 +24,12 @@ type Task = { name: string; owner: string; start: number; end: number; done: num
 
 // start/end are days from Mar 1 (0-based, 0..27)
 const TASKS: Task[] = [
-  { name: "Discovery", owner: "MK", start: 0, end: 6, done: 1, color: "#4b5bd6" },
-  { name: "Design system", owner: "LR", start: 3, end: 12, done: 1, color: "#7a6fd6" },
-  { name: "API v2", owner: "JT", start: 7, end: 19, done: 0.6, color: "#1f8a5b" },
+  { name: "Discovery", owner: "MK", start: 0, end: 6, done: 1, color: "#0a6c86" },
+  { name: "Design system", owner: "LR", start: 3, end: 12, done: 1, color: "#c2611f" },
+  { name: "API v2", owner: "JT", start: 7, end: 19, done: 0.6, color: "#1b7f4c" },
   { name: "Web client", owner: "AS", start: 10, end: 23, done: 0.35, color: "#3f9aa8" },
-  { name: "QA & hardening", owner: "PN", start: 18, end: 26, done: 0.05, color: "#b8791a" },
-  { name: "Launch", owner: "MK", start: 25, end: 27, done: 0, color: "#c0453a" },
+  { name: "QA & hardening", owner: "PN", start: 18, end: 26, done: 0.05, color: "#9a6200" },
+  { name: "Launch", owner: "MK", start: 25, end: 27, done: 0, color: "#b8322a" },
 ];
 
 const DAYS = 28;

@@ -7,14 +7,14 @@ import { useState } from "react";
 
 const THEME = {
   light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+    bg: "#ffffff", panel: "#f2f5f6", ink: "#0d1417", ink2: "#39474d",
+    muted: "#5f6d73", line: "#dbe2e5", accent: "#0a6c86", ok: "#1b7f4c",
+    warn: "#9a6200", bad: "#b8322a",
   },
   dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+    bg: "#111517", panel: "#182023", ink: "#ecf1f3", ink2: "#b6c3c8",
+    muted: "#869399", line: "#263136", accent: "#56c3dc", ok: "#4fcf95",
+    warn: "#e3ae4c", bad: "#f07a6c",
   },
 };
 
@@ -23,10 +23,10 @@ const MONO = "ui-monospace, monospace";
 const MONTHS = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
 // $k per month, bottom → top of stack
 const PLANS: { name: string; color: string; values: number[] }[] = [
-  { name: "Starter", color: "#8a857c", values: [18, 19, 19, 20, 20, 21] },
-  { name: "Growth", color: "#1f8a5b", values: [42, 45, 48, 52, 56, 61] },
-  { name: "Team", color: "#4b5bd6", values: [71, 76, 82, 88, 94, 99] },
-  { name: "Scale", color: "#b8791a", values: [38, 40, 41, 44, 47, 52] },
+  { name: "Starter", color: "#6f7c82", values: [18, 19, 19, 20, 20, 21] },
+  { name: "Growth", color: "#1b7f4c", values: [42, 45, 48, 52, 56, 61] },
+  { name: "Team", color: "#0a6c86", values: [71, 76, 82, 88, 94, 99] },
+  { name: "Scale", color: "#9a6200", values: [38, 40, 41, 44, 47, 52] },
 ];
 
 export default function RevenueByPlan({ theme = "light" }: { theme?: "light" | "dark" }) {

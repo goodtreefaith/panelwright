@@ -6,13 +6,10 @@ export type Category =
   | "notifications"
   | "social";
 
-export type Tier = "free" | "pro";
-
 export interface ComponentMeta {
   slug: string;
   title: string;
   category: Category;
-  tier: Tier;
   description: string;
   tags: string[];
 }

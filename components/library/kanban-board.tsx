@@ -7,14 +7,14 @@ import { useState } from "react";
 
 const THEME = {
   light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+    bg: "#ffffff", panel: "#f2f5f6", ink: "#0d1417", ink2: "#39474d",
+    muted: "#5f6d73", line: "#dbe2e5", accent: "#0a6c86", ok: "#1b7f4c",
+    warn: "#9a6200", bad: "#b8322a",
   },
   dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+    bg: "#111517", panel: "#182023", ink: "#ecf1f3", ink2: "#b6c3c8",
+    muted: "#869399", line: "#263136", accent: "#56c3dc", ok: "#4fcf95",
+    warn: "#e3ae4c", bad: "#f07a6c",
   },
 };
 
@@ -24,17 +24,17 @@ type Col = "todo" | "doing" | "done";
 type Card = { id: number; title: string; tag: string; tagColor: string; who: string; whoColor: string; col: Col };
 
 const COLS: { key: Col; label: string; dot: string }[] = [
-  { key: "todo", label: "To do", dot: "#8a857c" },
-  { key: "doing", label: "In progress", dot: "#4b5bd6" },
-  { key: "done", label: "Done", dot: "#1f8a5b" },
+  { key: "todo", label: "To do", dot: "#6f7c82" },
+  { key: "doing", label: "In progress", dot: "#0a6c86" },
+  { key: "done", label: "Done", dot: "#1b7f4c" },
 ];
 
 const INITIAL: Card[] = [
-  { id: 1, title: "Audit onboarding emails", tag: "Growth", tagColor: "#b8791a", who: "MK", whoColor: "#4b5bd6", col: "todo" },
-  { id: 2, title: "Invoice PDF export", tag: "Billing", tagColor: "#3f9aa8", who: "JT", whoColor: "#1f8a5b", col: "todo" },
-  { id: 3, title: "Fix SSO redirect loop", tag: "Bug", tagColor: "#c0453a", who: "AS", whoColor: "#7a6fd6", col: "doing" },
-  { id: 4, title: "Dark mode tokens", tag: "Design", tagColor: "#7a6fd6", who: "LR", whoColor: "#c0453a", col: "doing" },
-  { id: 5, title: "Rate-limit API v2", tag: "Platform", tagColor: "#4b5bd6", who: "PN", whoColor: "#3f9aa8", col: "done" },
+  { id: 1, title: "Audit onboarding emails", tag: "Growth", tagColor: "#9a6200", who: "MK", whoColor: "#0a6c86", col: "todo" },
+  { id: 2, title: "Invoice PDF export", tag: "Billing", tagColor: "#3f9aa8", who: "JT", whoColor: "#1b7f4c", col: "todo" },
+  { id: 3, title: "Fix SSO redirect loop", tag: "Bug", tagColor: "#b8322a", who: "AS", whoColor: "#c2611f", col: "doing" },
+  { id: 4, title: "Dark mode tokens", tag: "Design", tagColor: "#c2611f", who: "LR", whoColor: "#b8322a", col: "doing" },
+  { id: 5, title: "Rate-limit API v2", tag: "Platform", tagColor: "#0a6c86", who: "PN", whoColor: "#3f9aa8", col: "done" },
 ];
 
 export default function KanbanBoard({ theme = "light" }: { theme?: "light" | "dark" }) {

@@ -7,14 +7,14 @@ import { useState } from "react";
 
 const THEME = {
   light: {
-    bg: "#ffffff", panel: "#f7f6f3", ink: "#141312", ink2: "#4a4741",
-    muted: "#8a857c", line: "#e4e0d8", accent: "#4b5bd6", ok: "#1f8a5b",
-    warn: "#b8791a", bad: "#c0453a",
+    bg: "#ffffff", panel: "#f2f5f6", ink: "#0d1417", ink2: "#39474d",
+    muted: "#5f6d73", line: "#dbe2e5", accent: "#0a6c86", ok: "#1b7f4c",
+    warn: "#9a6200", bad: "#b8322a",
   },
   dark: {
-    bg: "#171716", panel: "#201f1e", ink: "#f4f2ed", ink2: "#c4c0b8",
-    muted: "#8a857c", line: "#2e2c29", accent: "#8b95ff", ok: "#4ecf9a",
-    warn: "#e0ac54", bad: "#f07d70",
+    bg: "#111517", panel: "#182023", ink: "#ecf1f3", ink2: "#b6c3c8",
+    muted: "#869399", line: "#263136", accent: "#56c3dc", ok: "#4fcf95",
+    warn: "#e3ae4c", bad: "#f07a6c",
   },
 };
 
@@ -24,11 +24,11 @@ type Box = { label: string; min: number; q1: number; med: number; q3: number; ma
 
 // Response time in ms per endpoint
 const BOXES: Box[] = [
-  { label: "GET /users", min: 38, q1: 62, med: 81, q3: 104, max: 148, out: [196], color: "#4b5bd6" },
+  { label: "GET /users", min: 38, q1: 62, med: 81, q3: 104, max: 148, out: [196], color: "#0a6c86" },
   { label: "POST /orders", min: 90, q1: 140, med: 182, q3: 236, max: 318, out: [372, 401], color: "#3f9aa8" },
-  { label: "GET /search", min: 55, q1: 98, med: 126, q3: 171, max: 244, out: [], color: "#7a6fd6" },
-  { label: "POST /upload", min: 160, q1: 230, med: 296, q3: 358, max: 420, out: [468], color: "#b8791a" },
-  { label: "GET /reports", min: 120, q1: 210, med: 274, q3: 352, max: 440, out: [], color: "#c0453a" },
+  { label: "GET /search", min: 55, q1: 98, med: 126, q3: 171, max: 244, out: [], color: "#c2611f" },
+  { label: "POST /upload", min: 160, q1: 230, med: 296, q3: 358, max: 420, out: [468], color: "#9a6200" },
+  { label: "GET /reports", min: 120, q1: 210, med: 274, q3: 352, max: 440, out: [], color: "#b8322a" },
 ];
 
 export default function BoxPlot({ theme = "light" }: { theme?: "light" | "dark" }) {
